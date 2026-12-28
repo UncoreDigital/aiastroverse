@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import App from './App.jsx';
+import { MemoryRouter } from 'react-router-dom';
+import { AppRoutes } from './App.jsx';
 import { ZODIAC_SIGNS } from './data/zodiacSigns.js';
 
 function createApiPayload({
@@ -30,9 +31,19 @@ function createApiPayload({
   };
 }
 
+function renderAt(initialEntry = '/') {
+  return render(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <AppRoutes />
+    </MemoryRouter>
+  );
+}
+
 describe('App', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     vi.stubGlobal('fetch', vi.fn());
+    vi.stubGlobal('scrollTo', vi.fn());
   });
 
   afterEach(() => {
@@ -40,34 +51,61 @@ describe('App', () => {
     vi.unstubAllGlobals();
   });
 
-  it('displays loading state while fetching daily horoscopes', () => {
-    globalThis.fetch.mockReturnValue(new Promise(() => {}));
+  it('renders the editorial homepage at / with clean non-hash links and live previews', async () => {
+    globalThis.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => createApiPayload(),
+    });
 
-    render(<App />);
+    renderAt('/');
 
     const header = screen.getByRole('banner');
     expect(within(header).getByText('The Cosmic Daily')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Your day, written in the stars.' })
     ).toBeInTheDocument();
-    expect(screen.getByText(/consulting the constellations/i)).toBeInTheDocument();
+    expect(screen.getByText(/Today’s Cosmic Overview/i)).toBeInTheDocument();
+    expect(screen.getByText(/Daily Horoscope Previews/i)).toBeInTheDocument();
+    expect(screen.getByText(/Learn the Language of the Sky/i)).toBeInTheDocument();
+
+    // Ensure internal nav links do not use hash URLs
+    const navLinks = within(header).getAllByRole('link');
+    for (const link of navLinks) {
+      expect(link.getAttribute('href') || '').not.toContain('#');
+    }
+
+    expect(
+      await screen.findByText(/Aries daily guidance/i)
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Powered by FreeHoroscopeAPI' })
     ).toHaveAttribute('href', 'https://freehoroscopeapi.com');
   });
 
-  it('renders all 12 signs in exact order with API content and lucky details', async () => {
+  it('displays loading state while fetching daily horoscopes on /horoscope', () => {
+    globalThis.fetch.mockReturnValue(new Promise(() => {}));
+
+    renderAt('/horoscope');
+
+    expect(
+      screen.getByRole('heading', { name: 'Your day, written in the stars.' })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/consulting the constellations/i)).toBeInTheDocument();
+  });
+
+  it('renders all 12 signs in exact order with API content and lucky details on /horoscope', async () => {
     globalThis.fetch.mockResolvedValue({
       ok: true,
       json: async () => createApiPayload({ date: '2026-12-28' }),
     });
 
-    render(<App />);
+    renderAt('/horoscope');
 
     const ariesTitle = await screen.findByRole('heading', { name: /Aries/i });
     expect(ariesTitle).toBeInTheDocument();
 
-    const articles = screen.getAllByRole('article');
+    const readingsSection = screen.getByRole('region', { name: 'Daily Readings' });
+    const articles = within(readingsSection).getAllByRole('article');
     expect(articles).toHaveLength(12);
 
     const renderedNames = articles.map((article) => {
@@ -90,7 +128,7 @@ describe('App', () => {
       json: async () => createApiPayload({ includeLucky: false }),
     });
 
-    render(<App />);
+    renderAt('/horoscope');
 
     await screen.findByText('Aries daily guidance.');
     expect(screen.queryByText(/lucky numbers/i)).not.toBeInTheDocument();
@@ -103,7 +141,7 @@ describe('App', () => {
       json: async () => createApiPayload({ date: '2026-01-01' }),
     });
 
-    render(<App />);
+    renderAt('/horoscope');
 
     await screen.findByText('Aries daily guidance.');
     expect(
@@ -120,7 +158,7 @@ describe('App', () => {
         json: async () => createApiPayload({ textSuffix: 'retry success.' }),
       });
 
-    render(<App />);
+    renderAt('/horoscope');
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/unable to reach the horoscope service/i);
@@ -142,7 +180,7 @@ describe('App', () => {
       })
       .mockRejectedValueOnce(new TypeError('Temporary outage'));
 
-    render(<App />);
+    renderAt('/horoscope');
 
     await screen.findByText('Aries daily initial reading.');
 
@@ -158,5 +196,160 @@ describe('App', () => {
       expect.any(String),
       expect.objectContaining({ cache: 'no-store' })
     );
+  });
+
+  it('supports keyboard-friendly dropdown navigation to Compatibility and displays results', async () => {
+    const user = userEvent.setup();
+    globalThis.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => createApiPayload(),
+    });
+
+    renderAt('/');
+
+    const exploreBtn = screen.getByRole('button', { name: /Explore Astrology/i });
+    await user.click(exploreBtn);
+    await user.click(screen.getByRole('menuitem', { name: /Compatibility/i }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Zodiac Compatibility' })
+    ).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Your Sign'), 'virgo');
+    await user.selectOptions(screen.getByLabelText('Their Sign'), 'virgo');
+    await user.click(screen.getByRole('button', { name: 'Discover Compatibility' }));
+
+    expect(await screen.findByText(/Double Virgo/i)).toBeInTheDocument();
+  });
+
+  it('renders Tarot page, reveals the daily card, and filters all 78 cards', async () => {
+    const user = userEvent.setup();
+    globalThis.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => createApiPayload(),
+    });
+
+    renderAt('/tarot');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Tarot Card of the Day' })
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Reveal Card of the Day' }));
+    expect(await screen.findByText('Upright Meaning')).toBeInTheDocument();
+    expect(screen.getByText('Daily Affirmation')).toBeInTheDocument();
+
+    expect(screen.getByText('Showing 78 of 78 cards')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: /Major Arcana/i }));
+    expect(screen.getByText('Showing 22 of 78 cards')).toBeInTheDocument();
+  });
+
+  it('renders Moon Calendar and supports navigating months', async () => {
+    const user = userEvent.setup();
+    globalThis.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => createApiPayload(),
+    });
+
+    renderAt('/moon');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Moon Phase Calendar' })
+    ).toBeInTheDocument();
+    const spotlight = screen.getByRole('region', { name: 'Selected date moon details' });
+    expect(within(spotlight).getByText('Illumination')).toBeInTheDocument();
+
+    const prevTitle = screen.getByRole('heading', { level: 2, name: /\d{4}/ }).textContent;
+    await user.click(screen.getByRole('button', { name: 'Next month' }));
+    const nextTitle = screen.getByRole('heading', { level: 2, name: /\d{4}/ }).textContent;
+    expect(nextTitle).not.toBe(prevTitle);
+  });
+
+  it('opens the Shareable Horoscope Card modal from /horoscope', async () => {
+    const user = userEvent.setup();
+    globalThis.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => createApiPayload(),
+    });
+
+    renderAt('/horoscope');
+    await screen.findByText('Aries daily guidance.');
+
+    await user.click(
+      screen.getByRole('button', { name: /Create shareable horoscope card for Aries/i })
+    );
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Shareable Horoscope Card' })
+    ).toBeInTheDocument();
+  });
+
+  it('calculates My Cosmic Profile on /birth-chart without saving by default and supports opt-in save/delete', async () => {
+    const user = userEvent.setup();
+    globalThis.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => createApiPayload(),
+    });
+
+    renderAt('/birth-chart');
+
+    expect(
+      await screen.findByRole('heading', { name: 'My Cosmic Profile' })
+    ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Date of Birth/i), '1996-08-14');
+    await user.type(screen.getByLabelText(/Time of Birth/i), '09:30');
+    await user.type(screen.getByLabelText(/City of Birth/i), 'Mumbai');
+    await user.click(screen.getByRole('option', { name: /^Mumbai\s+Asia\/Kolkata$/i }));
+    await user.click(screen.getByRole('button', { name: 'Calculate My Cosmic Profile' }));
+
+    expect(await screen.findByText(/nothing was saved to your device/i)).toBeInTheDocument();
+    expect(window.localStorage.getItem('the-cosmic-daily:cosmic-profile:v1')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Save Profile Locally' }));
+    expect(window.localStorage.getItem('the-cosmic-daily:cosmic-profile:v1')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Delete Saved Profile' }));
+    expect(window.localStorage.getItem('the-cosmic-daily:cosmic-profile:v1')).toBeNull();
+  });
+
+  it('renders dedicated About, Contact, Coming Soon, and Academy syllabus routes', () => {
+    globalThis.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => createApiPayload(),
+    });
+
+    const { unmount } = renderAt('/about');
+    expect(screen.getByRole('heading', { name: 'About The Cosmic Daily' })).toBeInTheDocument();
+    unmount();
+
+    const contact = renderAt('/contact');
+    expect(screen.getByRole('heading', { name: 'Contact The Cosmic Daily' })).toBeInTheDocument();
+    contact.unmount();
+
+    const calendar = renderAt('/cosmic-calendar');
+    expect(screen.getByRole('heading', { name: 'Cosmic Calendar' })).toBeInTheDocument();
+    expect(screen.getByText(/Coming Soon · Not Yet Implemented/i)).toBeInTheDocument();
+    calendar.unmount();
+
+    const learn = renderAt('/learn/what-is-astrology');
+    expect(screen.getByRole('heading', { name: 'What Is Astrology?' })).toBeInTheDocument();
+    learn.unmount();
+  });
+
+  it('renders a proper 404 page for unknown URLs and unknown academy slugs', () => {
+    globalThis.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => createApiPayload(),
+    });
+
+    const unknown = renderAt('/this-page-does-not-exist');
+    expect(screen.getByRole('heading', { name: 'This page could not be found' })).toBeInTheDocument();
+    unknown.unmount();
+
+    const badLesson = renderAt('/learn/not-a-real-lesson');
+    expect(screen.getByRole('heading', { name: 'This page could not be found' })).toBeInTheDocument();
+    badLesson.unmount();
   });
 });

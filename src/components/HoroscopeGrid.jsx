@@ -6,6 +6,7 @@ export default function HoroscopeGrid({
   apiDate,
   localDateKey,
   missingSigns,
+  onShareCard,
 }) {
   const formattedApiDate = apiDate ? formatApiReadingDate(apiDate) : '';
   const datesDiffer = Boolean(apiDate && localDateKey && apiDate !== localDateKey);
@@ -43,7 +44,11 @@ export default function HoroscopeGrid({
 
         <div className="zodiac-grid">
           {readings.map((signData) => (
-            <ZodiacCard key={signData.id} signData={signData} />
+            <ZodiacCard
+              key={signData.id}
+              signData={signData}
+              onShareCard={onShareCard}
+            />
           ))}
         </div>
       </div>

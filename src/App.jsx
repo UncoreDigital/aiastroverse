@@ -1,170 +1,139 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Header from './components/Header.jsx';
-import Hero from './components/Hero.jsx';
-import HoroscopeGrid from './components/HoroscopeGrid.jsx';
-import LoadingState from './components/LoadingState.jsx';
-import ErrorState from './components/ErrorState.jsx';
-import Footer from './components/Footer.jsx';
-import { fetchDailyHoroscopes } from './services/horoscopeApi.js';
-import {
-  formatKolkataDisplayDate,
-  getKolkataDateKey,
-  getMsUntilNextKolkataMidnight,
-} from './utils/dateUtils.js';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { CosmicProvider } from './context/CosmicContext.jsx';
+import SiteLayout from './components/SiteLayout.jsx';
+import HomePage from './pages/HomePage.jsx';
+import HoroscopePage from './pages/HoroscopePage.jsx';
+import CompatibilityPage from './pages/CompatibilityPage.jsx';
+import TarotPage from './pages/TarotPage.jsx';
+import MoonCalendarPage from './pages/MoonCalendarPage.jsx';
+import BirthChartPage from './pages/BirthChartPage.jsx';
+import AboutPage from './pages/AboutPage.jsx';
+import ContactPage from './pages/ContactPage.jsx';
+import ComingSoonPage from './pages/ComingSoonPage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
 import './App.css';
+import './styles/features.css';
+
+export function AppRoutes() {
+  return (
+    <CosmicProvider>
+      <Routes>
+        <Route element={<SiteLayout />}>
+          <Route index element={<HomePage />} />
+          <Route path="horoscope" element={<HoroscopePage />} />
+          <Route path="compatibility" element={<CompatibilityPage />} />
+          <Route path="tarot" element={<TarotPage />} />
+          <Route path="moon" element={<MoonCalendarPage />} />
+          <Route path="birth-chart" element={<BirthChartPage />} />
+
+          <Route
+            path="cosmic-calendar"
+            element={
+              <ComingSoonPage
+                title="Cosmic Calendar"
+                stageLabel="Stage 2 · Astronomical & Astrological Events"
+                description="An interactive monthly sky calendar tracking lunar quarters, Mercury and outer-planet retrogrades, sign ingresses, and exact major aspects in Asia/Kolkata."
+                plannedHighlights={[
+                  'New Moon, Full Moon, First Quarter & Last Quarter timestamps (IST).',
+                  'Numerically calculated Mercury & outer-planet retrograde stations.',
+                  'Planetary sign ingresses and exact conjunction, sextile, square, trine & opposition dates.',
+                  'Clearly separated astronomical mechanics and traditional astrological interpretations.',
+                ]}
+                path="/cosmic-calendar"
+              />
+            }
+          />
+
+          <Route
+            path="synastry"
+            element={
+              <ComingSoonPage
+                title="Relationship Synastry"
+                stageLabel="Stage 3 · Two-Chart Comparison"
+                description="Compare two complete birth charts side by side—exploring planet-to-planet synastry aspects, emotional rhythm, communication, and attraction privately in your browser."
+                plannedHighlights={[
+                  'Two-person birth detail forms with unknown birth-time safety.',
+                  'Individual Big Three, Venus, Mars, Mercury, and Ascendant comparisons.',
+                  'Cross-chart planetary aspect calculations and visual connection map.',
+                  '100% local privacy—neither person’s birth details leave your device.',
+                ]}
+                path="/synastry"
+              />
+            }
+          />
+
+          <Route
+            path="journal"
+            element={
+              <ComingSoonPage
+                title="Cosmic Journal"
+                stageLabel="Stage 4 · Private Reflections"
+                description="A calm, local-only astrology journal for daily intentions, mood & energy check-ins, tarot prompts, moon-phase context, and searchable history."
+                plannedHighlights={[
+                  'Daily reflections linked with today’s Moon phase and Tarot card.',
+                  'Mood, energy level, gratitude notes, and optional transit observations.',
+                  'History calendar, search/filter, edit/delete, export, and clear-all controls.',
+                  'Stored strictly inside your browser with zero accounts or external uploads.',
+                ]}
+                path="/journal"
+              />
+            }
+          />
+
+          <Route
+            path="learn"
+            element={
+              <ComingSoonPage
+                title="Astrology Academy"
+                stageLabel="Stage 5 · Educational Publication"
+                description="A ten-lesson editorial guide to astrology—covering zodiac signs, elements, modalities, planets, houses, aspects, and practical chart reading."
+                plannedHighlights={[
+                  '10 in-depth, illustrated lessons with examples and comparison tables.',
+                  'Previous/next navigation, related articles, and links into interactive tools.',
+                  'Clear distinction between astronomical mechanics and symbolic tradition.',
+                ]}
+                path="/learn"
+                showAcademyIndex
+              />
+            }
+          />
+
+          <Route
+            path="learn/:slug"
+            element={<ComingSoonPage isAcademyArticle />}
+          />
+
+          <Route
+            path="year-ahead"
+            element={
+              <ComingSoonPage
+                title="Your Year Ahead"
+                stageLabel="Stage 6 · Personal Annual Forecast"
+                description="A personalised year-by-year transit report built from your Cosmic Profile—mapping exact transit-to-natal aspects across twelve months."
+                plannedHighlights={[
+                  'Year selector covering major annual planetary transits against your natal chart.',
+                  'Month-by-month overview for career, relationships, communication, and growth.',
+                  'Calculated dates via astronomy-engine with clear interpretive disclaimers.',
+                  'Printable / shareable editorial layout.',
+                ]}
+                path="/year-ahead"
+              />
+            }
+          />
+
+          <Route path="about" element={<AboutPage />} />
+          <Route path="contact" element={<ContactPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </CosmicProvider>
+  );
+}
 
 export default function App() {
-  const [now, setNow] = useState(() => new Date());
-  const [horoscopeData, setHoroscopeData] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [error, setError] = useState(null);
-
-  const abortControllerRef = useRef(null);
-  const hasLoadedDataRef = useRef(false);
-
-  const localDateKey = useMemo(() => getKolkataDateKey(now), [now]);
-  const localDateDisplay = useMemo(() => formatKolkataDisplayDate(now), [now]);
-
-  // Keep the displayed Indian calendar date accurate across midnight IST and wake-from-sleep.
-  useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      setNow(new Date());
-    }, getMsUntilNextKolkataMidnight(now));
-
-    const handleVisibilityOrFocus = () => {
-      if (document.visibilityState === 'visible') {
-        const current = new Date();
-        if (getKolkataDateKey(current) !== localDateKey) {
-          setNow(current);
-        }
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
-    window.addEventListener('focus', handleVisibilityOrFocus);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
-      window.removeEventListener('focus', handleVisibilityOrFocus);
-    };
-  }, [now, localDateKey]);
-
-  const loadHoroscopes = useCallback(async ({ fresh = false } = {}) => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-
-    if (hasLoadedDataRef.current) {
-      setIsRefreshing(true);
-    } else {
-      setIsLoading(true);
-    }
-    setError(null);
-
-    try {
-      const result = await fetchDailyHoroscopes({
-        signal: controller.signal,
-        fresh,
-      });
-
-      if (controller.signal.aborted) return;
-
-      hasLoadedDataRef.current = true;
-      setHoroscopeData(result);
-      setError(null);
-      setNow(new Date());
-    } catch (err) {
-      if (err?.name === 'AbortError' || controller.signal.aborted) {
-        return;
-      }
-      setError(
-        err?.message ||
-          'Unable to load daily horoscopes right now. Please try again.'
-      );
-    } finally {
-      if (abortControllerRef.current === controller) {
-        abortControllerRef.current = null;
-        setIsLoading(false);
-        setIsRefreshing(false);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    loadHoroscopes({ fresh: false });
-
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-        abortControllerRef.current = null;
-      }
-    };
-  }, [loadHoroscopes]);
-
-  const handleRefresh = useCallback(() => {
-    loadHoroscopes({ fresh: true });
-  }, [loadHoroscopes]);
-
-  const isBusy = isLoading || isRefreshing;
-
   return (
-    <div className="app-shell">
-      <div className="starfield starfield-far" aria-hidden="true" />
-      <div className="starfield starfield-near" aria-hidden="true" />
-      <div className="cosmic-nebula" aria-hidden="true" />
-
-      <Header onRefresh={handleRefresh} isRefreshing={isBusy} />
-
-      <main className="main-content">
-        <Hero
-          localDateDisplay={localDateDisplay}
-          localDateKey={localDateKey}
-          apiReadingDate={horoscopeData?.date ?? null}
-        />
-
-        {error && horoscopeData && (
-          <div className="container refresh-error-wrap">
-            <div className="refresh-error-banner" role="alert">
-              <p>
-                Could not refresh readings: {error} Showing the last loaded
-                readings.
-              </p>
-              <button
-                type="button"
-                className="refresh-error-retry"
-                onClick={handleRefresh}
-                disabled={isBusy}
-              >
-                Retry
-              </button>
-            </div>
-          </div>
-        )}
-
-        {isLoading && !horoscopeData ? (
-          <LoadingState />
-        ) : error && !horoscopeData ? (
-          <ErrorState
-            message={error}
-            onRetry={handleRefresh}
-            isRetrying={isBusy}
-          />
-        ) : horoscopeData ? (
-          <HoroscopeGrid
-            readings={horoscopeData.readings}
-            apiDate={horoscopeData.date}
-            localDateKey={localDateKey}
-            missingSigns={horoscopeData.missingSigns}
-          />
-        ) : null}
-      </main>
-
-      <Footer />
-    </div>
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
   );
 }
