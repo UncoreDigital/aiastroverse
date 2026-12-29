@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ZODIAC_SIGNS } from '../data/zodiacSigns.js';
 import { calculateCompatibility } from '../utils/compatibility.js';
 import { useCosmic } from '../context/CosmicContext.jsx';
+import { useUserData } from '../context/UserDataContext.jsx';
 import PageMeta from '../components/PageMeta.jsx';
 import ZodiacGlyph from '../components/ZodiacGlyph.jsx';
 import ScoreRing from '../components/ScoreRing.jsx';
@@ -10,6 +11,7 @@ import ScoreRing from '../components/ScoreRing.jsx';
 export default function CompatibilityPage() {
   const navigate = useNavigate();
   const { activeChart } = useCosmic();
+  const { saveCompatibility } = useUserData();
   const [firstSign, setFirstSign] = useState(
     () => activeChart?.bigThree?.sun?.signId || 'aries'
   );
@@ -19,6 +21,19 @@ export default function CompatibilityPage() {
   const [result, setResult] = useState(null);
   const [extendedComparison, setExtendedComparison] = useState(null);
   const [validationError, setValidationError] = useState(null);
+  const [savingReport, setSavingReport] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState('');
+
+  const handleSaveReport = async () => {
+    if (!result || savingReport) return;
+    setSavingReport(true);
+    setSaveFeedback('');
+    const { error } = await saveCompatibility(result);
+    setSavingReport(false);
+    setSaveFeedback(
+      error || 'Compatibility report saved to My Cosmic Space.'
+    );
+  };
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -337,6 +352,22 @@ export default function CompatibilityPage() {
               <h3 className="insight-title">Cosmic Advice</h3>
               <p className="insight-advice">{result.advice}</p>
             </article>
+          </div>
+
+          <div className="feature-save-row compat-save-row">
+            <button
+              type="button"
+              className="secondary-cosmic-btn"
+              onClick={handleSaveReport}
+              disabled={savingReport}
+            >
+              {savingReport ? 'Saving report…' : 'Save Report'}
+            </button>
+            {saveFeedback && (
+              <p className="feature-save-feedback" role="status">
+                {saveFeedback}
+              </p>
+            )}
           </div>
 
           {extendedComparison && (

@@ -3,17 +3,45 @@ import { TAROT_SUITS } from '../data/tarotDeck.js';
 import { filterTarotDeck, getDailyTarotCard } from '../utils/tarotSelection.js';
 import { formatApiReadingDate } from '../utils/dateUtils.js';
 import { useCosmic } from '../context/CosmicContext.jsx';
+import { useUserData } from '../context/UserDataContext.jsx';
 import PageMeta from '../components/PageMeta.jsx';
 import TarotCardView from '../components/TarotCardView.jsx';
 import TarotArtwork from '../components/TarotArtwork.jsx';
 
 export default function TarotPage() {
   const { now } = useCosmic();
+  const { tarotHistory, saveTarot } = useUserData();
   const daily = useMemo(() => getDailyTarotCard(now), [now]);
   const [revealed, setRevealed] = useState(false);
   const [activeSuit, setActiveSuit] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCard, setSelectedCard] = useState(null);
+  const [savingDaily, setSavingDaily] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState('');
+
+  const isDailySaved = useMemo(
+    () =>
+      tarotHistory.some(
+        (item) =>
+          item.cardId === daily.card.id &&
+          item.drawDate === daily.dateKey &&
+          item.orientation === 'upright'
+      ),
+    [tarotHistory, daily.card.id, daily.dateKey]
+  );
+
+  const handleSaveDailyTarot = async () => {
+    if (savingDaily || isDailySaved) return;
+    setSavingDaily(true);
+    setSaveFeedback('');
+    const { error } = await saveTarot({
+      card: daily.card,
+      drawDate: daily.dateKey,
+      orientation: 'upright',
+    });
+    setSavingDaily(false);
+    setSaveFeedback(error || 'Saved to your Tarot History in My Cosmic Space.');
+  };
 
   const filteredCards = useMemo(
     () => filterTarotDeck(activeSuit, searchQuery),
@@ -96,6 +124,26 @@ export default function TarotPage() {
               <div className="tarot-affirmation-box">
                 <span className="affirmation-label">Daily Affirmation</span>
                 <p>&ldquo;{daily.card.affirmation}&rdquo;</p>
+              </div>
+
+              <div className="feature-save-row">
+                <button
+                  type="button"
+                  className="secondary-cosmic-btn"
+                  onClick={handleSaveDailyTarot}
+                  disabled={savingDaily || isDailySaved}
+                >
+                  {isDailySaved
+                    ? 'Saved to Tarot History ✓'
+                    : savingDaily
+                    ? 'Saving reading…'
+                    : 'Save Reading'}
+                </button>
+                {saveFeedback && (
+                  <p className="feature-save-feedback" role="status">
+                    {saveFeedback}
+                  </p>
+                )}
               </div>
             </>
           ) : (

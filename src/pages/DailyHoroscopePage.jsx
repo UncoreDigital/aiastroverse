@@ -14,6 +14,10 @@ export default function DailyHoroscopePage({
   onRetry,
   onNavigate,
   onOpenShareModal,
+  onSaveReading,
+  savedSignIds,
+  savingSignId,
+  saveFeedbackBySign,
 }) {
   return (
     <>
@@ -57,6 +61,10 @@ export default function DailyHoroscopePage({
           localDateKey={localDateKey}
           missingSigns={horoscopeData.missingSigns}
           onShareCard={onOpenShareModal}
+          onSaveReading={onSaveReading}
+          savedSignIds={savedSignIds}
+          savingSignId={savingSignId}
+          saveFeedbackBySign={saveFeedbackBySign}
         />
       ) : null}
 

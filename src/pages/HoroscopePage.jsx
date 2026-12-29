@@ -1,7 +1,9 @@
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageMeta from '../components/PageMeta.jsx';
 import DailyHoroscopePage from './DailyHoroscopePage.jsx';
 import { useCosmic } from '../context/CosmicContext.jsx';
+import { useUserData } from '../context/UserDataContext.jsx';
 
 const ROUTE_TO_PATH = {
   daily: '/horoscope',
@@ -24,6 +26,39 @@ export default function HoroscopePage() {
     openShareModal,
   } = useCosmic();
 
+  const { savedHoroscopes, saveHoroscope } = useUserData();
+  const [savingSignId, setSavingSignId] = useState(null);
+  const [saveFeedbackBySign, setSaveFeedbackBySign] = useState({});
+
+  const savedSignIds = useMemo(() => {
+    const set = new Set();
+    if (!horoscopeData?.date) return set;
+    for (const item of savedHoroscopes) {
+      if (item.readingDate === horoscopeData.date) {
+        set.add(item.signId);
+      }
+    }
+    return set;
+  }, [savedHoroscopes, horoscopeData?.date]);
+
+  const handleSaveReading = async (signData) => {
+    if (!horoscopeData?.date || savingSignId) return;
+    setSavingSignId(signData.id);
+    setSaveFeedbackBySign((prev) => ({ ...prev, [signData.id]: '' }));
+
+    const { error: saveErr } = await saveHoroscope({
+      signData,
+      readingDate: horoscopeData.date,
+      source: 'FreeHoroscopeAPI',
+    });
+
+    setSavingSignId(null);
+    setSaveFeedbackBySign((prev) => ({
+      ...prev,
+      [signData.id]: saveErr || 'Saved to My Cosmic Space.',
+    }));
+  };
+
   const handleNavigate = (routeId) => {
     navigate(ROUTE_TO_PATH[routeId] || '/horoscope');
   };
@@ -45,6 +80,10 @@ export default function HoroscopePage() {
         onRetry={handleRefresh}
         onNavigate={handleNavigate}
         onOpenShareModal={openShareModal}
+        onSaveReading={handleSaveReading}
+        savedSignIds={savedSignIds}
+        savingSignId={savingSignId}
+        saveFeedbackBySign={saveFeedbackBySign}
       />
     </>
   );

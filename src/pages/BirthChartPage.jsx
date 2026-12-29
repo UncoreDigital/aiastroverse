@@ -14,6 +14,7 @@ import {
   saveProfileLocally,
 } from '../services/profileStorage.js';
 import { useCosmic } from '../context/CosmicContext.jsx';
+import { useUserData } from '../context/UserDataContext.jsx';
 import PageMeta from '../components/PageMeta.jsx';
 import NatalChartWheel from '../components/NatalChartWheel.jsx';
 import ZodiacGlyph from '../components/ZodiacGlyph.jsx';
@@ -29,6 +30,13 @@ export default function BirthChartPage() {
     handleProfileSaved: onProfileSaved,
     handleProfileDeleted: onProfileDeleted,
   } = useCosmic();
+  const {
+    birthProfile: accountBirthProfile,
+    isPersistenceConfigured,
+    saveBirthProfile: saveAccountBirthProfile,
+    refreshLocalLegacyProfile,
+  } = useUserData();
+  const [savingToAccount, setSavingToAccount] = useState(false);
   const [name, setName] = useState(savedProfile?.name || '');
   const [dateOfBirth, setDateOfBirth] = useState(savedProfile?.dateOfBirth || '');
   const [timeOfBirth, setTimeOfBirth] = useState(
@@ -183,6 +191,7 @@ export default function BirthChartPage() {
     try {
       const stored = saveProfileLocally(source);
       onProfileSaved(stored);
+      refreshLocalLegacyProfile();
       setSaveConsent(true);
       setStatusMessage(
         'Saved locally in this browser only. You can delete it anytime.'
@@ -192,9 +201,66 @@ export default function BirthChartPage() {
     }
   };
 
+  const handleSaveToAccount = async () => {
+    const source = lastSubmittedInput || (activeChart ? {
+      name: activeChart.meta.name,
+      dateOfBirth: activeChart.meta.dateOfBirth,
+      timeOfBirth: activeChart.meta.timeOfBirth || '',
+      timeUnknown: activeChart.meta.timeUnknown,
+      city: activeChart.meta.city,
+      country: activeChart.meta.country,
+      lat: activeChart.meta.lat,
+      lon: activeChart.meta.lon,
+      timeZone: activeChart.meta.timeZone,
+      customCoords: useCustomCoords,
+    } : null);
+    if (!source || savingToAccount) return;
+
+    setSavingToAccount(true);
+    setStatusMessage('');
+    const { error: saveErr } = await saveAccountBirthProfile(source);
+    setSavingToAccount(false);
+
+    setStatusMessage(
+      saveErr ||
+        (accountBirthProfile
+          ? 'Updated your saved birth profile in My Cosmic Space.'
+          : 'Saved your birth profile to My Cosmic Space.')
+    );
+  };
+
+  const handleLoadAccountProfile = () => {
+    if (!accountBirthProfile) return;
+    try {
+      const chart = calculateNatalChart(accountBirthProfile);
+      setName(accountBirthProfile.name || '');
+      setDateOfBirth(accountBirthProfile.dateOfBirth || '');
+      setTimeOfBirth(accountBirthProfile.timeUnknown ? '' : accountBirthProfile.timeOfBirth || '');
+      setTimeUnknown(Boolean(accountBirthProfile.timeUnknown));
+      setCountry(accountBirthProfile.country || 'India');
+      setCityQuery(accountBirthProfile.city || '');
+      setUseCustomCoords(Boolean(accountBirthProfile.customCoords));
+      setCustomCity(accountBirthProfile.city || '');
+      setCustomCountry(accountBirthProfile.country || '');
+      setCustomLat(accountBirthProfile.customCoords ? String(accountBirthProfile.lat) : '');
+      setCustomLon(accountBirthProfile.customCoords ? String(accountBirthProfile.lon) : '');
+      setSelectedCity(
+        accountBirthProfile.customCoords
+          ? null
+          : findCityEntry(accountBirthProfile.city, accountBirthProfile.country)
+      );
+      setLastSubmittedInput(accountBirthProfile);
+      onChartReady(chart);
+      setStatusMessage('Loaded your saved account birth profile.');
+    } catch {
+      setStatusMessage('Could not calculate chart from your saved account profile.');
+    }
+  };
+
   const handleDeleteProfile = () => {
     deleteSavedProfile();
     onProfileDeleted();
+    refreshLocalLegacyProfile();
     setSaveConsent(false);
     setStatusMessage('Your locally saved profile has been deleted from this browser.');
   };
@@ -522,13 +588,41 @@ export default function BirthChartPage() {
             <button type="submit" className="primary-cosmic-btn">
               Calculate My Cosmic Profile
             </button>
+            {accountBirthProfile && (
+              <button
+                type="button"
+                className="secondary-cosmic-btn"
+                onClick={handleLoadAccountProfile}
+              >
+                Load Saved Account Profile
+              </button>
+            )}
+            {activeChart && (
+              <button
+                type="button"
+                className="secondary-cosmic-btn"
+                onClick={handleSaveToAccount}
+                disabled={savingToAccount || !isPersistenceConfigured}
+                title={
+                  isPersistenceConfigured
+                    ? 'Save or update birth profile in your account'
+                    : 'Supabase connection required to save to account'
+                }
+              >
+                {savingToAccount
+                  ? 'Saving…'
+                  : accountBirthProfile
+                  ? 'Update Account Birth Profile'
+                  : 'Save Birth Profile to Account'}
+              </button>
+            )}
             {activeChart && !savedProfile && lastSubmittedInput && (
               <button
                 type="button"
                 className="secondary-cosmic-btn"
                 onClick={handleSaveCurrentProfile}
               >
-                Save Profile Locally
+                Save Locally in Browser
               </button>
             )}
           </div>

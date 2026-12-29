@@ -1,0 +1,433 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { WORLD_COUNTRIES, findCityEntry, searchCities } from '../../data/worldCities.js';
+import { lookupTimezoneFromCoords } from '../../utils/timezoneUtils.js';
+import { validateBirthInput } from '../../utils/birthChart.js';
+
+export default function BirthChartSection({
+  birthProfile,
+  localLegacyProfile,
+  isPersistenceConfigured,
+  onSaveBirthProfile,
+  onDeleteBirthProfile,
+}) {
+  const [editing, setEditing] = useState(false);
+  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [timeOfBirth, setTimeOfBirth] = useState('');
+  const [timeUnknown, setTimeUnknown] = useState(false);
+  const [country, setCountry] = useState('India');
+  const [cityQuery, setCityQuery] = useState('');
+  const [selectedCity, setSelectedCity] = useState(null);
+  const [useCustomCoords, setUseCustomCoords] = useState(false);
+  const [customLat, setCustomLat] = useState('');
+  const [customLon, setCustomLon] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+  const [errors, setErrors] = useState({});
+
+  const hydrateForm = (source) => {
+    setDateOfBirth(source?.dateOfBirth || '');
+    setTimeOfBirth(source?.timeUnknown ? '' : source?.timeOfBirth || '');
+    setTimeUnknown(Boolean(source?.timeUnknown));
+    setCountry(source?.country || 'India');
+    setCityQuery(source?.city || '');
+    setUseCustomCoords(Boolean(source?.customCoords));
+    setCustomLat(source?.customCoords ? String(source.lat) : '');
+    setCustomLon(source?.customCoords ? String(source.lon) : '');
+    setSelectedCity(
+      source && !source.customCoords
+        ? findCityEntry(source.city, source.country)
+        : null
+    );
+    setErrors({});
+  };
+
+  useEffect(() => {
+    if (birthProfile && !editing) {
+      hydrateForm(birthProfile);
+    }
+  }, [birthProfile, editing]);
+
+  const matchingCities = useMemo(
+    () => searchCities({ country, query: cityQuery, limit: 15 }),
+    [country, cityQuery]
+  );
+
+  const handleOpenEditor = (source = birthProfile) => {
+    hydrateForm(source);
+    setFeedback(null);
+    setEditing(true);
+  };
+
+  const handleSave = async (event) => {
+    event.preventDefault();
+    setFeedback(null);
+
+    let resolved;
+    try {
+      if (useCustomCoords) {
+        const lat = customLat.trim() === '' ? NaN : Number(customLat);
+        const lon = customLon.trim() === '' ? NaN : Number(customLon);
+        const timeZone =
+          Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180
+            ? lookupTimezoneFromCoords(lat, lon)
+            : '';
+        resolved = {
+          name: birthProfile?.name || '',
+          dateOfBirth,
+          timeOfBirth,
+          timeUnknown,
+          city: cityQuery,
+          country,
+          lat,
+          lon,
+          timeZone,
+          customCoords: true,
+        };
+      } else {
+        const matched = selectedCity || findCityEntry(cityQuery, country);
+        resolved = {
+          name: birthProfile?.name || '',
+          dateOfBirth,
+          timeOfBirth,
+          timeUnknown,
+          city: matched?.city || cityQuery,
+          country: matched?.country || country,
+          lat: matched?.lat,
+          lon: matched?.lon,
+          timeZone: matched?.tz || '',
+          customCoords: false,
+        };
+      }
+    } catch (err) {
+      setErrors({ location: err.message });
+      return;
+    }
+
+    const validation = validateBirthInput(resolved);
+    if (Object.keys(validation).length > 0) {
+      setErrors(validation);
+      return;
+    }
+
+    setErrors({});
+    setSaving(true);
+    const { error } = await onSaveBirthProfile(resolved);
+    setSaving(false);
+
+    if (error) {
+      setFeedback({ type: 'error', text: error });
+      return;
+    }
+
+    setEditing(false);
+    setFeedback({ type: 'success', text: 'Birth details saved to your account.' });
+  };
+
+  const handleImportLocal = async () => {
+    if (!localLegacyProfile) return;
+    setFeedback(null);
+    setSaving(true);
+    const { error } = await onSaveBirthProfile(localLegacyProfile);
+    setSaving(false);
+
+    if (error) {
+      setFeedback({ type: 'error', text: error });
+      return;
+    }
+
+    setFeedback({
+      type: 'success',
+      text: 'Imported your locally saved birth profile into your account. Your browser copy was left untouched.',
+    });
+  };
+
+  const handleDelete = async () => {
+    setFeedback(null);
+    setDeleting(true);
+    const { error } = await onDeleteBirthProfile();
+    setDeleting(false);
+
+    if (error) {
+      setFeedback({ type: 'error', text: error });
+      return;
+    }
+
+    setEditing(false);
+    setFeedback({ type: 'success', text: 'Saved birth profile deleted from your account.' });
+  };
+
+  return (
+    <article className="space-card space-card-wide" id="section-birth-chart" aria-labelledby="birth-section-heading">
+      <div className="space-card-header">
+        <div>
+          <p className="feature-highlight-eyebrow">Natal Blueprint</p>
+          <h2 id="birth-section-heading" className="space-card-title">
+            My Birth Chart
+          </h2>
+        </div>
+
+        <div className="space-header-actions">
+          <Link to="/birth-chart" className="secondary-cosmic-btn">
+            Open Full Chart →
+          </Link>
+          {birthProfile && !editing && (
+            <button
+              type="button"
+              className="secondary-cosmic-btn"
+              onClick={() => handleOpenEditor(birthProfile)}
+              disabled={!isPersistenceConfigured}
+            >
+              Edit Details
+            </button>
+          )}
+        </div>
+      </div>
+
+      {!birthProfile && localLegacyProfile && !editing && (
+        <div className="space-import-banner">
+          <p>
+            A birth profile from an earlier session is stored locally in this
+            browser ({localLegacyProfile.city}, {localLegacyProfile.dateOfBirth}).
+            It has not been uploaded automatically.
+          </p>
+          <button
+            type="button"
+            className="secondary-cosmic-btn"
+            onClick={handleImportLocal}
+            disabled={saving || !isPersistenceConfigured}
+          >
+            {saving ? 'Importing…' : 'Copy Local Profile to Account'}
+          </button>
+        </div>
+      )}
+
+      {!birthProfile && !editing ? (
+        <div className="space-empty-state">
+          <span className="space-empty-star" aria-hidden="true">☉</span>
+          <h3>Birth profile not configured</h3>
+          <p>
+            Save your birth date, optional time, and verified birthplace once to
+            reuse them across My Cosmic Profile and future personalised reports.
+          </p>
+          <div className="home-inline-actions" style={{ justifyContent: 'center' }}>
+            <button
+              type="button"
+              className="primary-cosmic-btn"
+              onClick={() => handleOpenEditor(null)}
+              disabled={!isPersistenceConfigured}
+            >
+              Add Birth Details
+            </button>
+            <Link to="/birth-chart" className="secondary-cosmic-btn">
+              Calculate Without Saving
+            </Link>
+          </div>
+        </div>
+      ) : birthProfile && !editing ? (
+        <div className="birth-summary-grid">
+          <div>
+            <span className="space-detail-label">Date of Birth</span>
+            <strong>{birthProfile.dateOfBirth}</strong>
+          </div>
+          <div>
+            <span className="space-detail-label">Time of Birth</span>
+            <strong>
+              {birthProfile.timeUnknown ? 'Unknown (omits Rising & houses)' : birthProfile.timeOfBirth}
+            </strong>
+          </div>
+          <div>
+            <span className="space-detail-label">Birthplace</span>
+            <strong>
+              {birthProfile.city}, {birthProfile.country}
+            </strong>
+          </div>
+          <div>
+            <span className="space-detail-label">Coordinates &amp; Timezone</span>
+            <strong>
+              {birthProfile.lat.toFixed(2)}°N, {birthProfile.lon.toFixed(2)}°E · {birthProfile.timeZone}
+            </strong>
+          </div>
+
+          <div className="birth-summary-actions">
+            <button
+              type="button"
+              className="secondary-cosmic-btn danger-btn"
+              onClick={handleDelete}
+              disabled={deleting || !isPersistenceConfigured}
+            >
+              {deleting ? 'Deleting…' : 'Delete Saved Birth Details'}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <form className="space-birth-form" onSubmit={handleSave} noValidate>
+          <div className="birth-form-grid">
+            <div className="form-group">
+              <label htmlFor="dash-dob" className="field-label">Date of Birth *</label>
+              <input
+                id="dash-dob"
+                type="date"
+                className="cosmic-input"
+                value={dateOfBirth}
+                onChange={(e) => setDateOfBirth(e.target.value)}
+              />
+              {errors.dateOfBirth && <p className="field-error" role="alert">{errors.dateOfBirth}</p>}
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="dash-tob" className="field-label">Time of Birth</label>
+              <input
+                id="dash-tob"
+                type="time"
+                className="cosmic-input"
+                value={timeOfBirth}
+                disabled={timeUnknown}
+                onChange={(e) => setTimeOfBirth(e.target.value)}
+              />
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={timeUnknown}
+                  onChange={(e) => setTimeUnknown(e.target.checked)}
+                />
+                <span>Birth time unknown</span>
+              </label>
+              {errors.timeOfBirth && <p className="field-error" role="alert">{errors.timeOfBirth}</p>}
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="dash-country" className="field-label">Country *</label>
+              <select
+                id="dash-country"
+                className="cosmic-select"
+                value={country}
+                onChange={(e) => {
+                  setCountry(e.target.value);
+                  setSelectedCity(null);
+                }}
+              >
+                {WORLD_COUNTRIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="location-mode-toggle">
+            <button
+              type="button"
+              className={`filter-tab ${!useCustomCoords ? 'is-active' : ''}`}
+              onClick={() => setUseCustomCoords(false)}
+            >
+              Built-in Cities
+            </button>
+            <button
+              type="button"
+              className={`filter-tab ${useCustomCoords ? 'is-active' : ''}`}
+              onClick={() => setUseCustomCoords(true)}
+            >
+              Exact Coordinates
+            </button>
+          </div>
+
+          <div className="birth-form-grid">
+            <div className="form-group">
+              <label htmlFor="dash-city" className="field-label">Birth City *</label>
+              <input
+                id="dash-city"
+                type="search"
+                className="cosmic-input"
+                value={cityQuery}
+                onChange={(e) => {
+                  setCityQuery(e.target.value);
+                  setSelectedCity(null);
+                }}
+                placeholder={`Search in ${country}…`}
+              />
+              {!useCustomCoords && !selectedCity && matchingCities.length > 0 && (
+                <div className="city-suggestions" role="listbox" aria-label="Verified cities">
+                  {matchingCities.map((entry) => (
+                    <button
+                      key={`${entry.city}-${entry.country}`}
+                      type="button"
+                      role="option"
+                      aria-selected="false"
+                      className="city-option-btn"
+                      onClick={() => {
+                        setSelectedCity(entry);
+                        setCityQuery(entry.city);
+                        setCountry(entry.country);
+                      }}
+                    >
+                      <span>{entry.city}</span>
+                      <span className="city-option-tz">{entry.tz}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {errors.city && <p className="field-error" role="alert">{errors.city}</p>}
+            </div>
+
+            {useCustomCoords && (
+              <>
+                <div className="form-group">
+                  <label htmlFor="dash-lat" className="field-label">Latitude (°N) *</label>
+                  <input
+                    id="dash-lat"
+                    type="number"
+                    step="any"
+                    className="cosmic-input"
+                    value={customLat}
+                    onChange={(e) => setCustomLat(e.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="dash-lon" className="field-label">Longitude (°E) *</label>
+                  <input
+                    id="dash-lon"
+                    type="number"
+                    step="any"
+                    className="cosmic-input"
+                    value={customLon}
+                    onChange={(e) => setCustomLon(e.target.value)}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+
+          {errors.location && <p className="field-error" role="alert">{errors.location}</p>}
+
+          <div className="home-inline-actions">
+            <button type="submit" className="primary-cosmic-btn" disabled={saving}>
+              {saving ? 'Saving…' : 'Save Birth Profile'}
+            </button>
+            <button
+              type="button"
+              className="secondary-cosmic-btn"
+              onClick={() => {
+                setEditing(false);
+                setErrors({});
+              }}
+              disabled={saving}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      {feedback && (
+        <p
+          className={feedback.type === 'error' ? 'field-error' : 'space-success-text'}
+          role={feedback.type === 'error' ? 'alert' : 'status'}
+          style={{ marginTop: '0.85rem' }}
+        >
+          {feedback.text}
+        </p>
+      )}
+    </article>
+  );
+}

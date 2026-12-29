@@ -1,66 +1,67 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext.jsx';
 import { CosmicProvider } from './context/CosmicContext.jsx';
+import { UserDataProvider } from './context/UserDataContext.jsx';
+import AuthGate from './components/AuthGate.jsx';
 import SiteLayout from './components/SiteLayout.jsx';
+import AuthPage from './pages/AuthPage.jsx';
+import AuthCallbackPage from './pages/AuthCallbackPage.jsx';
+import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import HoroscopePage from './pages/HoroscopePage.jsx';
+import MyCosmicSpacePage from './pages/MyCosmicSpacePage.jsx';
 import CompatibilityPage from './pages/CompatibilityPage.jsx';
+import PalmReadingPage from './pages/PalmReadingPage.jsx';
 import TarotPage from './pages/TarotPage.jsx';
 import MoonCalendarPage from './pages/MoonCalendarPage.jsx';
 import BirthChartPage from './pages/BirthChartPage.jsx';
+import CosmicCalendarPage from './pages/CosmicCalendarPage.jsx';
+import SynastryPage from './pages/SynastryPage.jsx';
 import AboutPage from './pages/AboutPage.jsx';
 import ContactPage from './pages/ContactPage.jsx';
 import ComingSoonPage from './pages/ComingSoonPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import './App.css';
 import './styles/features.css';
+import './styles/auth.css';
+import './styles/dashboard.css';
+import './styles/palm.css';
+import './styles/cosmicCalendar.css';
+import './styles/synastry.css';
+
+function ProtectedAppShell() {
+  return (
+    <AuthGate>
+      <CosmicProvider>
+        <UserDataProvider>
+          <SiteLayout />
+        </UserDataProvider>
+      </CosmicProvider>
+    </AuthGate>
+  );
+}
 
 export function AppRoutes() {
   return (
-    <CosmicProvider>
+    <AuthProvider>
       <Routes>
-        <Route element={<SiteLayout />}>
+        {/* Public authentication & callback routes */}
+        <Route path="/auth" element={<AuthPage />} />
+        <Route path="/auth/callback" element={<AuthCallbackPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+        {/* Protected application routes */}
+        <Route element={<ProtectedAppShell />}>
           <Route index element={<HomePage />} />
+          <Route path="my-cosmic-space" element={<MyCosmicSpacePage />} />
           <Route path="horoscope" element={<HoroscopePage />} />
           <Route path="compatibility" element={<CompatibilityPage />} />
+          <Route path="palm-reading" element={<PalmReadingPage />} />
           <Route path="tarot" element={<TarotPage />} />
           <Route path="moon" element={<MoonCalendarPage />} />
           <Route path="birth-chart" element={<BirthChartPage />} />
-
-          <Route
-            path="cosmic-calendar"
-            element={
-              <ComingSoonPage
-                title="Cosmic Calendar"
-                stageLabel="Stage 2 · Astronomical & Astrological Events"
-                description="An interactive monthly sky calendar tracking lunar quarters, Mercury and outer-planet retrogrades, sign ingresses, and exact major aspects in Asia/Kolkata."
-                plannedHighlights={[
-                  'New Moon, Full Moon, First Quarter & Last Quarter timestamps (IST).',
-                  'Numerically calculated Mercury & outer-planet retrograde stations.',
-                  'Planetary sign ingresses and exact conjunction, sextile, square, trine & opposition dates.',
-                  'Clearly separated astronomical mechanics and traditional astrological interpretations.',
-                ]}
-                path="/cosmic-calendar"
-              />
-            }
-          />
-
-          <Route
-            path="synastry"
-            element={
-              <ComingSoonPage
-                title="Relationship Synastry"
-                stageLabel="Stage 3 · Two-Chart Comparison"
-                description="Compare two complete birth charts side by side—exploring planet-to-planet synastry aspects, emotional rhythm, communication, and attraction privately in your browser."
-                plannedHighlights={[
-                  'Two-person birth detail forms with unknown birth-time safety.',
-                  'Individual Big Three, Venus, Mars, Mercury, and Ascendant comparisons.',
-                  'Cross-chart planetary aspect calculations and visual connection map.',
-                  '100% local privacy—neither person’s birth details leave your device.',
-                ]}
-                path="/synastry"
-              />
-            }
-          />
+          <Route path="cosmic-calendar" element={<CosmicCalendarPage />} />
+          <Route path="synastry" element={<SynastryPage />} />
 
           <Route
             path="journal"
@@ -126,7 +127,7 @@ export function AppRoutes() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
-    </CosmicProvider>
+    </AuthProvider>
   );
 }
 

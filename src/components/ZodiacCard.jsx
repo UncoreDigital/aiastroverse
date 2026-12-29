@@ -1,11 +1,19 @@
 import ZodiacGlyph from './ZodiacGlyph.jsx';
 
-export default function ZodiacCard({ signData, onShareCard }) {
+export default function ZodiacCard({
+  signData,
+  onShareCard,
+  onSaveReading,
+  isSaved = false,
+  isSaving = false,
+  saveFeedback = '',
+}) {
   const { id, name, symbol, dateRange, element, reading } = signData;
   const luckyNumbers = reading?.luckyNumbers ?? null;
   const luckyColor = reading?.luckyColor ?? null;
   const hasLuckyInfo = Boolean(luckyNumbers?.length || luckyColor);
   const canShare = Boolean(onShareCard && reading?.horoscope);
+  const canSave = Boolean(onSaveReading && reading?.horoscope);
 
   return (
     <article
@@ -75,29 +83,52 @@ export default function ZodiacCard({ signData, onShareCard }) {
         </dl>
       )}
 
-      {canShare && (
+      {(canShare || canSave) && (
         <div className="card-share-row">
-          <button
-            type="button"
-            className="card-share-btn"
-            onClick={() => onShareCard(id)}
-            aria-label={`Create shareable horoscope card for ${name}`}
-          >
-            <svg
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+          {canSave && (
+            <button
+              type="button"
+              className={`card-save-btn ${isSaved ? 'is-saved' : ''}`}
+              onClick={() => onSaveReading(signData)}
+              disabled={isSaving || isSaved}
+              aria-label={
+                isSaved
+                  ? `${name} reading already saved`
+                  : `Save daily horoscope reading for ${name}`
+              }
             >
-              <path d="M10 13V3.5M6.5 7L10 3.5L13.5 7" />
-              <path d="M4 12.5V15a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 16 15v-2.5" />
-            </svg>
-            <span>Share Card</span>
-          </button>
+              <span>{isSaved ? 'Saved ✓' : isSaving ? 'Saving…' : 'Save'}</span>
+            </button>
+          )}
+          {canShare && (
+            <button
+              type="button"
+              className="card-share-btn"
+              onClick={() => onShareCard(id)}
+              aria-label={`Create shareable horoscope card for ${name}`}
+            >
+              <svg
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M10 13V3.5M6.5 7L10 3.5L13.5 7" />
+                <path d="M4 12.5V15a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 16 15v-2.5" />
+              </svg>
+              <span>Share Card</span>
+            </button>
+          )}
         </div>
+      )}
+
+      {saveFeedback && (
+        <p className="card-save-feedback" role="status">
+          {saveFeedback}
+        </p>
       )}
     </article>
   );

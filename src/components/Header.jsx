@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { EXPLORE_LINKS, MY_SPACE_LINKS } from '../data/siteRoutes.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 function NavDropdown({ id, label, items, activeGroupPaths }) {
   const { pathname } = useLocation();
@@ -143,9 +144,90 @@ function NavDropdown({ id, label, items, activeGroupPaths }) {
   );
 }
 
+function AccountMenu({ onSignOut, signingOut, displayName, email, initials }) {
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef(null);
+  const triggerRef = useRef(null);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const handlePointerDown = (event) => {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={containerRef} className="account-menu">
+      <button
+        ref={triggerRef}
+        type="button"
+        className="account-trigger"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label={`Account menu for ${displayName}`}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className="account-avatar" aria-hidden="true">
+          {initials}
+        </span>
+        <span className="account-trigger-name">{displayName}</span>
+      </button>
+
+      {open && (
+        <div className="account-dropdown" role="menu" aria-label="Account options">
+          <div className="account-identity">
+            <span className="account-identity-name">{displayName}</span>
+            {email && <span className="account-identity-email">{email}</span>}
+          </div>
+          <Link to="/my-cosmic-space" role="menuitem" className="account-menu-item">
+            My Cosmic Space
+          </Link>
+          <Link to="/birth-chart" role="menuitem" className="account-menu-item">
+            My Cosmic Profile
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            className="account-menu-item account-signout-btn"
+            onClick={onSignOut}
+            disabled={signingOut}
+          >
+            {signingOut ? 'Signing out…' : 'Sign out'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Header({ onRefresh, isRefreshing }) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { isAuthenticated, displayName, email, initials, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   const showRefresh = pathname === '/horoscope';
 
@@ -153,6 +235,14 @@ export default function Header({ onRefresh, isRefreshing }) {
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    await signOut();
+    setSigningOut(false);
+    setMenuOpen(false);
+    navigate('/auth', { replace: true });
+  };
 
   return (
     <header className="site-header">
@@ -254,6 +344,16 @@ export default function Header({ onRefresh, isRefreshing }) {
             </button>
           )}
 
+          {isAuthenticated && (
+            <AccountMenu
+              displayName={displayName}
+              email={email}
+              initials={initials}
+              signingOut={signingOut}
+              onSignOut={handleSignOut}
+            />
+          )}
+
           <button
             type="button"
             className="mobile-menu-toggle"
@@ -326,6 +426,23 @@ export default function Header({ onRefresh, isRefreshing }) {
             <NavLink to="/contact" className={({ isActive }) => `mobile-nav-link mobile-nav-sublink ${isActive ? 'is-active' : ''}`}>
               Contact
             </NavLink>
+
+            {isAuthenticated && (
+              <div className="mobile-account-box">
+                <div className="account-identity">
+                  <span className="account-identity-name">{displayName}</span>
+                  {email && <span className="account-identity-email">{email}</span>}
+                </div>
+                <button
+                  type="button"
+                  className="secondary-cosmic-btn mobile-signout-btn"
+                  onClick={handleSignOut}
+                  disabled={signingOut}
+                >
+                  {signingOut ? 'Signing out…' : 'Sign out'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

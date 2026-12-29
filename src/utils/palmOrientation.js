@@ -1,0 +1,355 @@
+/**
+ * Unified Image Orientation & Handedness Normalization Layer.
+ *
+ * Verified against installed `@mediapipe/tasks-vision@1.5.0`:
+ * - MediaPipe `HandLandmarkerResult.handedness` returns `"Left"` / `"Right"`
+ *   (deprecated alias `.handednesses`).
+ * - Google's `hand_landmarker.task` classifier was trained assuming horizontally
+ *   mirrored (selfie) input pixels. Therefore:
+ *     - When the ACTUAL pixel buffer passed into `detect()` is UNMIRRORED
+ *       (raw `video` pixels drawn to canvas without `scale(-1, 1)`, rear camera
+ *       captures, standard unmirrored uploads): `"Left"` -> anatomical `'right'`,
+ *       `"Right"` -> anatomical `'left'`.
+ *     - When the ACTUAL pixel buffer passed into `detect()` IS horizontally
+ *       mirrored (saved mirror selfie uploads, flipped canvases):
+ *       `"Left"` -> anatomical `'left'`, `"Right"` -> anatomical `'right'`.
+ *
+ * IMPORTANT: CSS `transform: scaleX(-1)` on a `<video>` preview does NOT mirror
+ * the underlying frame drawn by `ctx.drawImage(video, ...)`. Always pass the
+ * orientation of the ACTUAL pixel buffer sent to MediaPipe — never the CSS preview.
+ */
+
+export const HANDEDNESS_CONFIDENCE_THRESHOLD = 0.65;
+
+/**
+ * Standard JPEG EXIF Orientation tag (0x0112) definitions.
+ */
+export const EXIF_ORIENTATIONS = Object.freeze({
+  1: { rotationDeg: 0, mirrored: false, label: 'Normal (0°)' },
+  2: { rotationDeg: 0, mirrored: true, label: 'Flipped horizontally' },
+  3: { rotationDeg: 180, mirrored: false, label: 'Rotated 180°' },
+  4: { rotationDeg: 180, mirrored: true, label: 'Rotated 180° & flipped' },
+  5: { rotationDeg: 90, mirrored: true, label: 'Transposed (90° CW & flipped)' },
+  6: { rotationDeg: 90, mirrored: false, label: 'Rotated 90° CW' },
+  7: { rotationDeg: 270, mirrored: true, label: 'Transverse (270° CW & flipped)' },
+  8: { rotationDeg: 270, mirrored: false, label: 'Rotated 270° CW' },
+});
+
+/**
+ * Reads JPEG EXIF Orientation tag (1..8) directly from an ArrayBuffer with zero
+ * external dependencies. Returns `null` for non-JPEGs, absent EXIF segments, or
+ * malformed buffers without throwing.
+ */
+export function readJpegExifOrientation(arrayBuffer) {
+  if (!arrayBuffer || arrayBuffer.byteLength < 12) return null;
+
+  const view = new DataView(arrayBuffer);
+  // JPEG Start Of Image (SOI) marker
+  if (view.getUint16(0, false) !== 0xffd8) return null;
+
+  let offset = 2;
+  const maxOffset = view.byteLength;
+
+  while (offset + 4 <= maxOffset) {
+    const marker = view.getUint16(offset, false);
+    offset += 2;
+
+    // Stop scanning at Start Of Scan (SOS) or End Of Image (EOI)
+    if (marker === 0xffda || marker === 0xffd9) break;
+    if (marker === 0xff01 || (marker >= 0xffd0 && marker <= 0xffd7)) continue;
+
+    if (offset + 2 > maxOffset) break;
+    const segmentLength = view.getUint16(offset, false);
+    if (segmentLength < 2 || offset + segmentLength > maxOffset) break;
+
+    // APP1 marker containing "Exif\0\0"
+    if (marker === 0xffe1 && segmentLength >= 10) {
+      const exifHeader = view.getUint32(offset + 2, false);
+      const exifPad = view.getUint16(offset + 6, false);
+      if (exifHeader === 0x45786966 && exifPad === 0x0000) {
+        const tiffStart = offset + 8;
+        if (tiffStart + 8 > maxOffset) return null;
+
+        const endianMark = view.getUint16(tiffStart, false);
+        const littleEndian = endianMark === 0x4949; // "II"
+        if (!littleEndian && endianMark !== 0x4d4d) return null; // "MM"
+
+        const tiffMagic = view.getUint16(tiffStart + 2, littleEndian);
+        if (tiffMagic !== 0x002a) return null;
+
+        const firstIfdOffset = view.getUint32(tiffStart + 4, littleEndian);
+        const ifdStart = tiffStart + firstIfdOffset;
+        if (ifdStart + 2 > maxOffset) return null;
+
+        const entryCount = view.getUint16(ifdStart, littleEndian);
+        for (let i = 0; i < entryCount; i += 1) {
+          const entryOffset = ifdStart + 2 + i * 12;
+          if (entryOffset + 12 > maxOffset) return null;
+
+          const tag = view.getUint16(entryOffset, littleEndian);
+          if (tag === 0x0112) {
+            const val = view.getUint16(entryOffset + 8, littleEndian);
+            return val >= 1 && val <= 8 ? val : null;
+          }
+        }
+        return null;
+      }
+    }
+
+    offset += segmentLength;
+  }
+
+  return null;
+}
+
+/**
+ * Classifies MediaPipe handedness confidence qualitatively (non-calibrated).
+ */
+export function getHandednessConfidenceLevel(score) {
+  if (typeof score !== 'number' || !Number.isFinite(score) || score <= 0) {
+    return 'unknown';
+  }
+  if (score >= 0.85) return 'high';
+  if (score >= HANDEDNESS_CONFIDENCE_THRESHOLD) return 'moderate';
+  return 'low';
+}
+
+/**
+ * Single authoritative handedness-normalization function.
+ * Never infers handedness from screen x-position.
+ *
+ * Returns:
+ *   anatomicalHand: 'left' | 'right' | 'unknown'
+ *   status: 'ok' | 'no_hand' | 'multiple_hands' | 'low_confidence' | 'unknown_label' | 'orientation_uncertain'
+ */
+export function normalizeImageHandedness({
+  sourceType = 'upload', // 'front_camera' | 'rear_camera' | 'camera' | 'upload'
+  detectedLabel = null,
+  handednessScore = 0,
+  pixelsMirrored = false,
+  exifOrientation = null,
+  isUploadedMirrorUncertain = false,
+  handCount = 1,
+} = {}) {
+  const safeScore =
+    typeof handednessScore === 'number' && Number.isFinite(handednessScore)
+      ? Math.round(handednessScore * 1000) / 1000
+      : 0;
+  const confidenceLevel = getHandednessConfidenceLevel(safeScore);
+  const rawLabel = String(detectedLabel || '').trim().toLowerCase();
+  const exifInfo = exifOrientation ? EXIF_ORIENTATIONS[exifOrientation] || null : null;
+
+  if (handCount === 0) {
+    return {
+      anatomicalHand: 'unknown',
+      rawLabel: null,
+      confidence: 0,
+      confidenceLevel: 'unknown',
+      status: 'no_hand',
+      sourceType,
+      pixelsMirrored: Boolean(pixelsMirrored),
+      exifOrientation: exifOrientation || null,
+      exifContainsMirror: Boolean(exifInfo?.mirrored),
+      reasoning: 'No hand was detected in the image.',
+    };
+  }
+
+  if (handCount > 1) {
+    return {
+      anatomicalHand: 'unknown',
+      rawLabel: rawLabel || null,
+      confidence: safeScore,
+      confidenceLevel,
+      status: 'multiple_hands',
+      sourceType,
+      pixelsMirrored: Boolean(pixelsMirrored),
+      exifOrientation: exifOrientation || null,
+      exifContainsMirror: Boolean(exifInfo?.mirrored),
+      reasoning: `Multiple hands (${handCount}) were detected in the frame. Please show only one open palm at a time.`,
+    };
+  }
+
+  if (rawLabel !== 'left' && rawLabel !== 'right') {
+    return {
+      anatomicalHand: 'unknown',
+      rawLabel: null,
+      confidence: safeScore,
+      confidenceLevel: 'unknown',
+      status: 'unknown_label',
+      sourceType,
+      pixelsMirrored: Boolean(pixelsMirrored),
+      exifOrientation: exifOrientation || null,
+      exifContainsMirror: Boolean(exifInfo?.mirrored),
+      reasoning: 'Handedness could not be determined from the detection output. Please confirm manually.',
+    };
+  }
+
+  // Only reject low confidence when a positive score is actually provided below threshold.
+  // (Score 0 means unavailable/missing confidence, also treated as uncertain.)
+  if (safeScore < HANDEDNESS_CONFIDENCE_THRESHOLD) {
+    return {
+      anatomicalHand: 'unknown',
+      rawLabel,
+      confidence: safeScore,
+      confidenceLevel,
+      status: 'low_confidence',
+      sourceType,
+      pixelsMirrored: Boolean(pixelsMirrored),
+      exifOrientation: exifOrientation || null,
+      exifContainsMirror: Boolean(exifInfo?.mirrored),
+      reasoning:
+        safeScore > 0
+          ? `Handedness confidence is low (${Math.round(safeScore * 100)}%). Please confirm whether this is your left or right hand.`
+          : 'Handedness confidence score is unavailable. Please confirm whether this is your left or right hand.',
+    };
+  }
+
+  // Normalize strictly using the ACTUAL pixel buffer orientation sent to MediaPipe:
+  // - pixelsMirrored === true  -> MediaPipe label matches subject's real hand
+  // - pixelsMirrored === false -> invert MediaPipe label (model expects mirrored selfie pixels)
+  const effectiveMirrored = Boolean(pixelsMirrored);
+  const anatomicalHand = effectiveMirrored
+    ? rawLabel
+    : rawLabel === 'left'
+    ? 'right'
+    : 'left';
+
+  // For uploaded photos with ambiguous mirror state (e.g., EXIF mirror tag present),
+  // keep the computed suggestion but flag orientation uncertainty so the user can confirm.
+  if (sourceType === 'upload' && (isUploadedMirrorUncertain || exifInfo?.mirrored)) {
+    return {
+      anatomicalHand,
+      rawLabel,
+      confidence: safeScore,
+      confidenceLevel,
+      status: 'orientation_uncertain',
+      sourceType,
+      pixelsMirrored: effectiveMirrored,
+      exifOrientation: exifOrientation || null,
+      exifContainsMirror: Boolean(exifInfo?.mirrored),
+      reasoning: exifInfo?.mirrored
+        ? `This image carries EXIF orientation ${exifOrientation} (${exifInfo.label}), which includes a horizontal flip. Please confirm whether this is your ${anatomicalHand} hand.`
+        : `Uploaded photos may be saved mirrored or unmirrored depending on your device. Please confirm whether this is your ${anatomicalHand} hand.`,
+    };
+  }
+
+  const sourceLabel =
+    sourceType === 'front_camera'
+      ? 'front camera (unmirrored frame)'
+      : sourceType === 'rear_camera'
+      ? 'rear camera (unmirrored frame)'
+      : sourceType === 'camera'
+      ? 'camera (unmirrored frame)'
+      : effectiveMirrored
+      ? 'uploaded photo (marked horizontally flipped)'
+      : 'uploaded photo (unmirrored)';
+
+  return {
+    anatomicalHand,
+    rawLabel,
+    confidence: safeScore,
+    confidenceLevel,
+    status: 'ok',
+    sourceType,
+    pixelsMirrored: effectiveMirrored,
+    exifOrientation: exifOrientation || null,
+    exifContainsMirror: Boolean(exifInfo?.mirrored),
+    reasoning: `Normalized MediaPipe "${detectedLabel}" from ${sourceLabel} to anatomical ${anatomicalHand} hand (${Math.round(
+      safeScore * 100
+    )}% score).`,
+  };
+}
+
+/**
+ * Reconciles normalized detection with the user's selected hand and any prior
+ * explicit manual confirmation.
+ *
+ * Manual confirmation is NEVER silently overwritten by a subsequent low-confidence
+ * or uncertain detection.
+ */
+export function resolveHandConfirmation({
+  normalized,
+  selectedHand,
+  manualConfirmedHand = null,
+}) {
+  if (normalized?.status === 'multiple_hands') {
+    return {
+      effectiveHand: manualConfirmedHand || selectedHand || null,
+      needsConfirmation: false,
+      conflict: false,
+      blockedReason: 'multiple_hands',
+      manualConfirmationPreserved: Boolean(manualConfirmedHand),
+      message: normalized.reasoning,
+    };
+  }
+
+  if (normalized?.status === 'no_hand') {
+    return {
+      effectiveHand: manualConfirmedHand || selectedHand || null,
+      needsConfirmation: false,
+      conflict: false,
+      blockedReason: 'no_hand',
+      manualConfirmationPreserved: Boolean(manualConfirmedHand),
+      message: normalized.reasoning,
+    };
+  }
+
+  // If the user already explicitly confirmed which hand is in this photo, preserve it!
+  if (manualConfirmedHand === 'left' || manualConfirmedHand === 'right') {
+    return {
+      effectiveHand: manualConfirmedHand,
+      needsConfirmation: false,
+      conflict: false,
+      blockedReason: null,
+      manualConfirmationPreserved: true,
+      message: `Using your manually confirmed ${manualConfirmedHand} hand.`,
+    };
+  }
+
+  if (
+    normalized?.anatomicalHand === 'unknown' ||
+    normalized?.status === 'low_confidence' ||
+    normalized?.status === 'unknown_label' ||
+    normalized?.status === 'orientation_uncertain'
+  ) {
+    return {
+      effectiveHand: null,
+      suggestedHand:
+        normalized.anatomicalHand === 'left' || normalized.anatomicalHand === 'right'
+          ? normalized.anatomicalHand
+          : selectedHand || null,
+      needsConfirmation: true,
+      conflict:
+        (normalized.anatomicalHand === 'left' || normalized.anatomicalHand === 'right') &&
+        Boolean(selectedHand) &&
+        normalized.anatomicalHand !== selectedHand,
+      blockedReason: normalized.status,
+      manualConfirmationPreserved: false,
+      message: normalized.reasoning,
+    };
+  }
+
+  if (selectedHand && normalized.anatomicalHand !== selectedHand) {
+    return {
+      effectiveHand: null,
+      suggestedHand: normalized.anatomicalHand,
+      needsConfirmation: true,
+      conflict: true,
+      blockedReason: 'conflict',
+      manualConfirmationPreserved: false,
+      message: `You selected your ${selectedHand} hand, but the detection suggests your ${normalized.anatomicalHand} hand (${Math.round(
+        normalized.confidence * 100
+      )}% confidence). Please confirm which hand is shown instead of changing it automatically.`,
+    };
+  }
+
+  return {
+    effectiveHand: normalized.anatomicalHand,
+    suggestedHand: normalized.anatomicalHand,
+    needsConfirmation: false,
+    conflict: false,
+    blockedReason: null,
+    manualConfirmationPreserved: false,
+    message: normalized.reasoning,
+  };
+}

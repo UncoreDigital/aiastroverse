@@ -7,6 +7,10 @@ export default function HoroscopeGrid({
   localDateKey,
   missingSigns,
   onShareCard,
+  onSaveReading,
+  savedSignIds,
+  savingSignId,
+  saveFeedbackBySign,
 }) {
   const formattedApiDate = apiDate ? formatApiReadingDate(apiDate) : '';
   const datesDiffer = Boolean(apiDate && localDateKey && apiDate !== localDateKey);
@@ -48,6 +52,10 @@ export default function HoroscopeGrid({
               key={signData.id}
               signData={signData}
               onShareCard={onShareCard}
+              onSaveReading={onSaveReading}
+              isSaved={Boolean(savedSignIds?.has(signData.id))}
+              isSaving={savingSignId === signData.id}
+              saveFeedback={saveFeedbackBySign?.[signData.id] || ''}
             />
           ))}
         </div>

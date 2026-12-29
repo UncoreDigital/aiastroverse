@@ -1,0 +1,272 @@
+import { assessImageQuality } from './palmImageQuality.js';
+import {
+  classifyHandShape,
+  locateMajorMounts,
+  validateHandPosition,
+} from './handGeometry.js';
+import { extractPalmLines } from './palmLineExtractor.js';
+import { buildPalmistryInterpretation } from './palmistryInterpreter.js';
+import { readJpegExifOrientation } from './palmOrientation.js';
+import { detectHandInImage } from '../services/handDetectionService.js';
+
+/**
+ * Orchestrates the complete local palm-reading analysis pipeline.
+ * Accepts optional dependency overrides (`detectHandFn`) so automated unit and
+ * integration tests can exercise every branch without real WASM/GPU models.
+ */
+export async function analyzePalmPhotograph({
+  imageElement,
+  imageData,
+  selectedHand,
+  sourceType = 'upload',
+  mirrored = false,
+  pixelsMirrored,
+  exifOrientation = null,
+  imageOrientationApplied = true,
+  isUploadedMirrorUncertain = false,
+  manualConfirmedHand = null,
+  detectHandFn = detectHandInImage,
+  onProgress,
+}) {
+  if (!imageElement || !imageData) {
+    throw new Error('A valid palm photograph is required before analysis.');
+  }
+
+  const effectivePixelsMirrored =
+    typeof pixelsMirrored === 'boolean' ? pixelsMirrored : Boolean(mirrored);
+
+  onProgress?.('quality', 'Checking lighting, exposure, and focus…');
+  const qualityReport = assessImageQuality(imageData);
+
+  onProgress?.('hand', 'Detecting hand landmarks locally…');
+  const detection = await detectHandFn(imageElement);
+  const handCount =
+    typeof detection.handCount === 'number'
+      ? detection.handCount
+      : detection.detected && detection.landmarks
+      ? 1
+      : 0;
+
+  if (!detection.detected || !detection.landmarks || handCount === 0) {
+    return {
+      success: false,
+      stage: 'hand_detection',
+      status: 'no_hand',
+      error:
+        'No clear open hand was detected in this image. Show your full palm flat against a plain, well-lit background and try again.',
+      qualityReport,
+      detection: {
+        ...detection,
+        handCount: 0,
+      },
+    };
+  }
+
+  if (handCount > 1) {
+    return {
+      success: false,
+      stage: 'multiple_hands',
+      status: 'multiple_hands',
+      error: `Multiple hands (${handCount}) were detected in this frame. Please show only one open palm at a time.`,
+      qualityReport,
+      detection: {
+        ...detection,
+        handCount,
+      },
+    };
+  }
+
+  const positionCheck = validateHandPosition({
+    landmarks: detection.landmarks,
+    selectedHand,
+    detectedLabel: detection.detectedLabel,
+    detectionScore: detection.detectionScore,
+    pixelsMirrored: effectivePixelsMirrored,
+    sourceType,
+    exifOrientation,
+    isUploadedMirrorUncertain,
+    handCount,
+    manualConfirmedHand,
+  });
+
+  if (!positionCheck.valid) {
+    const isConfirmationStep = Boolean(positionCheck.needsConfirmation);
+    return {
+      success: false,
+      stage: isConfirmationStep ? 'hand_confirmation' : 'hand_position',
+      status: positionCheck.status,
+      needsConfirmation: isConfirmationStep,
+      suggestedHand: positionCheck.confirmation?.suggestedHand || null,
+      conflict: Boolean(positionCheck.confirmation?.conflict),
+      error: positionCheck.issues[0],
+      issues: positionCheck.issues,
+      qualityReport,
+      detection: {
+        ...detection,
+        handCount,
+        anatomicalHand: positionCheck.anatomicalHand,
+        sourceType,
+        pixelsMirrored: effectivePixelsMirrored,
+        exifOrientation,
+      },
+      normalizedHandedness: positionCheck.normalizedHandedness,
+      positionCheck,
+    };
+  }
+
+  const confirmedHand =
+    positionCheck.effectiveHand || manualConfirmedHand || selectedHand;
+
+  onProgress?.('features', 'Analyzing palm geometry and experimental crease ridges…');
+  const handShape = classifyHandShape(detection.landmarks);
+  const mounts = locateMajorMounts(detection.landmarks);
+  const lineExtraction = extractPalmLines({
+    imageData,
+    landmarks: detection.landmarks,
+  });
+
+  onProgress?.('interpretation', 'Preparing traditional palmistry reflections…');
+  const interpretation = buildPalmistryInterpretation({
+    selectedHand: confirmedHand,
+    handShape,
+    mounts,
+    lineExtraction,
+    qualityReport,
+  });
+
+  return {
+    success: true,
+    selectedHand: confirmedHand,
+    qualityReport,
+    detection: {
+      detected: true,
+      handCount,
+      anatomicalHand: positionCheck.anatomicalHand,
+      rawDetectedLabel: detection.detectedLabel || null,
+      detectionScore: detection.detectionScore,
+      confidenceLevel: positionCheck.normalizedHandedness?.confidenceLevel || 'unknown',
+      manualConfirmation: Boolean(manualConfirmedHand),
+      manualConfirmationPreserved: Boolean(
+        positionCheck.confirmation?.manualConfirmationPreserved
+      ),
+      sourceType,
+      pixelsMirrored: effectivePixelsMirrored,
+      mirrored: effectivePixelsMirrored,
+      exifOrientation,
+      imageOrientationApplied: Boolean(imageOrientationApplied),
+      orientationReasoning: positionCheck.normalizedHandedness?.reasoning || '',
+      landmarks: detection.landmarks,
+    },
+    handShape,
+    mounts,
+    lineExtraction,
+    interpretation,
+    metadata: {
+      analyzedAt: new Date().toISOString(),
+      handModel: 'MediaPipe HandLandmarker (Apache-2.0, numHands: 2)',
+      lineMethod: lineExtraction.method,
+      lineMethodExperimental: true,
+      sourceType,
+      pixelsMirrored: effectivePixelsMirrored,
+      exifOrientation,
+      imageOrientationApplied: Boolean(imageOrientationApplied),
+      manualConfirmation: Boolean(manualConfirmedHand),
+      handednessReasoning: positionCheck.normalizedHandedness?.reasoning || '',
+      imageDimensions: {
+        width: imageData.width,
+        height: imageData.height,
+      },
+    },
+  };
+}
+
+/**
+ * Loads an image URL (and optional original File/Blob) into a normalized canvas
+ * and RGBA ImageData without rotating or flipping the image twice.
+ *
+ * - Reads JPEG EXIF Orientation tag (1..8) for audit metadata & mirror detection.
+ * - Uses `createImageBitmap(blob, { imageOrientation: 'from-image' })` where
+ *   supported, falling back to browser-decoded `<img>` (`image-orientation: from-image`
+ *   in modern browsers), and reports `imageOrientationApplied: true`.
+ */
+export async function readImageDataFromUrl(srcUrl, optionsOrMaxDim = 960) {
+  const opts =
+    typeof optionsOrMaxDim === 'number'
+      ? { maxDim: optionsOrMaxDim, fileBlob: null }
+      : { maxDim: 960, fileBlob: null, ...optionsOrMaxDim };
+  const { maxDim, fileBlob } = opts;
+
+  let exifOrientation = null;
+  if (fileBlob && typeof fileBlob.arrayBuffer === 'function') {
+    const mime = String(fileBlob.type || '').toLowerCase();
+    if (mime === 'image/jpeg' || mime === 'image/jpg' || mime === '') {
+      try {
+        const buffer = await fileBlob.arrayBuffer();
+        exifOrientation = readJpegExifOrientation(buffer);
+      } catch {
+        exifOrientation = null;
+      }
+    }
+  }
+
+  let drawable = null;
+  let naturalW = 0;
+  let naturalH = 0;
+  let cleanupBitmap = null;
+
+  if (fileBlob && typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(fileBlob, {
+        imageOrientation: 'from-image',
+      });
+      drawable = bitmap;
+      naturalW = bitmap.width;
+      naturalH = bitmap.height;
+      cleanupBitmap = () => {
+        try {
+          bitmap.close?.();
+        } catch {
+          // Ignore close errors.
+        }
+      };
+    } catch {
+      drawable = null;
+    }
+  }
+
+  if (!drawable) {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Could not decode the selected image file.'));
+      el.src = srcUrl;
+    });
+    drawable = img;
+    naturalW = img.naturalWidth || img.width;
+    naturalH = img.naturalHeight || img.height;
+  }
+
+  const scale = Math.min(1, maxDim / Math.max(naturalW, naturalH, 1));
+  const width = Math.max(1, Math.round(naturalW * scale));
+  const height = Math.max(1, Math.round(naturalH * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    cleanupBitmap?.();
+    throw new Error('Canvas 2D context is unavailable in this browser.');
+  }
+  ctx.drawImage(drawable, 0, 0, width, height);
+  cleanupBitmap?.();
+
+  return {
+    imageElement: canvas,
+    imageData: ctx.getImageData(0, 0, width, height),
+    width,
+    height,
+    exifOrientation,
+    imageOrientationApplied: true,
+  };
+}

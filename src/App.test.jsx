@@ -2,6 +2,31 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+
+vi.mock('./lib/supabase.js', () => {
+  const session = {
+    access_token: 'mock-access-token',
+    user: {
+      id: 'test-user',
+      email: 'reader@example.com',
+      user_metadata: { full_name: 'Cosmic Reader' },
+    },
+  };
+
+  return {
+    isSupabaseConfigured: true,
+    supabase: {
+      auth: {
+        getSession: async () => ({ data: { session }, error: null }),
+        onAuthStateChange: () => ({
+          data: { subscription: { unsubscribe: () => {} } },
+        }),
+        signOut: async () => ({ error: null }),
+      },
+    },
+  };
+});
+
 import { AppRoutes } from './App.jsx';
 import { ZODIAC_SIGNS } from './data/zodiacSigns.js';
 
@@ -59,7 +84,7 @@ describe('App', () => {
 
     renderAt('/');
 
-    const header = screen.getByRole('banner');
+    const header = await screen.findByRole('banner');
     expect(within(header).getByText('The Cosmic Daily')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Your day, written in the stars.' })
@@ -82,13 +107,13 @@ describe('App', () => {
     ).toHaveAttribute('href', 'https://freehoroscopeapi.com');
   });
 
-  it('displays loading state while fetching daily horoscopes on /horoscope', () => {
+  it('displays loading state while fetching daily horoscopes on /horoscope', async () => {
     globalThis.fetch.mockReturnValue(new Promise(() => {}));
 
     renderAt('/horoscope');
 
     expect(
-      screen.getByRole('heading', { name: 'Your day, written in the stars.' })
+      await screen.findByRole('heading', { name: 'Your day, written in the stars.' })
     ).toBeInTheDocument();
     expect(screen.getByText(/consulting the constellations/i)).toBeInTheDocument();
   });
@@ -207,7 +232,7 @@ describe('App', () => {
 
     renderAt('/');
 
-    const exploreBtn = screen.getByRole('button', { name: /Explore Astrology/i });
+    const exploreBtn = await screen.findByRole('button', { name: /Explore Astrology/i });
     await user.click(exploreBtn);
     await user.click(screen.getByRole('menuitem', { name: /Compatibility/i }));
 
@@ -307,49 +332,49 @@ describe('App', () => {
     expect(await screen.findByText(/nothing was saved to your device/i)).toBeInTheDocument();
     expect(window.localStorage.getItem('the-cosmic-daily:cosmic-profile:v1')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Save Profile Locally' }));
+    await user.click(screen.getByRole('button', { name: 'Save Locally in Browser' }));
     expect(window.localStorage.getItem('the-cosmic-daily:cosmic-profile:v1')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Delete Saved Profile' }));
     expect(window.localStorage.getItem('the-cosmic-daily:cosmic-profile:v1')).toBeNull();
   });
 
-  it('renders dedicated About, Contact, Coming Soon, and Academy syllabus routes', () => {
+  it('renders dedicated About, Contact, Coming Soon, and Academy syllabus routes', async () => {
     globalThis.fetch.mockResolvedValue({
       ok: true,
       json: async () => createApiPayload(),
     });
 
     const { unmount } = renderAt('/about');
-    expect(screen.getByRole('heading', { name: 'About The Cosmic Daily' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'About The Cosmic Daily' })).toBeInTheDocument();
     unmount();
 
     const contact = renderAt('/contact');
-    expect(screen.getByRole('heading', { name: 'Contact The Cosmic Daily' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Contact The Cosmic Daily' })).toBeInTheDocument();
     contact.unmount();
 
-    const calendar = renderAt('/cosmic-calendar');
-    expect(screen.getByRole('heading', { name: 'Cosmic Calendar' })).toBeInTheDocument();
+    const journal = renderAt('/journal');
+    expect(await screen.findByRole('heading', { name: 'Cosmic Journal' })).toBeInTheDocument();
     expect(screen.getByText(/Coming Soon · Not Yet Implemented/i)).toBeInTheDocument();
-    calendar.unmount();
+    journal.unmount();
 
     const learn = renderAt('/learn/what-is-astrology');
-    expect(screen.getByRole('heading', { name: 'What Is Astrology?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'What Is Astrology?' })).toBeInTheDocument();
     learn.unmount();
   });
 
-  it('renders a proper 404 page for unknown URLs and unknown academy slugs', () => {
+  it('renders a proper 404 page for unknown URLs and unknown academy slugs', async () => {
     globalThis.fetch.mockResolvedValue({
       ok: true,
       json: async () => createApiPayload(),
     });
 
     const unknown = renderAt('/this-page-does-not-exist');
-    expect(screen.getByRole('heading', { name: 'This page could not be found' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'This page could not be found' })).toBeInTheDocument();
     unknown.unmount();
 
     const badLesson = renderAt('/learn/not-a-real-lesson');
-    expect(screen.getByRole('heading', { name: 'This page could not be found' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'This page could not be found' })).toBeInTheDocument();
     badLesson.unmount();
   });
 });

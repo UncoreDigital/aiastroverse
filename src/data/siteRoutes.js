@@ -7,14 +7,16 @@
 export const SITE_BASE_URL = 'https://the-cosmic-daily.vercel.app';
 
 export const EXPLORE_LINKS = Object.freeze([
+  { to: '/palm-reading', label: 'Live Palm Reading', desc: 'On-device landmarks & experimental analysis' },
   { to: '/compatibility', label: 'Compatibility', desc: '78 deterministic Sun-sign pairings' },
-  { to: '/synastry', label: 'Relationship Synastry', desc: 'Two-chart planetary comparison (Stage 3)' },
+  { to: '/synastry', label: 'Relationship Synastry', desc: 'Two-chart planetary comparison' },
   { to: '/tarot', label: 'Tarot', desc: 'Daily draw & full 78-card Arcana' },
   { to: '/moon', label: 'Moon Calendar', desc: 'Astronomical phases in IST' },
-  { to: '/cosmic-calendar', label: 'Cosmic Calendar', desc: 'Ingresses, aspects & retrogrades (Stage 2)' },
+  { to: '/cosmic-calendar', label: 'Cosmic Calendar', desc: 'Ingresses, aspects & retrogrades in IST' },
 ]);
 
 export const MY_SPACE_LINKS = Object.freeze([
+  { to: '/my-cosmic-space', label: 'My Cosmic Space', desc: 'Personal dashboard & saved readings' },
   { to: '/birth-chart', label: 'My Cosmic Profile', desc: 'Personal tropical natal chart' },
   { to: '/journal', label: 'Cosmic Journal', desc: 'Private local reflections (Stage 4)' },
   { to: '/year-ahead', label: 'Your Year Ahead', desc: 'Annual transit forecast (Stage 6)' },
