@@ -38,6 +38,33 @@ export async function analyzePalmPhotograph({
   onProgress?.('quality', 'Checking lighting, exposure, and focus…');
   const qualityReport = assessImageQuality(imageData);
 
+  // Gate severely dark, overexposed, or severely blurry photographs so noise is
+  // never turned into confident-sounding palm-line readings.
+  const isSeverelyDark = qualityReport.meanLuminance < 45;
+  const isSeverelyBright = qualityReport.meanLuminance > 235;
+  const isSeverelyBlurry =
+    qualityReport.sharpnessStatus === 'blurry' && qualityReport.laplacianVariance < 18;
+
+  if (isSeverelyDark || isSeverelyBright || isSeverelyBlurry) {
+    const reason = isSeverelyDark
+      ? 'This photograph is too dark to read palm creases reliably. Retake it in bright, even daylight.'
+      : isSeverelyBright
+      ? 'This photograph is severely overexposed and washes out palm creases. Reduce flash/glare and retake.'
+      : 'This photograph appears too blurry or uniform to detect genuine palm creases. Hold steady and retake in sharper focus.';
+
+    return {
+      success: false,
+      stage: 'image_quality',
+      status: 'retake_recommended',
+      error: reason,
+      qualityReport,
+      detection: null,
+    };
+  }
+
+  const qualityDowngrade =
+    qualityReport.lightingStatus !== 'good' || qualityReport.sharpnessStatus !== 'sharp';
+
   onProgress?.('hand', 'Detecting hand landmarks locally…');
   const detection = await detectHandFn(imageElement);
   const handCount =
@@ -117,21 +144,23 @@ export async function analyzePalmPhotograph({
   const confirmedHand =
     positionCheck.effectiveHand || manualConfirmedHand || selectedHand;
 
-  onProgress?.('features', 'Analyzing palm geometry and experimental crease ridges…');
+  onProgress?.('features', 'Analyzing palm geometry and multi-scale crease ridges…');
   const handShape = classifyHandShape(detection.landmarks);
   const mounts = locateMajorMounts(detection.landmarks);
   const lineExtraction = extractPalmLines({
     imageData,
     landmarks: detection.landmarks,
+    qualityDowngrade,
   });
 
-  onProgress?.('interpretation', 'Preparing traditional palmistry reflections…');
+  onProgress?.('interpretation', 'Preparing feature-based palmistry reflections…');
   const interpretation = buildPalmistryInterpretation({
     selectedHand: confirmedHand,
     handShape,
     mounts,
     lineExtraction,
     qualityReport,
+    qualityDowngrade,
   });
 
   return {
@@ -166,6 +195,8 @@ export async function analyzePalmPhotograph({
       handModel: 'MediaPipe HandLandmarker (Apache-2.0, numHands: 2)',
       lineMethod: lineExtraction.method,
       lineMethodExperimental: true,
+      patchSize: lineExtraction.patchSize,
+      qualityDowngrade,
       sourceType,
       pixelsMirrored: effectivePixelsMirrored,
       exifOrientation,

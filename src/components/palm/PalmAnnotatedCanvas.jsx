@@ -104,14 +104,22 @@ export default function PalmAnnotatedCanvas({
         ctx.restore();
       }
 
-      // Detected principal lines ONLY
+      // Detected & uncertain principal lines ONLY (never draws fake lines!)
       const lines = analysis.lineExtraction?.lines || [];
       for (const line of lines) {
-        if (line.status !== 'detected' || line.path.length < 2) continue;
+        if (
+          (line.status !== 'detected' && line.status !== 'uncertain') ||
+          line.path.length < 2
+        ) {
+          continue;
+        }
+        const isUncertain = line.status === 'uncertain';
         const color = LINE_COLORS[line.id] || '#dfc07a';
         ctx.save();
         ctx.strokeStyle = color;
-        ctx.lineWidth = 3;
+        ctx.globalAlpha = isUncertain ? 0.65 : 0.95;
+        ctx.lineWidth = isUncertain ? 2 : 3;
+        if (isUncertain) ctx.setLineDash([6, 4]);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.beginPath();
@@ -122,9 +130,11 @@ export default function PalmAnnotatedCanvas({
         ctx.stroke();
 
         const labelPt = line.path[Math.floor(line.path.length / 2)];
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
         ctx.font = '600 12px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = 'rgba(7, 11, 24, 0.82)';
-        const text = line.name;
+        ctx.fillStyle = 'rgba(7, 11, 24, 0.84)';
+        const text = isUncertain ? `${line.name} (?)` : line.name;
         const tw = ctx.measureText(text).width;
         ctx.fillRect(labelPt.x * w - tw / 2 - 5, labelPt.y * h - 22, tw + 10, 18);
         ctx.fillStyle = color;

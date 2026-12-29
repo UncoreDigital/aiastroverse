@@ -35,11 +35,16 @@ function makeOpenHandLandmarks() {
 
 function makeSolidImageData(width = 160, height = 160) {
   const data = new Uint8ClampedArray(width * height * 4);
-  for (let i = 0; i < width * height; i += 1) {
-    data[i * 4] = 190;
-    data[i * 4 + 1] = 155;
-    data[i * 4 + 2] = 130;
-    data[i * 4 + 3] = 255;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      // Deterministic fine texture so image-quality blur gate passes cleanly in orientation tests
+      const grain = ((x * 13 + y * 17) % 11) - 5;
+      const i = (y * width + x) * 4;
+      data[i] = 190 + grain;
+      data[i + 1] = 155 + grain;
+      data[i + 2] = 130 + grain;
+      data[i + 3] = 255;
+    }
   }
   return { width, height, data };
 }

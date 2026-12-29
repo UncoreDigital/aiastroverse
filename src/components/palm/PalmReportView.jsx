@@ -19,6 +19,7 @@ export default function PalmReportView({
   const [saveFeedback, setSaveFeedback] = useState(null);
 
   const { interpretation, qualityReport, detection } = analysis;
+  const geoProfile = interpretation.shapeAnalysis?.geometryProfile || null;
 
   const handleSaveClick = async () => {
     if (!saveReadingConsent || saving || savedDone) return;
@@ -51,10 +52,10 @@ export default function PalmReportView({
         <div>
           <p className="page-eyebrow">
             {analysis.selectedHand === 'left' ? 'Left Hand' : 'Right Hand'} ·
-            Experimental Analysis
+            Feature-Based Analysis
           </p>
           <h2 id="palm-report-heading" className="section-title">
-            Your Palm Reading Report
+            Your Individual Palm Profile
           </h2>
         </div>
 
@@ -63,7 +64,7 @@ export default function PalmReportView({
         </button>
       </div>
 
-      {/* Image Comparison & Overlay Controls */}
+      {/* Image Comparison & Detection Summary */}
       <div className="palm-visual-grid">
         <div className="palm-image-card">
           <div className="palm-image-toolbar">
@@ -155,9 +156,13 @@ export default function PalmReportView({
               </dd>
             </div>
             <div>
-              <dt>Principal Lines Found</dt>
+              <dt>Principal Lines</dt>
               <dd>
-                {interpretation.detectedCount} of {interpretation.totalEvaluated}
+                {interpretation.detectedCount} detected
+                {interpretation.uncertainCount > 0
+                  ? `, ${interpretation.uncertainCount} uncertain`
+                  : ''}{' '}
+                / {interpretation.totalEvaluated}
               </dd>
             </div>
             <div>
@@ -174,9 +179,11 @@ export default function PalmReportView({
             ) : null}
           </dl>
 
-          {qualityReport.issues?.length > 0 && (
+          {(qualityReport.issues?.length > 0 || interpretation.qualityDowngrade) && (
             <div className="partial-warning" role="status">
-              {qualityReport.issues.join(' ')}
+              {qualityReport.issues?.length > 0
+                ? qualityReport.issues.join(' ')
+                : 'Image quality was slightly below ideal; crease confidence has been downgraded conservatively.'}
             </div>
           )}
 
@@ -185,30 +192,93 @@ export default function PalmReportView({
           <p className="palm-method-note">
             <strong>Method disclosure:</strong> Landmarks extracted locally via{' '}
             <code>MediaPipe HandLandmarker (Apache-2.0)</code>. Crease tracing
-            uses our experimental classical ridge pipeline (<code>{analysis.metadata.lineMethod}</code>
-            ). Qualitative labels (<em>low / moderate / high</em>) are non-calibrated
-            experimental estimates.
+            uses our experimental classical pipeline (
+            <code>{analysis.metadata.lineMethod}</code>, 256×256 bilinear ROI +
+            multi-scale Hessian filter + dynamic programming). This is{' '}
+            <strong>not</strong> a trained segmentation model; confidence labels
+            (<em>low / moderate / high</em>) are non-calibrated qualitative estimates.
           </p>
         </div>
       </div>
 
-      {/* Detected Principal Lines */}
+      {/* Compositional Multi-Feature Insights */}
+      {interpretation.compositionInsights?.length > 0 && (
+        <div className="palm-lines-section">
+          <h3 className="insight-title">Feature Synthesis</h3>
+          <div className="palm-lines-grid">
+            {interpretation.compositionInsights.map((item) => (
+              <article key={item.id} className="palm-line-card palm-synthesis-card">
+                <div className="palm-line-top">
+                  <h4>{item.title}</h4>
+                  <span className="record-badge">{item.confidence} confidence</span>
+                </div>
+                <div className="palm-layer-block">
+                  <span className="palm-layer-label">Observation</span>
+                  <p>{item.observation}</p>
+                </div>
+                <div className="palm-layer-block">
+                  <span className="palm-layer-label">Traditional Interpretation</span>
+                  <p>{item.traditionalInterpretation}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Individual Hand Geometry Observations */}
+      {interpretation.geometryObservations?.length > 0 && (
+        <div className="palm-lines-section">
+          <h3 className="insight-title">
+            Hand Geometry &amp; Finger Profile
+            {interpretation.shapeAnalysis ? ` · ${interpretation.shapeAnalysis.name}` : ''}
+          </h3>
+          <div className="palm-lines-grid">
+            {interpretation.geometryObservations.map((item) => (
+              <article key={item.id} className="palm-line-card">
+                <div className="palm-line-top">
+                  <h4>{item.label}</h4>
+                  <span className="record-badge">{item.confidence} confidence</span>
+                </div>
+                <div className="palm-layer-block">
+                  <span className="palm-layer-label">Observation</span>
+                  <p>{item.observation}</p>
+                </div>
+                <div className="palm-layer-block">
+                  <span className="palm-layer-label">Traditional Interpretation</span>
+                  <p>{item.traditionalInterpretation}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Detected & Uncertain Principal Lines */}
       {interpretation.interpretedLines.length > 0 && (
         <div className="palm-lines-section">
-          <h3 className="insight-title">Detected Principal Lines</h3>
+          <h3 className="insight-title">Major Palm Lines</h3>
           <div className="palm-lines-grid">
             {interpretation.interpretedLines.map((line) => (
-              <article key={line.id} className="palm-line-card">
+              <article
+                key={line.id}
+                className={`palm-line-card${
+                  line.status === 'uncertain' ? ' is-uncertain-line' : ''
+                }`}
+              >
                 <div className="palm-line-top">
-                  <h4>{line.name}</h4>
+                  <h4>
+                    {line.name}
+                    {line.status === 'uncertain' ? ' (Uncertain)' : ''}
+                  </h4>
                   <span className="record-badge">
-                    {line.confidenceLabel} estimate
+                    {line.confidenceLabel} confidence
                   </span>
                 </div>
                 <p className="palm-line-theme">{line.theme}</p>
                 <div className="palm-layer-block">
                   <span className="palm-layer-label">Physical Observation</span>
-                  <p>{line.physicalObservation}</p>
+                  <p>{line.observation || line.physicalObservation}</p>
                 </div>
                 <div className="palm-layer-block">
                   <span className="palm-layer-label">Traditional Interpretation</span>
@@ -224,10 +294,10 @@ export default function PalmReportView({
       {/* Undetected Features (Never fabricated!) */}
       {interpretation.undetectedLines.length > 0 && (
         <div className="palm-undetected-card">
-          <h3 className="insight-title">Uncertain or Undetected Lines</h3>
+          <h3 className="insight-title">Undetected Lines</h3>
           <p className="space-muted-note" style={{ marginBottom: '0.75rem' }}>
-            These lines did not pass the minimum continuity and contrast
-            thresholds, so no interpretation was generated for them.
+            These creases did not pass continuity and contrast thresholds, so no
+            interpretation was generated for them.
           </p>
           <ul className="insight-list">
             {interpretation.undetectedLines.map((item) => (
@@ -239,38 +309,80 @@ export default function PalmReportView({
         </div>
       )}
 
-      {/* Hand Shape & Mount Approximations */}
-      <div className="compat-details-grid">
-        {interpretation.shapeAnalysis && (
-          <article className="insight-card">
-            <h3 className="insight-title">
-              Hand Shape: {interpretation.shapeAnalysis.name}
-            </h3>
-            <p className="palm-line-theme">{interpretation.shapeAnalysis.traits}</p>
-            <p>{interpretation.shapeAnalysis.traditionalMeaning}</p>
-            <p className="space-muted-note" style={{ marginTop: '0.65rem' }}>
-              Palm ratio {interpretation.shapeAnalysis.palmRatio} · Middle-finger
-              ratio {interpretation.shapeAnalysis.fingerRatio}
+      {/* Optional Detailed Measurements Panel */}
+      {geoProfile?.available && (
+        <details className="palm-details-drawer">
+          <summary>View Detailed Dimensionless Measurements</summary>
+          <div className="palm-details-content">
+            <p className="space-muted-note" style={{ marginBottom: '0.75rem' }}>
+              {geoProfile.limitationsNote}
             </p>
-            <p style={{ marginTop: '0.65rem' }}>
-              {interpretation.shapeAnalysis.fingerBalanceNote}
-            </p>
-          </article>
-        )}
+            <div className="palm-measure-grid">
+              <div>
+                <strong>Palm length / width:</strong>{' '}
+                {geoProfile.ratios.palmLengthToWidthRatio}
+              </div>
+              <div>
+                <strong>Middle / palm:</strong>{' '}
+                {geoProfile.ratios.middleFingerToPalmRatio}
+              </div>
+              <div>
+                <strong>Index / middle:</strong>{' '}
+                {geoProfile.ratios.indexToMiddleRatio}
+              </div>
+              <div>
+                <strong>Ring / middle:</strong>{' '}
+                {geoProfile.ratios.ringToMiddleRatio}
+              </div>
+              <div>
+                <strong>Pinky / middle:</strong>{' '}
+                {geoProfile.ratios.pinkyToMiddleRatio}
+              </div>
+              <div>
+                <strong>Thumb / palm:</strong>{' '}
+                {geoProfile.ratios.thumbToPalmRatio}
+              </div>
+              <div>
+                <strong>Thumb spread angle:</strong>{' '}
+                {geoProfile.anglesDeg.thumbSpread ?? '—'}°
+              </div>
+              <div>
+                <strong>Total finger splay:</strong>{' '}
+                {geoProfile.anglesDeg.totalSpread ?? '—'}°
+              </div>
+              <div>
+                <strong>Index–middle gap:</strong>{' '}
+                {geoProfile.adjacentFingerSpacing.indexMiddle}× width ({geoProfile.anglesDeg.indexMiddle ?? '—'}°)
+              </div>
+              <div>
+                <strong>Middle–ring gap:</strong>{' '}
+                {geoProfile.adjacentFingerSpacing.middleRing}× width ({geoProfile.anglesDeg.middleRing ?? '—'}°)
+              </div>
+              <div>
+                <strong>Ring–pinky gap:</strong>{' '}
+                {geoProfile.adjacentFingerSpacing.ringPinky}× width ({geoProfile.anglesDeg.ringPinky ?? '—'}°)
+              </div>
+              <div>
+                <strong>Profile signature:</strong>{' '}
+                <code>{geoProfile.profileSignature}</code>
+              </div>
+            </div>
+          </div>
+        </details>
+      )}
 
-        <article className="insight-card">
-          <h3 className="insight-title">Major Mount Locations</h3>
-          <ul className="insight-list">
-            {interpretation.mountNotes.map((m) => (
-              <li key={m.id}>{m.description}</li>
-            ))}
-          </ul>
-          <p className="space-muted-note" style={{ marginTop: '0.75rem' }}>
-            Mount coordinates are mapped from 2D landmarks only; photograph depth
-            cannot reliably measure mount fullness.
+      {/* Honest Mount Anchor Reference (replaces static 6-paragraph boilerplate) */}
+      {interpretation.mountNotes?.length > 0 && (
+        <article className="insight-card palm-mounts-card">
+          <h3 className="insight-title">Mount Anchor Locations</h3>
+          <p className="space-muted-note" style={{ marginBottom: '0.6rem' }}>
+            2D landmark markers show the traditional positions of the six major
+            mounts ({interpretation.mountNotes.map((m) => m.name.replace('Mount of ', '')).join(', ')}).
+            Because a flat photograph lacks depth data, mount fullness is not
+            interpreted or assumed.
           </p>
         </article>
-      </div>
+      )}
 
       {/* Explicit Separate Consents for Saving Results & Photograph */}
       <div className="palm-consent-card">

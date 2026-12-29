@@ -396,6 +396,48 @@
   border: 1px solid rgba(223, 192, 122, 0.28);
 }
 
+.palm-synthesis-card {
+  border-color: rgba(223, 192, 122, 0.36);
+  background: rgba(223, 192, 122, 0.05);
+}
+
+.palm-line-card.is-uncertain-line {
+  border-style: dashed;
+  border-color: rgba(223, 192, 122, 0.42);
+}
+
+.palm-details-drawer {
+  margin-top: 1.5rem;
+  border-radius: 14px;
+  border: 1px solid rgba(183, 169, 230, 0.24);
+  background: rgba(16, 23, 44, 0.65);
+  overflow: hidden;
+}
+
+.palm-details-drawer summary {
+  cursor: pointer;
+  padding: 0.9rem 1.2rem;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--accent-gold);
+}
+
+.palm-details-content {
+  padding: 0 1.2rem 1.15rem;
+}
+
+.palm-measure-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem 1.1rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.palm-mounts-card {
+  margin-top: 1.25rem;
+}
+
 .palm-upload-options {
   margin-bottom: 0.9rem;
   padding: 0.65rem 0.9rem;

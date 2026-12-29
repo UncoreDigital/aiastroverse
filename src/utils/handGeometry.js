@@ -211,60 +211,304 @@ export function validateHandPosition({
   };
 }
 
+function round2(n) {
+  return Math.round(n * 100) / 100;
+}
+
+function round1(n) {
+  return Math.round(n * 10) / 10;
+}
+
+function vecSub(a, b) {
+  return { x: (a?.x ?? 0) - (b?.x ?? 0), y: (a?.y ?? 0) - (b?.y ?? 0) };
+}
+
+function vecLen(v) {
+  return Math.hypot(v.x, v.y);
+}
+
 /**
- * Classifies traditional palmistry hand shape from palm length/width and
- * middle-finger-to-palm ratio.
+ * Angle in degrees [0, 180] between two 2D vectors (rotation & scale invariant).
  */
-export function classifyHandShape(landmarks) {
-  if (!Array.isArray(landmarks) || landmarks.length < 21) return null;
+function angleBetweenDeg(v1, v2) {
+  const m1 = vecLen(v1);
+  const m2 = vecLen(v2);
+  if (m1 < 1e-6 || m2 < 1e-6) return null;
+  const cosTheta = Math.max(-1, Math.min(1, (v1.x * v2.x + v1.y * v2.y) / (m1 * m2)));
+  return Math.acos(cosTheta) * (180 / Math.PI);
+}
+
+/**
+ * Projects point `pt` onto the palm axis running from wrist (0) through middle MCP (9),
+ * normalized so wrist = 0 and middle MCP = 1. Strictly rotation & scale invariant.
+ */
+function projectAlongPalmAxis(pt, wrist, middleMcp, palmLength) {
+  if (palmLength < 1e-6) return null;
+  const axisX = (middleMcp.x - wrist.x) / palmLength;
+  const axisY = (middleMcp.y - wrist.y) / palmLength;
+  const dx = pt.x - wrist.x;
+  const dy = pt.y - wrist.y;
+  return (dx * axisX + dy * axisY) / palmLength;
+}
+
+/**
+ * Computes a rich, scale-normalized, rotation-invariant 2D hand geometry profile
+ * strictly from the 21 MediaPipe hand landmarks.
+ *
+ * IMPORTANT: Never infers actual physical dimensions (mm/cm) from a 2D photograph.
+ * All measurements are dimensionless ratios or inter-segment angles.
+ */
+export function extractHandGeometryProfile(landmarks) {
+  if (!Array.isArray(landmarks) || landmarks.length < 21) {
+    return {
+      available: false,
+      reason: 'Complete 21-point hand landmarks are required for geometry profiling.',
+    };
+  }
 
   const wrist = landmarks[0];
+  const thumbCmc = landmarks[1];
+  const thumbMcp = landmarks[2];
+  const thumbIp = landmarks[3];
+  const thumbTip = landmarks[4];
   const indexMcp = landmarks[5];
+  const indexPip = landmarks[6];
+  const indexTip = landmarks[8];
   const middleMcp = landmarks[9];
   const middleTip = landmarks[12];
+  const ringMcp = landmarks[13];
+  const ringDip = landmarks[15];
+  const ringTip = landmarks[16];
   const pinkyMcp = landmarks[17];
+  const pinkyTip = landmarks[20];
 
   const palmLength = dist(wrist, middleMcp);
   const palmWidth = dist(indexMcp, pinkyMcp);
   const middleFingerLen = dist(middleMcp, middleTip);
 
-  if (palmWidth <= 0 || palmLength <= 0) return null;
+  if (palmLength < 1e-4 || palmWidth < 1e-4 || middleFingerLen < 1e-4) {
+    return {
+      available: false,
+      reason: 'Hand landmarks are too collapsed or foreshortened to measure reliable proportions.',
+    };
+  }
 
-  const palmRatio = palmLength / palmWidth; // > ~1.12 elongated/rectangular, <= ~1.12 square
-  const fingerRatio = middleFingerLen / palmLength; // >= ~0.78 long fingers, < ~0.78 short fingers
+  const indexLen = dist(indexMcp, indexTip);
+  const ringLen = dist(ringMcp, ringTip);
+  const pinkyLen = dist(pinkyMcp, pinkyTip);
+  // Summed thumb chain length (MCP->IP->TIP) captures natural curve better than chord alone
+  const thumbLen = dist(thumbMcp, thumbIp) + dist(thumbIp, thumbTip);
+  const thumbSpanFromCmc = dist(thumbCmc, thumbTip);
 
-  const isLongPalm = palmRatio > 1.12;
-  const isLongFingers = fingerRatio >= 0.78;
+  // Dimensionless ratios
+  const palmLengthToWidthRatio = palmLength / palmWidth;
+  const middleFingerToPalmRatio = middleFingerLen / palmLength;
+  const indexToMiddleRatio = indexLen / middleFingerLen;
+  const ringToMiddleRatio = ringLen / middleFingerLen;
+  const pinkyToMiddleRatio = pinkyLen / middleFingerLen;
+  const indexToRingRatio = indexLen / Math.max(1e-4, ringLen);
+  const thumbToPalmRatio = thumbLen / palmLength;
+  const thumbToPalmWidthRatio = thumbSpanFromCmc / palmWidth;
 
+  // Rotation-invariant projection along palm axis (wrist=0, middleMcp=1)
+  const thumbTipHeight = projectAlongPalmAxis(thumbTip, wrist, middleMcp, palmLength);
+  const indexTipHeight = projectAlongPalmAxis(indexTip, wrist, middleMcp, palmLength);
+  const middleTipHeight = projectAlongPalmAxis(middleTip, wrist, middleMcp, palmLength);
+  const ringTipHeight = projectAlongPalmAxis(ringTip, wrist, middleMcp, palmLength);
+  const pinkyTipHeight = projectAlongPalmAxis(pinkyTip, wrist, middleMcp, palmLength);
+  const indexMcpHeight = projectAlongPalmAxis(indexMcp, wrist, middleMcp, palmLength);
+  const indexPipHeight = projectAlongPalmAxis(indexPip, wrist, middleMcp, palmLength);
+  const ringDipHeight = projectAlongPalmAxis(ringDip, wrist, middleMcp, palmLength);
+
+  // Thumb reach relative to index finger base-to-PIP segment
+  const thumbReachDelta =
+    thumbTipHeight !== null && indexMcpHeight !== null && indexPipHeight !== null
+      ? (thumbTipHeight - indexMcpHeight) / Math.max(0.05, indexPipHeight - indexMcpHeight)
+      : null;
+
+  const thumbReachClass =
+    thumbReachDelta === null
+      ? 'unavailable'
+      : thumbReachDelta >= 0.85
+      ? 'high_reach'
+      : thumbReachDelta >= 0.35
+      ? 'mid_reach'
+      : 'low_reach';
+
+  // Pinky reach relative to ring finger DIP crease (classic palmistry landmark proportion)
+  const pinkyVsRingDip =
+    pinkyTipHeight !== null && ringDipHeight !== null ? pinkyTipHeight - ringDipHeight : null;
+  const pinkyReachClass =
+    pinkyVsRingDip === null
+      ? 'unavailable'
+      : pinkyVsRingDip >= 0.04
+      ? 'above_ring_crease'
+      : pinkyVsRingDip <= -0.06
+      ? 'below_ring_crease'
+      : 'near_ring_crease';
+
+  // Angles (strictly rotation & scale invariant)
+  const indexVec = vecSub(indexTip, indexMcp);
+  const middleVec = vecSub(middleTip, middleMcp);
+  const ringVec = vecSub(ringTip, ringMcp);
+  const pinkyVec = vecSub(pinkyTip, pinkyMcp);
+  const thumbRay = vecSub(thumbTip, thumbCmc);
+  const palmAxisVec = vecSub(middleMcp, wrist);
+
+  const thumbSpreadAngleDeg = angleBetweenDeg(thumbRay, palmAxisVec);
+  const indexMiddleDeg = angleBetweenDeg(indexVec, middleVec);
+  const middleRingDeg = angleBetweenDeg(middleVec, ringVec);
+  const ringPinkyDeg = angleBetweenDeg(ringVec, pinkyVec);
+  const totalSpreadDeg =
+    indexMiddleDeg !== null && middleRingDeg !== null && ringPinkyDeg !== null
+      ? indexMiddleDeg + middleRingDeg + ringPinkyDeg
+      : null;
+
+  // Adjacent fingertip spacing normalized by palm width
+  const spacingIndexMiddle = dist(indexTip, middleTip) / palmWidth;
+  const spacingMiddleRing = dist(middleTip, ringTip) / palmWidth;
+  const spacingRingPinky = dist(ringTip, pinkyTip) / palmWidth;
+
+  // Perspective / tilt check: if palm width is dramatically skewed relative to axis
+  const thumbSetClass =
+    thumbSpreadAngleDeg === null
+      ? 'unavailable'
+      : thumbSpreadAngleDeg >= 52
+      ? 'wide'
+      : thumbSpreadAngleDeg >= 34
+      ? 'moderate'
+      : 'close';
+
+  const fingerSpreadClass =
+    totalSpreadDeg === null
+      ? 'unavailable'
+      : totalSpreadDeg >= 44
+      ? 'wide'
+      : totalSpreadDeg >= 24
+      ? 'moderate'
+      : 'close';
+
+  const palmAspectClass =
+    palmLengthToWidthRatio > 1.18
+      ? 'elongated'
+      : palmLengthToWidthRatio < 1.04
+      ? 'square'
+      : 'balanced';
+
+  const fingerLengthClass =
+    middleFingerToPalmRatio >= 0.84
+      ? 'long'
+      : middleFingerToPalmRatio < 0.74
+      ? 'short'
+      : 'balanced';
+
+  const fingerBalance =
+    indexToRingRatio >= 1.04
+      ? 'index_dominant'
+      : indexToRingRatio <= 0.96
+      ? 'ring_dominant'
+      : 'balanced';
+
+  // Categorical classic 4-element shape preserved alongside continuous ratios
+  const isLongPalm = palmLengthToWidthRatio > 1.12;
+  const isLongFingers = middleFingerToPalmRatio >= 0.78;
   let shapeId = 'earth';
   if (!isLongPalm && !isLongFingers) shapeId = 'earth';
   else if (!isLongPalm && isLongFingers) shapeId = 'air';
   else if (isLongPalm && !isLongFingers) shapeId = 'fire';
   else shapeId = 'water';
 
-  const indexLen = dist(landmarks[5], landmarks[8]);
-  const ringLen = dist(landmarks[13], landmarks[16]);
-  const pinkyLen = dist(landmarks[17], landmarks[20]);
-  const thumbLen = dist(landmarks[2], landmarks[4]);
+  // Largest adjacent splay gap identifies where the hand naturally opens widest
+  const splayCandidates = [
+    { id: 'index_middle', deg: indexMiddleDeg ?? -1 },
+    { id: 'middle_ring', deg: middleRingDeg ?? -1 },
+    { id: 'ring_pinky', deg: ringPinkyDeg ?? -1 },
+  ].sort((a, b) => b.deg - a.deg);
+  const widestGap =
+    splayCandidates[0].deg >= 12 &&
+    splayCandidates[0].deg - splayCandidates[1].deg >= 3
+      ? splayCandidates[0].id
+      : 'even';
 
-  const fingerBalance =
-    indexLen > ringLen * 1.04
-      ? 'index_dominant'
-      : ringLen > indexLen * 1.04
-      ? 'ring_dominant'
-      : 'balanced';
+  // Stable deterministic fingerprint of continuous measurements for comparison/evaluation
+  const profileSignature = [
+    `pw${round2(palmLengthToWidthRatio)}`,
+    `fp${round2(middleFingerToPalmRatio)}`,
+    `ir${round2(indexToRingRatio)}`,
+    `pk${round2(pinkyToMiddleRatio)}`,
+    `th${round2(thumbToPalmRatio)}`,
+    `ta${thumbSpreadAngleDeg !== null ? round1(thumbSpreadAngleDeg) : 'na'}`,
+    `sp${totalSpreadDeg !== null ? round1(totalSpreadDeg) : 'na'}`,
+  ].join('|');
 
   return {
+    available: true,
     shapeId,
-    palmRatio: Math.round(palmRatio * 100) / 100,
-    fingerRatio: Math.round(fingerRatio * 100) / 100,
+    palmAspectClass,
+    fingerLengthClass,
     fingerBalance,
+    pinkyReachClass,
+    thumbReachClass,
+    thumbSetClass,
+    fingerSpreadClass,
+    widestGap,
+    profileSignature,
     ratios: {
-      indexToMiddle: Math.round((indexLen / Math.max(0.001, middleFingerLen)) * 100) / 100,
-      ringToMiddle: Math.round((ringLen / Math.max(0.001, middleFingerLen)) * 100) / 100,
-      pinkyToMiddle: Math.round((pinkyLen / Math.max(0.001, middleFingerLen)) * 100) / 100,
-      thumbToPalm: Math.round((thumbLen / Math.max(0.001, palmLength)) * 100) / 100,
+      palmLengthToWidthRatio: round2(palmLengthToWidthRatio),
+      middleFingerToPalmRatio: round2(middleFingerToPalmRatio),
+      indexToMiddleRatio: round2(indexToMiddleRatio),
+      ringToMiddleRatio: round2(ringToMiddleRatio),
+      pinkyToMiddleRatio: round2(pinkyToMiddleRatio),
+      indexToRingRatio: round2(indexToRingRatio),
+      thumbToPalmRatio: round2(thumbToPalmRatio),
+      thumbToPalmWidthRatio: round2(thumbToPalmWidthRatio),
+      thumbReachDelta: thumbReachDelta !== null ? round2(thumbReachDelta) : null,
+      pinkyVsRingDip: pinkyVsRingDip !== null ? round2(pinkyVsRingDip) : null,
     },
+    anglesDeg: {
+      thumbSpread: thumbSpreadAngleDeg !== null ? round1(thumbSpreadAngleDeg) : null,
+      indexMiddle: indexMiddleDeg !== null ? round1(indexMiddleDeg) : null,
+      middleRing: middleRingDeg !== null ? round1(middleRingDeg) : null,
+      ringPinky: ringPinkyDeg !== null ? round1(ringPinkyDeg) : null,
+      totalSpread: totalSpreadDeg !== null ? round1(totalSpreadDeg) : null,
+    },
+    adjacentFingerSpacing: {
+      indexMiddle: round2(spacingIndexMiddle),
+      middleRing: round2(spacingMiddleRing),
+      ringPinky: round2(spacingRingPinky),
+    },
+    relativeFingertipHeights: {
+      thumb: thumbTipHeight !== null ? round2(thumbTipHeight) : null,
+      index: indexTipHeight !== null ? round2(indexTipHeight) : null,
+      middle: middleTipHeight !== null ? round2(middleTipHeight) : null,
+      ring: ringTipHeight !== null ? round2(ringTipHeight) : null,
+      pinky: pinkyTipHeight !== null ? round2(pinkyTipHeight) : null,
+    },
+    limitationsNote:
+      'All measurements are dimensionless 2D landmark ratios and angles normalized to hand size. Actual physical dimensions (cm/mm) cannot be inferred from a single photograph.',
+  };
+}
+
+/**
+ * Classifies traditional palmistry hand shape from palm length/width and
+ * middle-finger-to-palm ratio, while preserving the full continuous geometry profile.
+ */
+export function classifyHandShape(landmarks) {
+  const profile = extractHandGeometryProfile(landmarks);
+  if (!profile.available) return null;
+
+  return {
+    shapeId: profile.shapeId,
+    palmRatio: profile.ratios.palmLengthToWidthRatio,
+    fingerRatio: profile.ratios.middleFingerToPalmRatio,
+    fingerBalance: profile.fingerBalance,
+    ratios: {
+      indexToMiddle: profile.ratios.indexToMiddleRatio,
+      ringToMiddle: profile.ratios.ringToMiddleRatio,
+      pinkyToMiddle: profile.ratios.pinkyToMiddleRatio,
+      thumbToPalm: profile.ratios.thumbToPalmRatio,
+    },
+    geometryProfile: profile,
   };
 }
 

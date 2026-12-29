@@ -1,14 +1,39 @@
 import {
   FINGER_BALANCE_NOTES,
+  FINGER_LENGTH_NOTES,
+  FINGER_SPREAD_NOTES,
   HAND_SHAPE_INTERPRETATIONS,
   LINE_INTERPRETATIONS,
-  MOUNT_GUIDE,
+  MOUNT_LABELS,
+  PALM_ASPECT_NOTES,
   PALMISTRY_DISCLAIMER,
+  PINKY_REACH_NOTES,
+  THUMB_REACH_NOTES,
+  THUMB_SET_NOTES,
+  WIDEST_GAP_NOTES,
+  getHeadHeartSynthesis,
 } from '../data/palmistryKnowledgeBase.js';
 
+function humanize(str) {
+  return String(str || '').replace(/_/g, ' ');
+}
+
+function geometryConfidence(qualityDowngrade, hasIssues) {
+  if (qualityDowngrade) return 'moderate';
+  if (hasIssues) return 'moderate';
+  return 'high';
+}
+
 /**
- * Generates a structured local palmistry interpretation strictly from
- * detected physical features. Never invents interpretations for undetected lines.
+ * Builds structured, genuinely feature-dependent palmistry interpretations.
+ *
+ * Design guarantees:
+ * - Zero randomness.
+ * - Every finding separates `observation`, `traditionalInterpretation`, and `confidence`.
+ * - Undetected lines NEVER receive invented interpretations.
+ * - Every extracted geometry metric (finger ratios, pinky reach, thumb angle,
+ *   splay angles, palm aspect) and crease metric (length, curvature, slope,
+ *   start/end zones, continuity, gaps, genuine branching) feeds the report.
  */
 export function buildPalmistryInterpretation({
   selectedHand,
@@ -16,13 +41,18 @@ export function buildPalmistryInterpretation({
   mounts = [],
   lineExtraction,
   qualityReport,
+  qualityDowngrade = false,
 }) {
   const lines = lineExtraction?.lines || [];
   const interpretedLines = [];
+  const uncertainLines = [];
   const undetectedLines = [];
+  const lineById = {};
 
   for (const line of lines) {
-    if (line.status !== 'detected') {
+    lineById[line.id] = line;
+
+    if (line.status === 'not_detected') {
       undetectedLines.push({
         id: line.id,
         name: line.name,
@@ -36,37 +66,213 @@ export function buildPalmistryInterpretation({
     const kb = LINE_INTERPRETATIONS[line.id];
     if (!kb) continue;
 
-    const { lengthCategory, curvature, depthCategory, breaks, branchingHint } =
-      line.metrics;
-
+    const m = line.metrics;
     const parts = [
-      kb.length[lengthCategory] || kb.length.medium,
-      kb.curvature[curvature] || kb.curvature.gently_curved,
-      kb.depth[depthCategory] || kb.depth.moderate,
+      kb.length[m.lengthCategory] || kb.length.medium,
+      kb.curvature[m.curvature] || kb.curvature.gently_curved,
     ];
 
-    if (breaks >= 2) {
-      parts.push(kb.breaks);
+    if (m.slope && kb.slope?.[m.slope]) {
+      parts.push(kb.slope[m.slope]);
     }
-    if (branchingHint === 'possible_branches_or_forks') {
-      parts.push(kb.branches);
+    parts.push(kb.depth[m.depthCategory] || kb.depth.moderate);
+
+    if (m.breaks >= 2) {
+      parts.push(kb.gaps);
+    }
+    if (m.branching?.status === 'detected') {
+      parts.push(kb.forks);
     }
 
-    interpretedLines.push({
+    const zoneText =
+      m.startZone && m.endZone ? ` from ${m.startZone} to ${m.endZone}` : '';
+    const slopeText =
+      m.slope && m.slope !== 'curving_arc' && m.slope !== 'vertical'
+        ? `, ${m.slope} (${m.slopeDeg}°)`
+        : '';
+    const branchText =
+      m.branching?.status === 'detected'
+        ? ` Genuine secondary fork detected (${m.branching.forkCount}).`
+        : m.branching?.status === 'not_assessed'
+        ? ' Branching not assessed.'
+        : ' No clear diverging fork observed.';
+
+    const entry = {
       id: line.id,
       name: line.name,
+      status: line.status,
       theme: kb.theme,
-      confidenceLabel: line.confidenceLabel,
-      physicalObservation: `Detected as a ${lengthCategory}, ${depthCategory}-contrast ${curvature.replace(
-        '_',
-        ' '
-      )} crease (qualitative estimate: ${line.confidenceLabel}; continuity ${Math.round(
-        line.metrics.continuity * 100
-      )}%).`,
+      confidence: line.confidenceLabel || 'low',
+      confidenceLabel: line.confidenceLabel || 'low',
+      observation: `Traced${zoneText} as a ${m.lengthCategory} (${Math.round(
+        m.lengthRatio * 100
+      )}% band span), ${m.depthCategory}-contrast, ${humanize(m.curvature)} crease${slopeText}. Continuity ${Math.round(
+        m.continuity * 100
+      )}% with ${m.breaks} interior gap${m.breaks === 1 ? '' : 's'}.${branchText}`,
+      // Backwards-compatible aliases used by existing components/history records
+      physicalObservation: `Traced${zoneText} as a ${m.lengthCategory}, ${m.depthCategory}-contrast, ${humanize(
+        m.curvature
+      )} crease${slopeText} (continuity ${Math.round(m.continuity * 100)}%).`,
       traditionalInterpretation: parts.join(' '),
       uncertaintyNote: line.qualityNotes,
+      metrics: m,
+    };
+
+    interpretedLines.push(entry);
+    if (line.status === 'uncertain') {
+      uncertainLines.push(entry);
+    }
+  }
+
+  // ---------- Geometry & Proportion Observations ----------
+  const profile = handShape?.geometryProfile || null;
+  const gConf = geometryConfidence(qualityDowngrade, (qualityReport?.issues || []).length > 0);
+  const geometryObservations = [];
+
+  if (profile?.available) {
+    const r = profile.ratios;
+    const a = profile.anglesDeg;
+
+    geometryObservations.push({
+      id: 'palm_proportions',
+      label: 'Palm Proportions',
+      observation: `Palm length-to-width ratio measured at ${r.palmLengthToWidthRatio} (${profile.palmAspectClass} silhouette).`,
+      traditionalInterpretation: PALM_ASPECT_NOTES[profile.palmAspectClass],
+      confidence: gConf,
+    });
+
+    geometryObservations.push({
+      id: 'finger_length',
+      label: 'Finger Length Profile',
+      observation: `Middle finger measures ${r.middleFingerToPalmRatio}× palm length (${profile.fingerLengthClass} relative length).`,
+      traditionalInterpretation: FINGER_LENGTH_NOTES[profile.fingerLengthClass],
+      confidence: gConf,
+    });
+
+    geometryObservations.push({
+      id: 'finger_balance',
+      label: 'Index vs. Ring Balance',
+      observation: `Index-to-ring ratio is ${r.indexToRingRatio} (${humanize(
+        profile.fingerBalance
+      )}; index ${r.indexToMiddleRatio}× and ring ${r.ringToMiddleRatio}× middle finger).`,
+      traditionalInterpretation: FINGER_BALANCE_NOTES[profile.fingerBalance],
+      confidence: gConf,
+    });
+
+    if (profile.pinkyReachClass !== 'unavailable') {
+      geometryObservations.push({
+        id: 'pinky_reach',
+        label: 'Pinky Proportion',
+        observation: `Pinky measures ${r.pinkyToMiddleRatio}× middle finger and terminates ${humanize(
+          profile.pinkyReachClass
+        )}.`,
+        traditionalInterpretation: PINKY_REACH_NOTES[profile.pinkyReachClass],
+        confidence: gConf,
+      });
+    }
+
+    if (a.thumbSpread !== null) {
+      geometryObservations.push({
+        id: 'thumb_profile',
+        label: 'Thumb Angle & Reach',
+        observation: `Thumb spreads ${a.thumbSpread}° from the palm axis (${profile.thumbSetClass} angle; length ${r.thumbToPalmRatio}× palm length, ${humanize(
+          profile.thumbReachClass
+        )}).`,
+        traditionalInterpretation: `${THUMB_SET_NOTES[profile.thumbSetClass]} ${
+          THUMB_REACH_NOTES[profile.thumbReachClass] || ''
+        }`.trim(),
+        confidence: gConf,
+      });
+    }
+
+    if (a.totalSpread !== null) {
+      geometryObservations.push({
+        id: 'finger_splay',
+        label: 'Finger Spacing & Splay',
+        observation: `Combined splay across adjacent fingers is ${a.totalSpread}° (${profile.fingerSpreadClass} spread; widest gap: ${humanize(
+          profile.widestGap
+        )}).`,
+        traditionalInterpretation: `${FINGER_SPREAD_NOTES[profile.fingerSpreadClass]} ${
+          WIDEST_GAP_NOTES[profile.widestGap] || ''
+        }`.trim(),
+        confidence: gConf,
+      });
+    }
+  }
+
+  // ---------- Compositional Multi-Feature Insights ----------
+  const compositionInsights = [];
+  const headHeart = getHeadHeartSynthesis(lineById.head, lineById.heart);
+  if (headHeart) {
+    const minConf =
+      lineById.head.confidenceLabel === 'low' ||
+      lineById.heart.confidenceLabel === 'low'
+        ? 'low'
+        : lineById.head.confidenceLabel === 'high' &&
+          lineById.heart.confidenceLabel === 'high'
+        ? 'high'
+        : 'moderate';
+    compositionInsights.push({
+      id: 'head_heart_synthesis',
+      ...headHeart,
+      confidence: minConf,
     });
   }
+
+  if (profile?.available && (lineById.head?.status === 'detected' || lineById.heart?.status === 'detected')) {
+    const shapeInfo = HAND_SHAPE_INTERPRETATIONS[profile.shapeId];
+    const thumbNote =
+      profile.thumbSetClass === 'wide'
+        ? 'wide thumb angle'
+        : profile.thumbSetClass === 'close'
+        ? 'close-set thumb'
+        : 'moderate thumb angle';
+    const spreadNote =
+      profile.fingerSpreadClass === 'wide'
+        ? 'open finger splay'
+        : profile.fingerSpreadClass === 'close'
+        ? 'gathered finger posture'
+        : 'even finger spacing';
+
+    const leadLine =
+      lineById.head?.status === 'detected' ? lineById.head : lineById.heart;
+    compositionInsights.push({
+      id: 'shape_line_synthesis',
+      title: `${shapeInfo.name} · ${humanize(leadLine.metrics.curvature).replace(
+        /^./,
+        (c) => c.toUpperCase()
+      )} ${leadLine.name}`,
+      observation: `Combines ${shapeInfo.name} proportions (${thumbNote}, ${spreadNote}) with a ${leadLine.metrics.lengthCategory}, ${humanize(
+        leadLine.metrics.curvature
+      )} ${leadLine.name.toLowerCase()}.`,
+      traditionalInterpretation:
+        profile.shapeId === 'earth' || profile.shapeId === 'fire'
+          ? `Action-oriented ${shapeInfo.name} geometry paired with a ${humanize(
+              leadLine.metrics.curvature
+            )} ${leadLine.name.toLowerCase()} reflects blending practical immediacy with ${
+              leadLine.metrics.curvature === 'straight'
+                ? 'direct, uncluttered choices'
+                : 'adaptable reflection'
+            }.`
+          : `Reflective ${shapeInfo.name} geometry paired with a ${humanize(
+              leadLine.metrics.curvature
+            )} ${leadLine.name.toLowerCase()} highlights pairing nuance and observation with ${
+              leadLine.metrics.curvature === 'straight'
+                ? 'grounded structure'
+                : 'intuitive flexibility'
+            }.`,
+      confidence: leadLine.confidenceLabel || 'low',
+    });
+  }
+
+  // ---------- Honest Mount Locations (No repetitive static paragraphs!) ----------
+  const mountNotes = mounts.map((m) => ({
+    id: m.id,
+    name: m.name,
+    locationLabel: MOUNT_LABELS[m.id] || m.name,
+    point: m.point,
+    note: '2D coordinate anchor only — fullness/elevation cannot be measured from a flat photograph.',
+  }));
 
   const shapeInfo = handShape
     ? HAND_SHAPE_INTERPRETATIONS[handShape.shapeId]
@@ -81,41 +287,62 @@ export function buildPalmistryInterpretation({
         fingerRatio: handShape.fingerRatio,
         fingerBalanceNote: FINGER_BALANCE_NOTES[handShape.fingerBalance] || '',
         traditionalMeaning: shapeInfo.traditionalMeaning,
+        geometryProfile: profile,
       }
     : null;
 
-  const mountNotes = mounts.map((m) => ({
-    id: m.id,
-    name: m.name,
-    description: MOUNT_GUIDE[m.id] || '',
-    note: 'Landmark coordinates approximate the mount location only; 2D photographs cannot reliably measure mount elevation/fullness.',
-  }));
-
   const handTraditionNote =
     selectedHand === 'left'
-      ? 'In many traditional Western palmistry readings, the left hand is viewed as reflecting inner temperament and natural potential.'
-      : 'In many traditional Western palmistry readings, the right hand is viewed as reflecting lived habits, choices, and outward direction.';
+      ? 'Read as your anatomical left hand—traditionally viewed in Western palmistry as reflecting inner temperament and natural tendencies.'
+      : 'Read as your anatomical right hand—traditionally viewed in Western palmistry as reflecting lived habits, choices, and outward direction.';
 
-  const detectedCount = interpretedLines.length;
-  const overallSummary =
-    detectedCount === 0
-      ? 'No principal palm creases crossed the minimum clarity threshold in this photograph. Rather than inventing meanings, try retaking the photo in bright, even side lighting with your palm held flat and steady.'
-      : `${handTraditionNote} Based on ${detectedCount} detected principal crease${
-          detectedCount === 1 ? '' : 's'
-        }${
-          shapeAnalysis ? ` and ${shapeAnalysis.name} landmark proportions` : ''
-        }, this reading offers gentle prompts for self-reflection alongside honest notes about experimental detection limits.`;
+  const detectedSolidCount = interpretedLines.filter((l) => l.status === 'detected').length;
+  const uncertainCount = uncertainLines.length;
+
+  const overallSummary = (() => {
+    const pieces = [handTraditionNote];
+    if (profile?.available && shapeInfo) {
+      pieces.push(
+        `Landmark geometry shows a ${shapeInfo.name} (${profile.ratios.palmLengthToWidthRatio} palm ratio, ${profile.anglesDeg.thumbSpread ?? '—'}° thumb spread, ${profile.fingerSpreadClass} finger spacing).`
+      );
+    }
+    if (detectedSolidCount === 0 && uncertainCount === 0) {
+      pieces.push(
+        'No principal palm creases crossed the detection threshold, so no line meanings were generated.'
+      );
+    } else {
+      const parts = [];
+      if (detectedSolidCount > 0) {
+        parts.push(
+          `${detectedSolidCount} principal crease${detectedSolidCount === 1 ? '' : 's'} detected`
+        );
+      }
+      if (uncertainCount > 0) {
+        parts.push(`${uncertainCount} marked uncertain`);
+      }
+      pieces.push(`${parts.join(' and ')} via experimental ridge tracing.`);
+    }
+    if (headHeart) {
+      pieces.push(`Key pairing: ${headHeart.title}.`);
+    }
+    return pieces.join(' ');
+  })();
 
   return {
     selectedHand,
     handTraditionNote,
-    detectedCount,
+    detectedCount: detectedSolidCount,
+    uncertainCount,
     totalEvaluated: lines.length,
     interpretedLines,
+    uncertainLines,
     undetectedLines,
+    geometryObservations,
+    compositionInsights,
     shapeAnalysis,
     mountNotes,
     qualitySummary: qualityReport?.issues || [],
+    qualityDowngrade,
     overallSummary,
     disclaimer: PALMISTRY_DISCLAIMER,
   };

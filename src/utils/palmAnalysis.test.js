@@ -117,6 +117,22 @@ describe('handGeometry', () => {
   });
 });
 
+function makeTexturedSkinImageData(width, height, r = 185, g = 150, b = 125) {
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      // Deterministic fine grain mimicking normal skin texture so Laplacian focus check passes
+      const grain = ((x * 13 + y * 17) % 11) - 5;
+      const i = (y * width + x) * 4;
+      data[i] = Math.max(0, Math.min(255, r + grain));
+      data[i + 1] = Math.max(0, Math.min(255, g + grain));
+      data[i + 2] = Math.max(0, Math.min(255, b + grain));
+      data[i + 3] = 255;
+    }
+  }
+  return { width, height, data };
+}
+
 describe('palmLineExtractor & palmistryInterpreter', () => {
   it('does NOT fabricate lines on a flat uniform image and refuses to interpret undetected lines', () => {
     const lm = createOpenHandLandmarks();
@@ -124,6 +140,7 @@ describe('palmLineExtractor & palmistryInterpreter', () => {
     const extraction = extractPalmLines({ imageData: blank, landmarks: lm });
 
     expect(extraction.experimental).toBe(true);
+    expect(extraction.patchSize).toBe(256);
     expect(extraction.lines.every((line) => line.status === 'not_detected')).toBe(true);
 
     const interp = buildPalmistryInterpretation({
@@ -142,7 +159,7 @@ describe('palmLineExtractor & palmistryInterpreter', () => {
 
   it('runs the full analyzePalmPhotograph pipeline with mocked MediaPipe hand detection', async () => {
     const lm = createOpenHandLandmarks();
-    const imgData = makeSolidImageData(240, 240, 185, 150, 125);
+    const imgData = makeTexturedSkinImageData(240, 240, 185, 150, 125);
 
     const notFound = await analyzePalmPhotograph({
       imageElement: {},
@@ -167,6 +184,6 @@ describe('palmLineExtractor & palmistryInterpreter', () => {
     });
     expect(ok.success).toBe(true);
     expect(ok.metadata.lineMethodExperimental).toBe(true);
-    expect(ok.interpretation.disclaimer).toMatch(/no medical/i);
+    expect(ok.interpretation.disclaimer).toMatch(/no scientific, medical/i);
   });
 });
