@@ -45,10 +45,59 @@ export default function ZodiacCard({
           <p className="horoscope-text">{reading.horoscope}</p>
         ) : (
           <p className="horoscope-unavailable">
-            Daily reading is not currently available from the source for {name}.
+            Daily reading is not currently available for {name}.
           </p>
         )}
       </div>
+
+      {reading?.sections && reading?.supportingFactors?.length > 0 && (
+        <details className="horoscope-factors-drawer">
+          <summary>View Reading Details &amp; Sky Factors</summary>
+          <div className="horoscope-factors-body">
+            {reading.signRuler && (
+              <p className="horoscope-ruler-meta">
+                <strong>Sign Ruler:</strong> {reading.signRuler.symbol}{' '}
+                {reading.signRuler.name} in {reading.signRuler.signName} (
+                {reading.signRuler.degree}
+                {reading.signRuler.retrograde ? ' ℞' : ''}) · House{' '}
+                {reading.signRuler.house}
+              </p>
+            )}
+
+            <div className="horoscope-sections-list">
+              {Object.entries(reading.sections)
+                .filter(([key]) => key !== 'overall' && key !== 'guidance')
+                .map(([key, sec]) => (
+                  <div key={`${id}-sec-${key}`} className="horoscope-sub-section">
+                    <h4>{sec.title}</h4>
+                    <p>{sec.text}</p>
+                  </div>
+                ))}
+            </div>
+
+            <div className="horoscope-factor-list">
+              <h4>Calculated Astronomical Factors</h4>
+              <ul>
+                {reading.supportingFactors.map((f) => (
+                  <li key={`${id}-${f.id}`}>
+                    <strong>
+                      {f.planet}
+                      {f.type === 'placement'
+                        ? ` — ${f.degree} ${f.signName}${f.retrograde ? ' ℞' : ''} (House ${f.house})`
+                        : ` — ${f.degree} ${f.aspect}${
+                            f.applyingStatus ? `, ${f.applyingStatus}` : ''
+                          }${f.orb != null ? `, ${f.orb}° orb` : ''} (${f.signName})`}
+                    </strong>
+                    <span>{f.rationale}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <p className="horoscope-factors-note">{reading.disclaimer}</p>
+          </div>
+        </details>
+      )}
 
       {hasLuckyInfo && (
         <dl className="lucky-section" aria-label={`Lucky details for ${name}`}>

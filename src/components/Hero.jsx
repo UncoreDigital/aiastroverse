@@ -77,7 +77,7 @@ export default function Hero({
             {datesDiffer && (
               <p className="date-difference-note">
                 Your local date in India ({localDateDisplay}) differs from the
-                API&rsquo;s current reading date ({formattedApiDate}).
+                current reading date ({formattedApiDate}).
               </p>
             )}
           </div>

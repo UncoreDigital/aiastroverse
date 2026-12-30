@@ -44,9 +44,9 @@ export default function AboutPage() {
         <article className="insight-card">
           <h2 className="insight-title">Privacy by Design</h2>
           <ul className="insight-list">
-            <li>No user accounts, databases, or tracking beacons.</li>
-            <li>Birth details never leave your browser and are never logged.</li>
-            <li>Saving your Cosmic Profile locally is strictly opt-in with one-click deletion.</li>
+            <li>Account sign-in and personal saved readings use Supabase Auth with Row Level Security.</li>
+            <li>Birth details and palm photographs never leave your browser without explicit consent.</li>
+            <li>Local Cosmic Profile saving remains strictly opt-in with one-click deletion.</li>
             <li>Offline city coordinates and timezone resolution avoid third-party geocoding calls.</li>
           </ul>
         </article>
@@ -65,11 +65,10 @@ export default function AboutPage() {
               <strong>Offline timezones:</strong> <code>tz-lookup</code> (CC0-1.0) paired with the browser&rsquo;s built-in IANA TZDB via <code>Intl.DateTimeFormat</code>.
             </li>
             <li>
-              <strong>Daily Sun-sign horoscopes:</strong>{' '}
-              <a href="https://freehoroscopeapi.com" target="_blank" rel="noopener noreferrer" className="text-arrow-link">
-                FreeHoroscopeAPI
-              </a>
-              .
+              <strong>Daily Sun-sign horoscopes:</strong> Dynamically composed
+              from live <code>astronomy-engine</code> planetary positions,
+              retrogrades, lunar phases, and applying/separating aspects mapped
+              into Whole Sign houses for each sign (canonical 12:00 IST snapshot).
             </li>
           </ul>
         </article>

@@ -76,22 +76,23 @@ describe('App', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders the editorial homepage at / with clean non-hash links and live previews', async () => {
-    globalThis.fetch.mockResolvedValue({
-      ok: true,
-      json: async () => createApiPayload(),
-    });
-
+  it('renders the Palm-Reader-first landing page at / with clean non-hash links, distinct Vedic section, and no FreeHoroscopeAPI credit', async () => {
     renderAt('/');
 
     const header = await screen.findByRole('banner');
     expect(within(header).getByText('The Cosmic Daily')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Your day, written in the stars.' })
+      screen.getByRole('heading', { name: 'Your hands tell a story.' })
     ).toBeInTheDocument();
-    expect(screen.getByText(/Today’s Cosmic Overview/i)).toBeInTheDocument();
-    expect(screen.getByText(/Daily Horoscope Previews/i)).toBeInTheDocument();
-    expect(screen.getByText(/Learn the Language of the Sky/i)).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('link', { name: 'Explore Your Palm Reading' })[0]
+    ).toHaveAttribute('href', '/palm-reading');
+    expect(
+      screen.getByRole('heading', { name: /Vedic Astrology \(Jyotish\)/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /Western Tropical Astrology Tools/i })
+    ).toBeInTheDocument();
 
     // Ensure internal nav links do not use hash URLs
     const navLinks = within(header).getAllByRole('link');
@@ -99,31 +100,17 @@ describe('App', () => {
       expect(link.getAttribute('href') || '').not.toContain('#');
     }
 
+    // Refresh must NOT appear on homepage
     expect(
-      await screen.findByText(/Aries daily guidance/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: 'Powered by FreeHoroscopeAPI' })
-    ).toHaveAttribute('href', 'https://freehoroscopeapi.com');
+      screen.queryByRole('button', { name: /refresh daily horoscopes/i })
+    ).not.toBeInTheDocument();
+
+    // Original credit replaces FreeHoroscopeAPI
+    expect(screen.queryByText(/freehoroscopeapi/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Original daily readings by/i)).toBeInTheDocument();
   });
 
-  it('displays loading state while fetching daily horoscopes on /horoscope', async () => {
-    globalThis.fetch.mockReturnValue(new Promise(() => {}));
-
-    renderAt('/horoscope');
-
-    expect(
-      await screen.findByRole('heading', { name: 'Your day, written in the stars.' })
-    ).toBeInTheDocument();
-    expect(screen.getByText(/consulting the constellations/i)).toBeInTheDocument();
-  });
-
-  it('renders all 12 signs in exact order with API content and lucky details on /horoscope', async () => {
-    globalThis.fetch.mockResolvedValue({
-      ok: true,
-      json: async () => createApiPayload({ date: '2026-12-28' }),
-    });
-
+  it('renders all 12 signs in exact order without network requests on /horoscope', async () => {
     renderAt('/horoscope');
 
     const ariesTitle = await screen.findByRole('heading', { name: /Aries/i });
@@ -139,88 +126,30 @@ describe('App', () => {
     });
 
     expect(renderedNames).toEqual(ZODIAC_SIGNS.map((sign) => sign.name));
-    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
-
-    expect(screen.getByText('Aries daily guidance.')).toBeInTheDocument();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
     expect(screen.getByText('Mar 21 – Apr 19')).toBeInTheDocument();
-    expect(screen.getAllByText('Sapphire')).toHaveLength(12);
     expect(screen.getByRole('img', { name: 'Pisces zodiac symbol' })).toBeInTheDocument();
   });
 
-  it('hides lucky details cleanly when omitted by the API', async () => {
-    globalThis.fetch.mockResolvedValue({
-      ok: true,
-      json: async () => createApiPayload({ includeLucky: false }),
-    });
-
+  it('does not render a Refresh button in the header or navigation while preserving account controls', async () => {
     renderAt('/horoscope');
 
-    await screen.findByText('Aries daily guidance.');
-    expect(screen.queryByText(/lucky numbers/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/lucky colour/i)).not.toBeInTheDocument();
-  });
-
-  it('distinguishes API reading date from local Indian date when they differ', async () => {
-    globalThis.fetch.mockResolvedValue({
-      ok: true,
-      json: async () => createApiPayload({ date: '2026-01-01' }),
-    });
-
-    renderAt('/horoscope');
-
-    await screen.findByText('Aries daily guidance.');
+    const header = await screen.findByRole('banner');
     expect(
-      screen.getByText(/differs from the API’s current reading date/i)
-    ).toBeInTheDocument();
-  });
-
-  it('shows error state on failure and recovers when Retry is clicked', async () => {
-    const user = userEvent.setup();
-    globalThis.fetch
-      .mockRejectedValueOnce(new TypeError('Network down'))
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => createApiPayload({ textSuffix: 'retry success.' }),
-      });
-
-    renderAt('/horoscope');
-
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(/unable to reach the horoscope service/i);
-
-    await user.click(screen.getByRole('button', { name: /try again/i }));
-
+      within(header).queryByRole('button', { name: /refresh daily horoscopes/i })
+    ).not.toBeInTheDocument();
     expect(
-      await screen.findByText('Aries daily retry success.')
+      within(header).getByRole('button', { name: /account menu/i })
     ).toBeInTheDocument();
-    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
-  it('fetches fresh data on Refresh and keeps last readings if refresh fails', async () => {
-    const user = userEvent.setup();
-    globalThis.fetch
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => createApiPayload({ textSuffix: 'initial reading.' }),
-      })
-      .mockRejectedValueOnce(new TypeError('Temporary outage'));
-
-    renderAt('/horoscope');
-
-    await screen.findByText('Aries daily initial reading.');
-
-    await user.click(
-      screen.getByRole('button', { name: /refresh daily horoscopes/i })
-    );
-
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(/could not refresh readings/i);
-    expect(screen.getByText('Aries daily initial reading.')).toBeInTheDocument();
-    expect(globalThis.fetch).toHaveBeenNthCalledWith(
-      2,
-      expect.any(String),
-      expect.objectContaining({ cache: 'no-store' })
-    );
+  it('hides Refresh button on non-horoscope routes', async () => {
+    renderAt('/compatibility');
+    await screen.findByRole('heading', { level: 1, name: 'Zodiac Compatibility' });
+    expect(
+      screen.queryByRole('button', { name: /refresh daily horoscopes/i })
+    ).not.toBeInTheDocument();
   });
 
   it('supports keyboard-friendly dropdown navigation to Compatibility and displays results', async () => {
@@ -298,7 +227,7 @@ describe('App', () => {
     });
 
     renderAt('/horoscope');
-    await screen.findByText('Aries daily guidance.');
+    await screen.findByRole('heading', { name: /Aries/i });
 
     await user.click(
       screen.getByRole('button', { name: /Create shareable horoscope card for Aries/i })

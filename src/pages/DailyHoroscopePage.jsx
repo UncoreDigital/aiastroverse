@@ -9,7 +9,6 @@ export default function DailyHoroscopePage({
   localDateKey,
   horoscopeData,
   isLoading,
-  isBusy,
   error,
   onRetry,
   onNavigate,
@@ -38,7 +37,6 @@ export default function DailyHoroscopePage({
               type="button"
               className="refresh-error-retry"
               onClick={onRetry}
-              disabled={isBusy}
             >
               Retry
             </button>
@@ -52,7 +50,6 @@ export default function DailyHoroscopePage({
         <ErrorState
           message={error}
           onRetry={onRetry}
-          isRetrying={isBusy}
         />
       ) : horoscopeData ? (
         <HoroscopeGrid

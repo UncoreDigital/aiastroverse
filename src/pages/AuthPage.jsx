@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import PageMeta from '../components/PageMeta.jsx';
 import PasswordField from '../components/PasswordField.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -192,7 +192,7 @@ export default function AuthPage() {
 
       <div className="auth-layout container">
         <aside className="auth-editorial-panel" aria-label="About The Cosmic Daily">
-          <div className="auth-brand-row">
+          <Link to="/" className="auth-brand-row auth-brand-link" aria-label="Return to The Cosmic Daily home">
             <span className="brand-mark" aria-hidden="true">
               <svg viewBox="0 0 36 36" fill="none">
                 <circle cx="18" cy="18" r="16.5" stroke="currentColor" strokeOpacity="0.38" strokeWidth="1" />
@@ -201,7 +201,7 @@ export default function AuthPage() {
               </svg>
             </span>
             <span className="brand-name">The Cosmic Daily</span>
-          </div>
+          </Link>
 
           <div className="hero-ornament auth-ornament" aria-hidden="true">
             <span className="ornament-line" />

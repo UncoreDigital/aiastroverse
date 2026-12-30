@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { CosmicProvider } from './context/CosmicContext.jsx';
 import { UserDataProvider } from './context/UserDataContext.jsx';
@@ -29,14 +29,20 @@ import './styles/palm.css';
 import './styles/cosmicCalendar.css';
 import './styles/synastry.css';
 
+function CosmicProviderLayout() {
+  return (
+    <CosmicProvider>
+      <Outlet />
+    </CosmicProvider>
+  );
+}
+
 function ProtectedAppShell() {
   return (
     <AuthGate>
-      <CosmicProvider>
-        <UserDataProvider>
-          <SiteLayout />
-        </UserDataProvider>
-      </CosmicProvider>
+      <UserDataProvider>
+        <SiteLayout />
+      </UserDataProvider>
     </AuthGate>
   );
 }
@@ -50,10 +56,16 @@ export function AppRoutes() {
         <Route path="/auth/callback" element={<AuthCallbackPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-        {/* Protected application routes */}
-        <Route element={<ProtectedAppShell />}>
-          <Route index element={<HomePage />} />
-          <Route path="my-cosmic-space" element={<MyCosmicSpacePage />} />
+        {/* Shared offline cosmic state for public landing page & protected routes */}
+        <Route element={<CosmicProviderLayout />}>
+          {/* Public landing page (Palm Reader hero) */}
+          <Route element={<SiteLayout />}>
+            <Route index element={<HomePage />} />
+          </Route>
+
+          {/* Protected application routes */}
+          <Route element={<ProtectedAppShell />}>
+            <Route path="my-cosmic-space" element={<MyCosmicSpacePage />} />
           <Route path="horoscope" element={<HoroscopePage />} />
           <Route path="compatibility" element={<CompatibilityPage />} />
           <Route path="palm-reading" element={<PalmReadingPage />} />
@@ -122,9 +134,10 @@ export function AppRoutes() {
             }
           />
 
-          <Route path="about" element={<AboutPage />} />
-          <Route path="contact" element={<ContactPage />} />
-          <Route path="*" element={<NotFoundPage />} />
+            <Route path="about" element={<AboutPage />} />
+            <Route path="contact" element={<ContactPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
         </Route>
       </Routes>
     </AuthProvider>

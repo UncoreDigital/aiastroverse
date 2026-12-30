@@ -17,14 +17,7 @@ export default function Footer() {
             astronomical calculations with thoughtful daily reflection.
           </p>
           <p className="footer-credit">
-            Daily readings{' '}
-            <a
-              href="https://freehoroscopeapi.com"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Powered by FreeHoroscopeAPI
-            </a>
+            Original daily readings by <strong>The Cosmic Daily</strong>
           </p>
         </div>
 

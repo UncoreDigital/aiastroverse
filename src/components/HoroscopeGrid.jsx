@@ -34,7 +34,7 @@ export default function HoroscopeGrid({
             <p className="section-date-badge">
               Reading for{' '}
               <time dateTime={apiDate}>{formattedApiDate}</time>
-              {datesDiffer ? ' (API date)' : ''}
+              {datesDiffer ? ' (IST)' : ''}
             </p>
           )}
         </div>

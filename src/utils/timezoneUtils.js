@@ -82,6 +82,11 @@ export function getTimeZoneOffsetMinutes(utcDate, timeZone) {
 /**
  * Converts a local birth wall-clock date & time in an IANA timezone to the exact UTC Date,
  * honoring historical standard time and daylight-saving rules via Intl's IANA TZDB.
+ *
+ * Also detects:
+ * - Spring-forward non-existent local times (`dstTransitionWarning: true`)
+ * - Fall-back ambiguous local times (`dstAmbiguous: true`, `dstOccurrences: [first, second]`)
+ * - Pre-1970 historical TZDB caveat (`historicalTimeZoneWarning: true`)
  */
 export function localDateTimeToUtc({
   year,
@@ -90,6 +95,7 @@ export function localDateTimeToUtc({
   hour = 12,
   minute = 0,
   timeZone,
+  preferLaterOccurrence = false,
 }) {
   if (!isValidTimeZone(timeZone)) {
     throw new Error(`Invalid timezone identifier: "${timeZone}".`);
@@ -97,28 +103,75 @@ export function localDateTimeToUtc({
 
   const targetAsUtcMs = Date.UTC(year, month - 1, day, hour, minute, 0);
 
-  // Two-pass fixed-point iteration handles DST boundaries cleanly.
-  let guess = new Date(targetAsUtcMs);
-  let offset1 = getTimeZoneOffsetMinutes(guess, timeZone);
-  guess = new Date(targetAsUtcMs - offset1 * 60000);
-  const offset2 = getTimeZoneOffsetMinutes(guess, timeZone);
+  const matchesWallClock = (utcDate) => {
+    const p = getZonedParts(utcDate, timeZone);
+    return (
+      p.year === year &&
+      p.month === month &&
+      p.day === day &&
+      p.hour === hour &&
+      p.minute === minute
+    );
+  };
 
-  if (offset2 !== offset1) {
-    guess = new Date(targetAsUtcMs - offset2 * 60000);
+  // Sample offsets across ±2 hours to catch both spring-forward gaps & fall-back folds
+  const offsetBefore = getTimeZoneOffsetMinutes(new Date(targetAsUtcMs - 14 * 3600000), timeZone);
+  const offsetAfter = getTimeZoneOffsetMinutes(new Date(targetAsUtcMs + 14 * 3600000), timeZone);
+
+  const candidateOffsets = Array.from(new Set([offsetBefore, offsetAfter]));
+  const exactMatches = [];
+
+  for (const off of candidateOffsets) {
+    const candidate = new Date(targetAsUtcMs - off * 60000);
+    if (matchesWallClock(candidate)) {
+      exactMatches.push({ utcDate: candidate, offsetMinutes: off });
+    }
   }
 
-  const finalOffsetMinutes = getTimeZoneOffsetMinutes(guess, timeZone);
-  const resolved = getZonedParts(guess, timeZone);
-  const dstTransitionWarning =
-    resolved.hour !== hour ||
-    resolved.minute !== minute ||
-    resolved.day !== day;
+  // Sort chronologically (earlier occurrence first during DST fall-back fold)
+  exactMatches.sort((a, b) => a.utcDate.getTime() - b.utcDate.getTime());
+
+  let chosen;
+  let dstTransitionWarning = false;
+  let dstAmbiguous = false;
+  let dstOccurrences = null;
+
+  if (exactMatches.length >= 2) {
+    dstAmbiguous = true;
+    dstOccurrences = exactMatches.map((m) => ({
+      utcIso: m.utcDate.toISOString(),
+      offsetMinutes: m.offsetMinutes,
+      offsetLabel: formatUtcOffset(m.offsetMinutes),
+    }));
+    chosen = preferLaterOccurrence ? exactMatches[exactMatches.length - 1] : exactMatches[0];
+  } else if (exactMatches.length === 1) {
+    chosen = exactMatches[0];
+  } else {
+    // Two-pass fixed-point fallback (spring-forward non-existent hour)
+    let guess = new Date(targetAsUtcMs);
+    const off1 = getTimeZoneOffsetMinutes(guess, timeZone);
+    guess = new Date(targetAsUtcMs - off1 * 60000);
+    const off2 = getTimeZoneOffsetMinutes(guess, timeZone);
+    if (off2 !== off1) {
+      guess = new Date(targetAsUtcMs - off2 * 60000);
+    }
+    chosen = {
+      utcDate: guess,
+      offsetMinutes: getTimeZoneOffsetMinutes(guess, timeZone),
+    };
+    dstTransitionWarning = !matchesWallClock(guess);
+  }
+
+  const historicalTimeZoneWarning = year < 1970;
 
   return {
-    utcDate: guess,
-    offsetMinutes: finalOffsetMinutes,
-    offsetLabel: formatUtcOffset(finalOffsetMinutes),
+    utcDate: chosen.utcDate,
+    offsetMinutes: chosen.offsetMinutes,
+    offsetLabel: formatUtcOffset(chosen.offsetMinutes),
     dstTransitionWarning,
+    dstAmbiguous,
+    dstOccurrences,
+    historicalTimeZoneWarning,
     timeZone,
   };
 }

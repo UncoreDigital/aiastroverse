@@ -142,6 +142,14 @@ export default function PalmReportView({
               </dd>
             </div>
             <div>
+              <dt>Raw MediaPipe Label</dt>
+              <dd>{detection.rawDetectedLabel || 'Unavailable'}</dd>
+            </div>
+            <div>
+              <dt>Input Pixels</dt>
+              <dd>{detection.pixelsMirrored ? 'Mirrored' : 'Unmirrored'}</dd>
+            </div>
+            <div>
               <dt>Input Source</dt>
               <dd>
                 {detection.sourceType === 'front_camera'
@@ -171,12 +179,14 @@ export default function PalmReportView({
                 {qualityReport.lightingStatus} / {qualityReport.sharpnessStatus}
               </dd>
             </div>
-            {detection.exifOrientation ? (
-              <div>
-                <dt>EXIF Orientation</dt>
-                <dd>Tag {detection.exifOrientation} (normalized)</dd>
-              </div>
-            ) : null}
+            <div>
+              <dt>EXIF Orientation</dt>
+              <dd>
+                {detection.exifOrientation
+                  ? `Tag ${detection.exifOrientation} (normalized)`
+                  : 'None detected'}
+              </dd>
+            </div>
           </dl>
 
           {(qualityReport.issues?.length > 0 || interpretation.qualityDowngrade) && (

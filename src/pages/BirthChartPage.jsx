@@ -4,11 +4,11 @@ import { WORLD_COUNTRIES, findCityEntry, searchCities } from '../data/worldCitie
 import { HOUSE_THEMES } from '../data/birthChartInterpretations.js';
 import { lookupTimezoneFromCoords } from '../utils/timezoneUtils.js';
 import {
-  calculateCurrentTransits,
   calculateNatalChart,
   validateBirthInput,
 } from '../utils/birthChart.js';
 import { buildPersonalizedReport } from '../utils/natalChartReport.js';
+import { buildPersonalisedDailyReading } from '../engine/transits/personalDailyReading.js';
 import {
   deleteSavedProfile,
   saveProfileLocally,
@@ -17,12 +17,13 @@ import { useCosmic } from '../context/CosmicContext.jsx';
 import { useUserData } from '../context/UserDataContext.jsx';
 import PageMeta from '../components/PageMeta.jsx';
 import NatalChartWheel from '../components/NatalChartWheel.jsx';
+import PersonalDailyReading from '../components/PersonalDailyReading.jsx';
 import ZodiacGlyph from '../components/ZodiacGlyph.jsx';
 
 export default function BirthChartPage() {
   const navigate = useNavigate();
   const {
-    now,
+    localDateKey,
     horoscopeData,
     savedProfile,
     activeChart,
@@ -77,9 +78,15 @@ export default function BirthChartPage() {
     [activeChart]
   );
 
-  const liveTransits = useMemo(
-    () => (activeChart ? calculateCurrentTransits(activeChart, now) : []),
-    [activeChart, now]
+  const personalDailyReading = useMemo(
+    () =>
+      activeChart
+        ? buildPersonalisedDailyReading({
+            natalChart: activeChart,
+            dateKey: localDateKey,
+          })
+        : null,
+    [activeChart, localDateKey]
   );
 
   const matchingDailyHoroscope = useMemo(() => {
@@ -836,6 +843,7 @@ export default function BirthChartPage() {
                     <th>Modality</th>
                     <th>House</th>
                     <th>Motion</th>
+                    <th>Dignity</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -857,6 +865,7 @@ export default function BirthChartPage() {
                       <td>{p.signUncertain ? '—' : p.sign.modality}</td>
                       <td>{p.house ? `House ${p.house}` : '—'}</td>
                       <td>{p.retrograde ? 'Retrograde ℞' : 'Direct'}</td>
+                      <td>{p.essentialDignity ? p.essentialDignity.label : '—'}</td>
                     </tr>
                   ))}
                   {activeChart.angles && (
@@ -869,6 +878,7 @@ export default function BirthChartPage() {
                         <td>{activeChart.angles.ascendant.sign.modality}</td>
                         <td>House 1</td>
                         <td>Angle</td>
+                        <td>—</td>
                       </tr>
                       <tr className="angle-row">
                         <td>MC (Midheaven)</td>
@@ -878,6 +888,7 @@ export default function BirthChartPage() {
                         <td>{activeChart.angles.midheaven.sign.modality}</td>
                         <td>—</td>
                         <td>Angle</td>
+                        <td>—</td>
                       </tr>
                     </>
                   )}
@@ -903,7 +914,9 @@ export default function BirthChartPage() {
                         {asp.bodyA} {asp.aspectName} {asp.bodyB}
                       </strong>
                       <span>
-                        Orb {asp.orb}° · {asp.tone}
+                        Orb {asp.orb}°
+                        {asp.applyingStatus ? ` · ${asp.applyingStatus}` : ''}
+                        {asp.approximate ? ' · approx.' : ''} · {asp.tone}
                       </span>
                     </div>
                   </div>
@@ -968,52 +981,16 @@ export default function BirthChartPage() {
             <h3 id="personal-daily-heading" className="insight-title">
               Personalised Daily Snapshot
             </h3>
-            <div className="daily-blend-grid">
-              <div className="context-box context-astrology">
-                <span className="context-badge">
-                  1. General Sun-Sign Horoscope (FreeHoroscopeAPI)
-                </span>
-                <p>
-                  {matchingDailyHoroscope?.reading?.horoscope ||
-                    'Daily Sun-sign horoscope is currently loading or unavailable from FreeHoroscopeAPI.'}
-                </p>
-              </div>
-
-              <div className="context-box context-astronomy">
-                <span className="context-badge">
-                  2. Birth-Chart Focus (Your Natal Placements)
-                </span>
-                <ul className="insight-list">
-                  {report.dailyInsights.map((line, i) => (
-                    <li key={`di-${i}`}>{line}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="context-box context-transits">
-                <span className="context-badge">
-                  3. Live Calculated Transits (astronomy-engine)
-                </span>
-                {liveTransits.length > 0 ? (
-                  <ul className="insight-list">
-                    {liveTransits.map((tr) => (
-                      <li key={tr.id}>
-                        <strong>
-                          Transiting {tr.transitBody} ({tr.transitSign})
-                        </strong>{' '}
-                        {tr.aspectName} natal {tr.natalBody} ({tr.natalSign}) — orb{' '}
-                        {tr.orb}°
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>
-                    No tight exact transits (within 3.5° orb) between today&rsquo;s
-                    Sun–Saturn positions and your personal planets right now.
-                  </p>
-                )}
-              </div>
+            <div className="context-box context-astrology" style={{ marginBottom: '1rem' }}>
+              <span className="context-badge">
+                General Sun-Sign Transit Horoscope (The Cosmic Daily)
+              </span>
+              <p>
+                {matchingDailyHoroscope?.reading?.horoscope ||
+                  'Daily Sun-sign horoscope is currently unavailable for this date.'}
+              </p>
             </div>
+            <PersonalDailyReading reading={personalDailyReading} />
           </section>
 
           <p className="feature-disclaimer">{report.disclaimer}</p>

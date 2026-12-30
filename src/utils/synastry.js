@@ -14,8 +14,8 @@ import {
   SYNASTRY_CATEGORIES,
 } from '../data/synastryConfig.js';
 import { getSynastryAspectInterpretation } from '../data/synastryData.js';
+import { angularSeparation } from '../engine/math/angles.js';
 import { calculateNatalChart, validateBirthInput } from './birthChart.js';
-import { signedAngleDiff } from './cosmicCalendar.js';
 import { getKolkataDateKey } from './dateUtils.js';
 
 /**
@@ -41,7 +41,7 @@ export function validateSynastryInput(input, todayKey = getKolkataDateKey(new Da
  * ecliptic longitudes in degrees (handles 359° <-> 1° = 2° cleanly).
  */
 export function getAngularSeparation(lonA, lonB) {
-  return Math.abs(signedAngleDiff(lonA, lonB));
+  return angularSeparation(lonA, lonB);
 }
 
 /**

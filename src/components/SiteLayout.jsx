@@ -8,8 +8,6 @@ import { useCosmic } from '../context/CosmicContext.jsx';
 export default function SiteLayout() {
   const {
     horoscopeData,
-    isBusy,
-    handleRefresh,
     shareModalSignId,
     closeShareModal,
   } = useCosmic();
@@ -21,7 +19,7 @@ export default function SiteLayout() {
       <div className="starfield starfield-near" aria-hidden="true" />
       <div className="cosmic-nebula" aria-hidden="true" />
 
-      <Header onRefresh={handleRefresh} isRefreshing={isBusy} />
+      <Header />
 
       <main className="main-content" id="main-content">
         <Outlet />

@@ -305,7 +305,7 @@ export function renderHoroscopeCardCanvas({ signData, apiDate, canvas }) {
 
   ctx.fillStyle = '#98a0bc';
   ctx.font = '400 21px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-  ctx.fillText('Powered by FreeHoroscopeAPI', W / 2, 1794);
+  ctx.fillText('Original Daily Reading · The Cosmic Daily', W / 2, 1794);
 
   return target;
 }

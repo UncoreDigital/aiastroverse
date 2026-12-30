@@ -108,7 +108,12 @@ export default function PalmReadingPage({ detectHandFn }) {
             status: outcome.status,
             suggestedHand: outcome.suggestedHand,
             conflict: outcome.conflict,
-            detectedLabel: outcome.detection?.detectedLabel || null,
+            rawDetectedLabel:
+              outcome.detection?.rawDetectedLabel ||
+              outcome.detection?.detectedLabel ||
+              null,
+            anatomicalHand: outcome.detection?.anatomicalHand || null,
+            pixelsMirrored: Boolean(outcome.detection?.pixelsMirrored),
             confidence: outcome.detection?.detectionScore || 0,
             exifOrientation: decoded.exifOrientation,
             sourceType,
@@ -345,6 +350,17 @@ export default function PalmReadingPage({ detectHandFn }) {
                 <div>
                   <h3>Confirm Which Hand Is Shown</h3>
                   <p>{confirmationPrompt.message}</p>
+                  <p className="space-muted-note">
+                    Diagnostics — Raw MediaPipe:{' '}
+                    <strong>{confirmationPrompt.rawDetectedLabel || 'Unavailable'}</strong>
+                    {' · '}Input pixels:{' '}
+                    <strong>{confirmationPrompt.pixelsMirrored ? 'Mirrored' : 'Unmirrored'}</strong>
+                    {' · '}Normalized:{' '}
+                    <strong>{confirmationPrompt.anatomicalHand || 'Unknown'}</strong>
+                    {confirmationPrompt.exifOrientation
+                      ? ` · EXIF tag ${confirmationPrompt.exifOrientation}`
+                      : ' · EXIF: none'}
+                  </p>
                   <div className="palm-confirmation-actions">
                     <button
                       type="button"

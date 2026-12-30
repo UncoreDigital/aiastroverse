@@ -1,18 +1,20 @@
 /**
  * Unified Image Orientation & Handedness Normalization Layer.
  *
- * Verified against installed `@mediapipe/tasks-vision@1.5.0`:
+ * Verified against installed `@mediapipe/tasks-vision@1.5.0` (`vision.d.ts`):
  * - MediaPipe `HandLandmarkerResult.handedness` returns `"Left"` / `"Right"`
  *   (deprecated alias `.handednesses`).
- * - Google's `hand_landmarker.task` classifier was trained assuming horizontally
- *   mirrored (selfie) input pixels. Therefore:
+ * - Exact documented contract (`vision.d.ts`, `HandLandmarkerResult.handedness`):
+ *     "Note: Left and Right handedness correspond to the subject's hands, not the
+ *      viewer. Passing a horizontally mirrored image will invert these outputs."
+ * - Therefore:
  *     - When the ACTUAL pixel buffer passed into `detect()` is UNMIRRORED
  *       (raw `video` pixels drawn to canvas without `scale(-1, 1)`, rear camera
- *       captures, standard unmirrored uploads): `"Left"` -> anatomical `'right'`,
- *       `"Right"` -> anatomical `'left'`.
+ *       captures, standard unmirrored gallery uploads): preserve MediaPipe's label
+ *       (`"Right"` -> anatomical `'right'`, `"Left"` -> anatomical `'left'`).
  *     - When the ACTUAL pixel buffer passed into `detect()` IS horizontally
- *       mirrored (saved mirror selfie uploads, flipped canvases):
- *       `"Left"` -> anatomical `'left'`, `"Right"` -> anatomical `'right'`.
+ *       mirrored (saved mirror selfie uploads, flipped canvases): invert MediaPipe's
+ *       label (`"Left"` -> anatomical `'right'`, `"Right"` -> anatomical `'left'`).
  *
  * IMPORTANT: CSS `transform: scaleX(-1)` on a `<video>` preview does NOT mirror
  * the underlying frame drawn by `ctx.drawImage(video, ...)`. Always pass the
@@ -136,7 +138,11 @@ export function normalizeImageHandedness({
       ? Math.round(handednessScore * 1000) / 1000
       : 0;
   const confidenceLevel = getHandednessConfidenceLevel(safeScore);
-  const rawLabel = String(detectedLabel || '').trim().toLowerCase();
+  const rawDetectedLabel =
+    typeof detectedLabel === 'string' && detectedLabel.trim()
+      ? detectedLabel.trim()
+      : null;
+  const rawLabel = rawDetectedLabel ? rawDetectedLabel.toLowerCase() : '';
   const exifInfo = exifOrientation ? EXIF_ORIENTATIONS[exifOrientation] || null : null;
 
   if (handCount === 0) {
@@ -204,15 +210,16 @@ export function normalizeImageHandedness({
     };
   }
 
-  // Normalize strictly using the ACTUAL pixel buffer orientation sent to MediaPipe:
-  // - pixelsMirrored === true  -> MediaPipe label matches subject's real hand
-  // - pixelsMirrored === false -> invert MediaPipe label (model expects mirrored selfie pixels)
+  // Normalize strictly using @mediapipe/tasks-vision@1.5.0's documented contract
+  // and the ACTUAL pixel buffer orientation sent to MediaPipe:
+  // - pixelsMirrored === false -> preserve MediaPipe's subject-relative label
+  // - pixelsMirrored === true  -> invert MediaPipe's label (mirrored pixels invert it)
   const effectiveMirrored = Boolean(pixelsMirrored);
   const anatomicalHand = effectiveMirrored
-    ? rawLabel
-    : rawLabel === 'left'
-    ? 'right'
-    : 'left';
+    ? rawLabel === 'left'
+      ? 'right'
+      : 'left'
+    : rawLabel;
 
   // For uploaded photos with ambiguous mirror state (e.g., EXIF mirror tag present),
   // keep the computed suggestion but flag orientation uncertainty so the user can confirm.
@@ -220,6 +227,7 @@ export function normalizeImageHandedness({
     return {
       anatomicalHand,
       rawLabel,
+      rawDetectedLabel,
       confidence: safeScore,
       confidenceLevel,
       status: 'orientation_uncertain',
@@ -247,6 +255,7 @@ export function normalizeImageHandedness({
   return {
     anatomicalHand,
     rawLabel,
+    rawDetectedLabel,
     confidence: safeScore,
     confidenceLevel,
     status: 'ok',
@@ -254,7 +263,7 @@ export function normalizeImageHandedness({
     pixelsMirrored: effectiveMirrored,
     exifOrientation: exifOrientation || null,
     exifContainsMirror: Boolean(exifInfo?.mirrored),
-    reasoning: `Normalized MediaPipe "${detectedLabel}" from ${sourceLabel} to anatomical ${anatomicalHand} hand (${Math.round(
+    reasoning: `Normalized MediaPipe "${rawDetectedLabel}" from ${sourceLabel} to anatomical ${anatomicalHand} hand (${Math.round(
       safeScore * 100
     )}% score).`,
   };

@@ -263,7 +263,7 @@ describe('My Cosmic Space dashboard & personal data persistence', () => {
     const user = userEvent.setup();
     renderAt('/horoscope');
 
-    await screen.findByText('Aries real daily reading.');
+    await screen.findByRole('heading', { name: /Aries/i });
     await user.click(screen.getByRole('button', { name: 'Save daily horoscope reading for Aries' }));
     expect(await screen.findByText('Saved to My Cosmic Space.')).toBeInTheDocument();
 

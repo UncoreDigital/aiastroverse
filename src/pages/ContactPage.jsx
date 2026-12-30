@@ -22,8 +22,8 @@ export default function ContactPage() {
         </h1>
         <p className="page-subtitle">
           Because The Cosmic Daily is currently a privacy-first, frontend-only
-          publication with no backend server, we do not run an on-site form that
-          collects or transmits personal messages.
+          We do not run an on-site form that collects or transmits personal
+          messages—keeping communication privacy-first.
         </p>
       </section>
 
@@ -38,19 +38,14 @@ export default function ContactPage() {
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">Data Attribution</h2>
+          <h2 className="insight-title">Content &amp; Calculations</h2>
           <p>
-            Daily Sun-sign readings are fetched live in your browser from{' '}
-            <a
-              href="https://freehoroscopeapi.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-arrow-link"
-            >
-              FreeHoroscopeAPI
-            </a>
-            . All natal chart, compatibility, tarot, and lunar ephemeris features
-            run entirely locally.
+            Daily Sun-sign readings are dynamically calculated from actual
+            planetary transits, lunar phases, and Whole Sign houses using{' '}
+            <code>astronomy-engine</code> at 12:00 IST each day—with zero
+            third-party horoscope providers. Natal chart, synastry,
+            compatibility, tarot, cosmic calendar, and lunar calculations all
+            run locally in your browser.
           </p>
         </article>
 

@@ -203,7 +203,7 @@ create table if not exists public.saved_horoscopes (
   sign_name text not null,
   horoscope_text text not null,
   reading_date date not null,
-  source text not null default 'FreeHoroscopeAPI',
+  source text not null default 'The Cosmic Daily',
   lucky_numbers jsonb,
   lucky_color jsonb,
   created_at timestamptz not null default now(),

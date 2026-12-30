@@ -8,10 +8,13 @@ import {
 import {
   MAJOR_ASPECTS,
   NATAL_BODIES,
+  calculateTransitsToNatal,
   getBodyLongitude,
+  getBodyVelocityDegPerDay,
   longitudeToSign,
   normalize360,
-} from './birthChart.js';
+  signedAngleDiff,
+} from '../engine/index.js';
 import {
   formatIstDateTime,
   getPrincipalEventsInRange,
@@ -21,12 +24,7 @@ import { getKolkataDateKey } from './dateUtils.js';
 const IST_OFFSET_MS = 330 * 60 * 1000; // Asia/Kolkata is strictly UTC+05:30 (no DST)
 const HOUR_MS = 3600 * 1000;
 
-/**
- * Signed angular difference in [-180, 180).
- */
-export function signedAngleDiff(a, b) {
-  return ((((a - b) % 360) + 540) % 360) - 180;
-}
+export { getBodyVelocityDegPerDay, signedAngleDiff };
 
 /**
  * Returns exact UTC start/end timestamps corresponding to a full calendar month
@@ -65,17 +63,6 @@ function bisectZero(fn, t0Ms, t1Ms, iterations = 18) {
   }
 
   return Math.round((lo + hi) / 2);
-}
-
-/**
- * Calculates apparent ecliptic angular velocity (deg/day) for a planet.
- * Negative velocity indicates apparent retrograde motion from Earth.
- */
-export function getBodyVelocityDegPerDay(body, timeMs) {
-  const dtHours = 2;
-  const before = getBodyLongitude(body, new Date(timeMs - dtHours * HOUR_MS));
-  const after = getBodyLongitude(body, new Date(timeMs + dtHours * HOUR_MS));
-  return (signedAngleDiff(after, before) / (dtHours * 2)) * 24;
 }
 
 /**
@@ -409,44 +396,16 @@ function buildLunarEvents(startDate, endDate) {
  * to a signed-in user's calculated natal placements (omits uncertain Moon/Rising).
  */
 export function findPersonalTransitsForDate(natalChart, dateUtc) {
-  if (!natalChart?.placements?.length) return [];
-
-  const transiting = NATAL_BODIES.filter((b) => b.id !== 'moon');
-  const natalTargets = natalChart.placements.filter(
-    (p) => ['sun', 'moon', 'mercury', 'venus', 'mars'].includes(p.id) && !p.signUncertain
-  );
-
-  const hits = [];
-
-  for (const tr of transiting) {
-    const trLon = getBodyLongitude(tr.body, dateUtc);
-    const trPos = longitudeToSign(trLon);
-
-    for (const natal of natalTargets) {
-      const sep = Math.abs(signedAngleDiff(trLon, natal.longitude));
-      for (const asp of MAJOR_ASPECTS) {
-        const orb = Math.abs(sep - asp.angle);
-        if (orb <= 2.5) {
-          hits.push({
-            id: `personal-${tr.id}-${asp.id}-${natal.id}-${getKolkataDateKey(dateUtc)}`,
-            transitBody: tr.name,
-            transitSymbol: tr.symbol,
-            transitSign: trPos.signName,
-            natalBody: natal.name,
-            natalSign: natal.signName,
-            aspectName: asp.name,
-            aspectSymbol: asp.symbol,
-            tone: asp.tone,
-            orb: Math.round(orb * 10) / 10,
-            interpretation: ASPECT_EVENT_COPY[asp.id].meaning,
-          });
-          break;
-        }
-      }
-    }
-  }
-
-  return hits.sort((a, b) => a.orb - b.orb).slice(0, 6);
+  return calculateTransitsToNatal(natalChart, dateUtc, {
+    orbLimit: 2.5,
+    includeOuterTransits: true,
+    includeOuterNatal: false,
+    includeAngles: Boolean(natalChart?.angles),
+    maxResults: 6,
+  }).map((hit) => ({
+    ...hit,
+    interpretation: ASPECT_EVENT_COPY[hit.aspectId].meaning,
+  }));
 }
 
 // Lightweight in-memory month cache to avoid recomputing unchanged months.

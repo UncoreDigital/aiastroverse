@@ -37,7 +37,7 @@ export default function SynastryChartSummary({ chart, label, accent = 'gold' }) 
         <div className="synastry-tri-item">
           <span className="synastry-tri-label">Sun</span>
           <div className="synastry-tri-value">
-            <ZodiacGlyph signId={sun.signId} className="synastry-mini-glyph" />
+            <ZodiacGlyph id={sun.signId} name={sun.signName} className="synastry-mini-glyph" />
             <span>{sun.signName}</span>
           </div>
           <span className="synastry-tri-deg">{sun.formattedDegree}</span>
@@ -57,7 +57,7 @@ export default function SynastryChartSummary({ chart, label, accent = 'gold' }) 
           ) : (
             <>
               <div className="synastry-tri-value">
-                <ZodiacGlyph signId={moon.signId} className="synastry-mini-glyph" />
+                <ZodiacGlyph id={moon.signId} name={moon.signName} className="synastry-mini-glyph" />
                 <span>{moon.signName}</span>
               </div>
               <span className="synastry-tri-deg">
@@ -73,7 +73,7 @@ export default function SynastryChartSummary({ chart, label, accent = 'gold' }) 
           {asc ? (
             <>
               <div className="synastry-tri-value">
-                <ZodiacGlyph signId={asc.signId} className="synastry-mini-glyph" />
+                <ZodiacGlyph id={asc.signId} name={asc.signName} className="synastry-mini-glyph" />
                 <span>{asc.signName}</span>
               </div>
               <span className="synastry-tri-deg">{asc.formattedDegree}</span>

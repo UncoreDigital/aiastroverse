@@ -53,6 +53,16 @@
   margin-bottom: 1.65rem;
 }
 
+.auth-brand-link {
+  text-decoration: none;
+  color: inherit;
+  transition: opacity 0.2s ease;
+}
+
+.auth-brand-link:hover {
+  opacity: 0.88;
+}
+
 .auth-ornament {
   margin-bottom: 1.15rem;
 }

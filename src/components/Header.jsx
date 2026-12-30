@@ -222,14 +222,12 @@ function AccountMenu({ onSignOut, signingOut, displayName, email, initials }) {
   );
 }
 
-export default function Header({ onRefresh, isRefreshing }) {
+export default function Header() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { isAuthenticated, displayName, email, initials, signOut } = useAuth();
+  const { isAuthenticated, isLoading, displayName, email, initials, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-
-  const showRefresh = pathname === '/horoscope';
 
   // Ensure mobile menu closes automatically after navigation.
   useEffect(() => {
@@ -316,35 +314,10 @@ export default function Header({ onRefresh, isRefreshing }) {
               About
             </NavLink>
           </div>
+        </nav>
 
-          {showRefresh && (
-            <button
-              type="button"
-              className="refresh-btn"
-              onClick={onRefresh}
-              disabled={isRefreshing}
-              aria-label="Refresh daily horoscopes"
-            >
-              <svg
-                className={`refresh-icon ${isRefreshing ? 'is-spinning' : ''}`}
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6L16.5 7.2" />
-                <path d="M16.5 3.6v3.6h-3.6" />
-              </svg>
-              <span className="refresh-label-text">
-                {isRefreshing ? 'Refreshing…' : 'Refresh'}
-              </span>
-            </button>
-          )}
-
-          {isAuthenticated && (
+        <div className="header-actions" role="group" aria-label="Header actions">
+          {isAuthenticated ? (
             <AccountMenu
               displayName={displayName}
               email={email}
@@ -352,7 +325,11 @@ export default function Header({ onRefresh, isRefreshing }) {
               signingOut={signingOut}
               onSignOut={handleSignOut}
             />
-          )}
+          ) : !isLoading ? (
+            <Link to="/auth" className="header-signin-link">
+              Sign in
+            </Link>
+          ) : null}
 
           <button
             type="button"
@@ -377,7 +354,7 @@ export default function Header({ onRefresh, isRefreshing }) {
               )}
             </svg>
           </button>
-        </nav>
+        </div>
       </div>
 
       {menuOpen && (
@@ -427,7 +404,7 @@ export default function Header({ onRefresh, isRefreshing }) {
               Contact
             </NavLink>
 
-            {isAuthenticated && (
+            {isAuthenticated ? (
               <div className="mobile-account-box">
                 <div className="account-identity">
                   <span className="account-identity-name">{displayName}</span>
@@ -442,7 +419,13 @@ export default function Header({ onRefresh, isRefreshing }) {
                   {signingOut ? 'Signing out…' : 'Sign out'}
                 </button>
               </div>
-            )}
+            ) : !isLoading ? (
+              <div className="mobile-account-box">
+                <Link to="/auth" className="primary-cosmic-btn mobile-signin-btn">
+                  Sign in / Create Account
+                </Link>
+              </div>
+            ) : null}
           </div>
         </div>
       )}

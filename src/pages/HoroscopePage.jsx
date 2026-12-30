@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import PageMeta from '../components/PageMeta.jsx';
+import PersonalDailyReading from '../components/PersonalDailyReading.jsx';
 import DailyHoroscopePage from './DailyHoroscopePage.jsx';
+import { buildPersonalisedDailyReading } from '../engine/transits/personalDailyReading.js';
 import { useCosmic } from '../context/CosmicContext.jsx';
 import { useUserData } from '../context/UserDataContext.jsx';
 
@@ -19,12 +21,23 @@ export default function HoroscopePage() {
     localDateDisplay,
     localDateKey,
     horoscopeData,
+    activeChart,
     isLoading,
-    isBusy,
     error,
-    handleRefresh,
+    handleRetrySync,
     openShareModal,
   } = useCosmic();
+
+  const personalDailyReading = useMemo(
+    () =>
+      activeChart
+        ? buildPersonalisedDailyReading({
+            natalChart: activeChart,
+            dateKey: localDateKey,
+          })
+        : null,
+    [activeChart, localDateKey]
+  );
 
   const { savedHoroscopes, saveHoroscope } = useUserData();
   const [savingSignId, setSavingSignId] = useState(null);
@@ -49,7 +62,7 @@ export default function HoroscopePage() {
     const { error: saveErr } = await saveHoroscope({
       signData,
       readingDate: horoscopeData.date,
-      source: 'FreeHoroscopeAPI',
+      source: 'The Cosmic Daily (Transit Engine)',
     });
 
     setSavingSignId(null);
@@ -67,17 +80,36 @@ export default function HoroscopePage() {
     <>
       <PageMeta
         title="Daily Horoscope — All 12 Zodiac Signs"
-        description="Read today's daily horoscopes for Aries through Pisces powered by FreeHoroscopeAPI, with Asia/Kolkata date awareness and shareable portrait cards."
+        description="Read transit-calculated daily horoscopes for Aries through Pisces from The Cosmic Daily, plus personalised natal transit readings."
         path="/horoscope"
       />
+      <div className="container personal-horoscope-slot">
+        {personalDailyReading ? (
+          <PersonalDailyReading
+            reading={personalDailyReading}
+            compact
+            showProfileLink
+          />
+        ) : (
+          <div className="personal-promo-strip">
+            <p>
+              <strong>Want a reading based on your own birth chart?</strong>{' '}
+              Enter your birth details to unlock personalised daily transits
+              distinct from the general Sun-sign horoscopes below.
+            </p>
+            <Link to="/birth-chart" className="secondary-cosmic-btn">
+              Open My Cosmic Profile →
+            </Link>
+          </div>
+        )}
+      </div>
       <DailyHoroscopePage
         localDateDisplay={localDateDisplay}
         localDateKey={localDateKey}
         horoscopeData={horoscopeData}
         isLoading={isLoading}
-        isBusy={isBusy}
         error={error}
-        onRetry={handleRefresh}
+        onRetry={handleRetrySync}
         onNavigate={handleNavigate}
         onOpenShareModal={openShareModal}
         onSaveReading={handleSaveReading}

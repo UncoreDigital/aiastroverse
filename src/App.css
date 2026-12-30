@@ -121,7 +121,24 @@
 .header-nav {
   display: flex;
   align-items: center;
-  gap: 1.15rem;
+  justify-content: center;
+  min-width: 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.7rem;
+  flex-shrink: 0;
+}
+
+.brand:focus-visible,
+.nav-link:focus-visible,
+.mobile-menu-toggle:focus-visible,
+.account-trigger:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 3px;
 }
 
 .nav-link {
@@ -135,45 +152,6 @@
 
 .nav-link:hover {
   color: var(--accent-gold-soft);
-}
-
-.refresh-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.48rem;
-  padding: 0.5rem 0.98rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-subtle);
-  background: rgba(223, 192, 122, 0.08);
-  color: var(--accent-gold-soft);
-  font-size: 0.85rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.refresh-btn:hover:not(:disabled) {
-  background: rgba(223, 192, 122, 0.16);
-  border-color: var(--border-hover);
-  transform: translateY(-1px);
-}
-
-.refresh-btn:disabled {
-  opacity: 0.65;
-  cursor: wait;
-}
-
-.refresh-icon {
-  width: 0.95rem;
-  height: 0.95rem;
-}
-
-.is-spinning {
-  animation: spin 0.9s linear infinite;
 }
 
 @keyframes spin {

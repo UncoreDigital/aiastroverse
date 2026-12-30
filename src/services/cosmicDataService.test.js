@@ -154,7 +154,7 @@ describe('cosmicDataService', () => {
           sign_name: 'Aries',
           horoscope_text: 'Stay bright.',
           reading_date: '2026-12-29',
-          source: 'FreeHoroscopeAPI',
+          source: 'The Cosmic Daily',
         },
         error: null,
       })

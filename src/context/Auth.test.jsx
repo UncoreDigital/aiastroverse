@@ -79,15 +79,52 @@ describe('Supabase Authentication flows', () => {
     vi.unstubAllGlobals();
   });
 
-  it('redirects unauthenticated users from protected routes to /auth without showing protected content', async () => {
+  it('allows unauthenticated visitors to view the public Palm Reader landing page and routes CTA through sign-in back to /palm-reading', async () => {
+    const user = userEvent.setup();
     authMock.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    authMock.signInWithPassword.mockResolvedValue({
+      data: { session: fakeSession, user: fakeSession.user },
+      error: null,
+    });
 
-    renderAt('/horoscope');
+    renderAt('/');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Your hands tell a story.' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+
+    const ctas = screen.getAllByRole('link', { name: 'Explore Your Palm Reading' });
+    await user.click(ctas[0]);
 
     expect(
       await screen.findByRole('heading', { name: 'Sign in to your account' })
     ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Email Address'), 'stella@example.com');
+    await user.type(screen.getByLabelText('Password'), 'secret123');
+    await user.click(screen.getByRole('button', { name: 'Sign In' }));
+
+    expect(
+      await screen.findByRole('heading', { name: /Palm Reading/i })
+    ).toBeInTheDocument();
+  });
+
+  it('redirects unauthenticated users from protected routes including /palm-reading to /auth without showing protected content', async () => {
+    authMock.getSession.mockResolvedValue({ data: { session: null }, error: null });
+
+    const { unmount } = renderAt('/horoscope');
+    expect(
+      await screen.findByRole('heading', { name: 'Sign in to your account' })
+    ).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Daily Readings' })).not.toBeInTheDocument();
+    unmount();
+
+    renderAt('/palm-reading');
+    expect(
+      await screen.findByRole('heading', { name: 'Sign in to your account' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: /Select hand to read/i })).not.toBeInTheDocument();
   });
 
   it('restores an existing session automatically and lets the user sign out', async () => {
@@ -98,7 +135,7 @@ describe('Supabase Authentication flows', () => {
     renderAt('/');
 
     expect(
-      await screen.findByRole('heading', { name: 'Your day, written in the stars.' })
+      await screen.findByRole('heading', { name: 'Your hands tell a story.' })
     ).toBeInTheDocument();
 
     const header = screen.getByRole('banner');
@@ -199,7 +236,7 @@ describe('Supabase Authentication flows', () => {
     renderAt('/auth/callback?code=valid-pkce-code');
 
     expect(
-      await screen.findByRole('heading', { name: 'Your day, written in the stars.' })
+      await screen.findByRole('heading', { name: 'Your hands tell a story.' })
     ).toBeInTheDocument();
     expect(authMock.exchangeCodeForSession).toHaveBeenCalledTimes(1);
     expect(authMock.exchangeCodeForSession).toHaveBeenCalledWith('valid-pkce-code');

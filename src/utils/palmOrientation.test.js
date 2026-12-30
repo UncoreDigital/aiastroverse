@@ -83,60 +83,69 @@ describe('palmOrientation — EXIF parser', () => {
   });
 });
 
-describe('palmOrientation — complete handedness normalization matrix', () => {
+describe('palmOrientation — complete handedness normalization matrix (@mediapipe/tasks-vision@1.5.0)', () => {
   const cases = [
     {
       name: 'Front camera, right hand (raw unmirrored capture frame)',
-      input: { sourceType: 'front_camera', detectedLabel: 'Left', handednessScore: 0.94, pixelsMirrored: false },
+      input: { sourceType: 'front_camera', detectedLabel: 'Right', handednessScore: 0.94, pixelsMirrored: false },
       expected: 'right',
+      rawExpected: 'Right',
       status: 'ok',
     },
     {
       name: 'Front camera, left hand (raw unmirrored capture frame)',
-      input: { sourceType: 'front_camera', detectedLabel: 'Right', handednessScore: 0.93, pixelsMirrored: false },
+      input: { sourceType: 'front_camera', detectedLabel: 'Left', handednessScore: 0.93, pixelsMirrored: false },
       expected: 'left',
+      rawExpected: 'Left',
       status: 'ok',
     },
     {
       name: 'Rear camera, right hand (unmirrored frame)',
-      input: { sourceType: 'rear_camera', detectedLabel: 'Left', handednessScore: 0.95, pixelsMirrored: false },
+      input: { sourceType: 'rear_camera', detectedLabel: 'Right', handednessScore: 0.95, pixelsMirrored: false },
       expected: 'right',
+      rawExpected: 'Right',
       status: 'ok',
     },
     {
       name: 'Rear camera, left hand (unmirrored frame)',
-      input: { sourceType: 'rear_camera', detectedLabel: 'Right', handednessScore: 0.92, pixelsMirrored: false },
+      input: { sourceType: 'rear_camera', detectedLabel: 'Left', handednessScore: 0.92, pixelsMirrored: false },
       expected: 'left',
+      rawExpected: 'Left',
       status: 'ok',
     },
     {
-      name: 'Unmirrored uploaded right hand',
-      input: { sourceType: 'upload', detectedLabel: 'Left', handednessScore: 0.91, pixelsMirrored: false },
+      name: 'Unmirrored uploaded right hand (reproduces 97% gallery photo case)',
+      input: { sourceType: 'upload', detectedLabel: 'Right', handednessScore: 0.97, pixelsMirrored: false },
       expected: 'right',
+      rawExpected: 'Right',
       status: 'ok',
     },
     {
       name: 'Unmirrored uploaded left hand',
-      input: { sourceType: 'upload', detectedLabel: 'Right', handednessScore: 0.91, pixelsMirrored: false },
+      input: { sourceType: 'upload', detectedLabel: 'Left', handednessScore: 0.91, pixelsMirrored: false },
       expected: 'left',
+      rawExpected: 'Left',
       status: 'ok',
     },
     {
-      name: 'Horizontally flipped uploaded right hand',
-      input: { sourceType: 'upload', detectedLabel: 'Right', handednessScore: 0.9, pixelsMirrored: true },
-      expected: 'right',
-      status: 'ok',
-    },
-    {
-      name: 'Horizontally flipped uploaded left hand',
+      name: 'Horizontally flipped uploaded right hand (MediaPipe returns Left on mirrored pixels)',
       input: { sourceType: 'upload', detectedLabel: 'Left', handednessScore: 0.9, pixelsMirrored: true },
+      expected: 'right',
+      rawExpected: 'Left',
+      status: 'ok',
+    },
+    {
+      name: 'Horizontally flipped uploaded left hand (MediaPipe returns Right on mirrored pixels)',
+      input: { sourceType: 'upload', detectedLabel: 'Right', handednessScore: 0.9, pixelsMirrored: true },
       expected: 'left',
+      rawExpected: 'Right',
       status: 'ok',
     },
     {
       name: 'EXIF-rotated photograph (tag 6 = 90° CW, unmirrored)',
-      input: { sourceType: 'upload', detectedLabel: 'Left', handednessScore: 0.93, pixelsMirrored: false, exifOrientation: 6 },
+      input: { sourceType: 'upload', detectedLabel: 'Right', handednessScore: 0.93, pixelsMirrored: false, exifOrientation: 6 },
       expected: 'right',
+      rawExpected: 'Right',
       status: 'ok',
     },
   ];
@@ -145,6 +154,7 @@ describe('palmOrientation — complete handedness normalization matrix', () => {
     it(tc.name, () => {
       const result = normalizeImageHandedness(tc.input);
       expect(result.anatomicalHand).toBe(tc.expected);
+      expect(result.rawDetectedLabel).toBe(tc.rawExpected);
       expect(result.status).toBe(tc.status);
     });
   }
@@ -152,7 +162,7 @@ describe('palmOrientation — complete handedness normalization matrix', () => {
   it('flags EXIF-mirrored uploaded photographs (tag 2) for user confirmation', () => {
     const res = normalizeImageHandedness({
       sourceType: 'upload',
-      detectedLabel: 'Left',
+      detectedLabel: 'Right',
       handednessScore: 0.92,
       pixelsMirrored: false,
       exifOrientation: 2,
@@ -246,7 +256,7 @@ describe('palmPipeline integration with handedness normalization', () => {
         detected: true,
         handCount: 1,
         landmarks: lm,
-        detectedLabel: 'Left', // unmirrored front camera -> anatomical right hand!
+        detectedLabel: 'Right', // unmirrored front camera -> anatomical right hand!
         detectionScore: 0.94,
       }),
     });
@@ -255,9 +265,34 @@ describe('palmPipeline integration with handedness normalization', () => {
     expect(outcome.needsConfirmation).toBe(true);
     expect(outcome.conflict).toBe(true);
     expect(outcome.suggestedHand).toBe('right');
+    expect(outcome.detection.rawDetectedLabel).toBe('Right');
   });
 
-  it('completes reading consistently with manualConfirmedHand even on low-confidence upload', async () => {
+  it('preserves rawDetectedLabel separately from normalized anatomicalHand on mirrored uploads', async () => {
+    const outcome = await analyzePalmPhotograph({
+      imageElement: {},
+      imageData: imgData,
+      selectedHand: 'right',
+      sourceType: 'upload',
+      pixelsMirrored: true,
+      exifOrientation: 1,
+      detectHandFn: async () => ({
+        detected: true,
+        handCount: 1,
+        landmarks: lm,
+        detectedLabel: 'Left', // mirrored upload -> anatomical right hand!
+        detectionScore: 0.95,
+      }),
+    });
+    expect(outcome.success).toBe(true);
+    expect(outcome.selectedHand).toBe('right');
+    expect(outcome.detection.rawDetectedLabel).toBe('Left');
+    expect(outcome.detection.anatomicalHand).toBe('right');
+    expect(outcome.detection.pixelsMirrored).toBe(true);
+    expect(outcome.detection.exifOrientation).toBe(1);
+  });
+
+  it('completes reading consistently with manualConfirmedHand even when detection conflicts', async () => {
     const outcome = await analyzePalmPhotograph({
       imageElement: {},
       imageData: imgData,
@@ -269,12 +304,14 @@ describe('palmPipeline integration with handedness normalization', () => {
         detected: true,
         handCount: 1,
         landmarks: lm,
-        detectedLabel: 'Right',
-        detectionScore: 0.45,
+        detectedLabel: 'Left',
+        detectionScore: 0.97,
       }),
     });
     expect(outcome.success).toBe(true);
     expect(outcome.selectedHand).toBe('right');
+    expect(outcome.detection.rawDetectedLabel).toBe('Left');
+    expect(outcome.detection.anatomicalHand).toBe('left');
     expect(outcome.detection.manualConfirmation).toBe(true);
     expect(outcome.detection.manualConfirmationPreserved).toBe(true);
     expect(outcome.metadata.manualConfirmation).toBe(true);

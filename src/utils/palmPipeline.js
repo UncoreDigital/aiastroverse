@@ -131,6 +131,7 @@ export async function analyzePalmPhotograph({
       detection: {
         ...detection,
         handCount,
+        rawDetectedLabel: detection.detectedLabel || null,
         anatomicalHand: positionCheck.anatomicalHand,
         sourceType,
         pixelsMirrored: effectivePixelsMirrored,

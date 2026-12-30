@@ -205,7 +205,7 @@ function mapHoroscopeRow(row) {
     signName: row.sign_name,
     horoscopeText: row.horoscope_text,
     readingDate: row.reading_date,
-    source: row.source || 'FreeHoroscopeAPI',
+    source: row.source || 'The Cosmic Daily',
     luckyNumbers: Array.isArray(row.lucky_numbers) ? row.lucky_numbers : null,
     luckyColor: row.lucky_color || null,
     createdAt: row.created_at,
@@ -239,7 +239,7 @@ export async function saveHoroscopeReading({
   userId,
   signData,
   readingDate,
-  source = 'FreeHoroscopeAPI',
+  source = 'The Cosmic Daily',
 }) {
   if (!isPersistenceConfigured()) return notConfiguredResult(null);
   if (!userId) return { configured: true, data: null, error: 'Not authenticated.' };

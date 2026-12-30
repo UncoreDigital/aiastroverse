@@ -290,7 +290,7 @@ describe('Stage C & D — determinism, image-quality gating, and left/right hand
       detected: true,
       handCount: 1,
       landmarks: lm,
-      detectedLabel: 'Left', // unmirrored -> anatomical right hand
+      detectedLabel: 'Right', // unmirrored -> anatomical right hand (@mediapipe/tasks-vision@1.5.0)
       detectionScore: 0.95,
     });
 

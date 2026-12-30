@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import PageMeta from '../components/PageMeta.jsx';
+import PersonalDailyReading from '../components/PersonalDailyReading.jsx';
 import WelcomeSection from '../components/dashboard/WelcomeSection.jsx';
 import ProfileSection from '../components/dashboard/ProfileSection.jsx';
 import BirthChartSection from '../components/dashboard/BirthChartSection.jsx';
@@ -7,11 +9,15 @@ import TarotHistorySection from '../components/dashboard/TarotHistorySection.jsx
 import CompatibilityReportsSection from '../components/dashboard/CompatibilityReportsSection.jsx';
 import PalmHistorySection from '../components/dashboard/PalmHistorySection.jsx';
 import AccountSettingsSection from '../components/dashboard/AccountSettingsSection.jsx';
+import { buildPersonalisedDailyReading } from '../engine/transits/personalDailyReading.js';
+import { calculateNatalChart } from '../utils/birthChart.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useCosmic } from '../context/CosmicContext.jsx';
 import { useUserData } from '../context/UserDataContext.jsx';
 
 export default function MyCosmicSpacePage() {
   const { email, signOut } = useAuth();
+  const { localDateKey, activeChart } = useCosmic();
   const {
     displayName,
     accountCreatedAt,
@@ -34,6 +40,22 @@ export default function MyCosmicSpacePage() {
     removePalm,
   } = useUserData();
 
+  const personalDailyReading = useMemo(() => {
+    const chart =
+      activeChart ||
+      (birthProfile
+        ? (() => {
+            try {
+              return calculateNatalChart(birthProfile);
+            } catch {
+              return null;
+            }
+          })()
+        : null);
+    if (!chart) return null;
+    return buildPersonalisedDailyReading({ natalChart: chart, dateKey: localDateKey });
+  }, [activeChart, birthProfile, localDateKey]);
+
   return (
     <div className="feature-page container cosmic-space-page">
       <PageMeta
@@ -54,6 +76,16 @@ export default function MyCosmicSpacePage() {
           palm: palmReadings.length,
         }}
       />
+
+      {personalDailyReading && !isLoading && (
+        <div style={{ marginBottom: '1.5rem' }}>
+          <PersonalDailyReading
+            reading={personalDailyReading}
+            compact
+            showProfileLink
+          />
+        </div>
+      )}
 
       {dataError && (
         <div className="refresh-error-banner space-global-error" role="alert">

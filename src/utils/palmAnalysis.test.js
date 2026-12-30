@@ -77,19 +77,19 @@ describe('palmImageQuality', () => {
 
 describe('handGeometry', () => {
   it('resolves anatomical handedness accurately for mirrored vs non-mirrored frames', () => {
-    expect(resolveAnatomicalHand('Left', { mirrored: false })).toBe('right');
-    expect(resolveAnatomicalHand('Right', { mirrored: false })).toBe('left');
-    expect(resolveAnatomicalHand('Left', { mirrored: true })).toBe('left');
-    expect(resolveAnatomicalHand('Right', { mirrored: true })).toBe('right');
+    expect(resolveAnatomicalHand('Right', { mirrored: false })).toBe('right');
+    expect(resolveAnatomicalHand('Left', { mirrored: false })).toBe('left');
+    expect(resolveAnatomicalHand('Left', { mirrored: true })).toBe('right');
+    expect(resolveAnatomicalHand('Right', { mirrored: true })).toBe('left');
   });
 
   it('validates open hand position and catches wrong hand selection', () => {
     const lm = createOpenHandLandmarks();
-    // Non-mirrored MediaPipe label 'Left' => real anatomical right hand
+    // Unmirrored MediaPipe label 'Right' => real anatomical right hand (@mediapipe/tasks-vision@1.5.0)
     const ok = validateHandPosition({
       landmarks: lm,
       selectedHand: 'right',
-      detectedLabel: 'Left',
+      detectedLabel: 'Right',
       detectionScore: 0.92,
       mirrored: false,
     });
@@ -99,7 +99,7 @@ describe('handGeometry', () => {
     const wrongHand = validateHandPosition({
       landmarks: lm,
       selectedHand: 'left',
-      detectedLabel: 'Left',
+      detectedLabel: 'Right',
       detectionScore: 0.92,
       mirrored: false,
     });
@@ -178,7 +178,7 @@ describe('palmLineExtractor & palmistryInterpreter', () => {
       detectHandFn: async () => ({
         detected: true,
         landmarks: lm,
-        detectedLabel: 'Left', // anatomical right hand on non-mirrored photo
+        detectedLabel: 'Right', // anatomical right hand on non-mirrored photo (@mediapipe/tasks-vision@1.5.0)
         detectionScore: 0.94,
       }),
     });

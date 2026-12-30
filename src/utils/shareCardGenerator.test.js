@@ -92,7 +92,8 @@ describe('shareCardGenerator', () => {
     expect(filledTexts.join(' ')).toContain('DECEMBER');
     expect(filledTexts.join(' ')).toContain('7  ·  19  ·  34');
     expect(filledTexts.join(' ')).toContain('Gold');
-    expect(filledTexts.join(' ')).toContain('FreeHoroscopeAPI');
+    expect(filledTexts.join(' ')).toContain('Original Daily Reading · The Cosmic Daily');
+    expect(filledTexts.join(' ')).not.toMatch(/freehoroscopeapi/i);
   });
 
   it('refuses to generate a share card without real horoscope text or date', () => {
