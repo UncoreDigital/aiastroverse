@@ -225,7 +225,7 @@ function AccountMenu({ onSignOut, signingOut, displayName, email, initials }) {
 export default function Header() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { isAuthenticated, isLoading, displayName, email, initials, signOut } = useAuth();
+  const { isAuthenticated, displayName, email, initials, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -317,7 +317,7 @@ export default function Header() {
         </nav>
 
         <div className="header-actions" role="group" aria-label="Header actions">
-          {isAuthenticated ? (
+          {isAuthenticated && (
             <AccountMenu
               displayName={displayName}
               email={email}
@@ -325,11 +325,7 @@ export default function Header() {
               signingOut={signingOut}
               onSignOut={handleSignOut}
             />
-          ) : !isLoading ? (
-            <Link to="/auth" className="header-signin-link">
-              Sign in
-            </Link>
-          ) : null}
+          )}
 
           <button
             type="button"
@@ -404,7 +400,7 @@ export default function Header() {
               Contact
             </NavLink>
 
-            {isAuthenticated ? (
+            {isAuthenticated && (
               <div className="mobile-account-box">
                 <div className="account-identity">
                   <span className="account-identity-name">{displayName}</span>
@@ -419,13 +415,7 @@ export default function Header() {
                   {signingOut ? 'Signing out…' : 'Sign out'}
                 </button>
               </div>
-            ) : !isLoading ? (
-              <div className="mobile-account-box">
-                <Link to="/auth" className="primary-cosmic-btn mobile-signin-btn">
-                  Sign in / Create Account
-                </Link>
-              </div>
-            ) : null}
+            )}
           </div>
         </div>
       )}

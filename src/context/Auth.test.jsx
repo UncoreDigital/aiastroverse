@@ -79,7 +79,29 @@ describe('Supabase Authentication flows', () => {
     vi.unstubAllGlobals();
   });
 
-  it('allows unauthenticated visitors to view the public Palm Reader landing page and routes CTA through sign-in back to /palm-reading', async () => {
+  it('redirects fresh unauthenticated visitors on / directly to /auth without flashing the homepage', async () => {
+    let resolveSession;
+    authMock.getSession.mockReturnValue(
+      new Promise((resolve) => {
+        resolveSession = resolve;
+      })
+    );
+
+    renderAt('/');
+
+    // While auth is resolving, only the session-check screen renders — never the homepage.
+    expect(screen.getByText(/Checking your celestial session/i)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Your hands tell a story.' })).not.toBeInTheDocument();
+
+    resolveSession({ data: { session: null }, error: null });
+
+    expect(
+      await screen.findByRole('heading', { name: 'Sign in to your account' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Your hands tell a story.' })).not.toBeInTheDocument();
+  });
+
+  it('redirects unauthenticated visitors from / to /auth and lands on homepage after email login', async () => {
     const user = userEvent.setup();
     authMock.getSession.mockResolvedValue({ data: { session: null }, error: null });
     authMock.signInWithPassword.mockResolvedValue({
@@ -90,14 +112,6 @@ describe('Supabase Authentication flows', () => {
     renderAt('/');
 
     expect(
-      await screen.findByRole('heading', { name: 'Your hands tell a story.' })
-    ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
-
-    const ctas = screen.getAllByRole('link', { name: 'Explore Your Palm Reading' });
-    await user.click(ctas[0]);
-
-    expect(
       await screen.findByRole('heading', { name: 'Sign in to your account' })
     ).toBeInTheDocument();
 
@@ -106,8 +120,25 @@ describe('Supabase Authentication flows', () => {
     await user.click(screen.getByRole('button', { name: 'Sign In' }));
 
     expect(
-      await screen.findByRole('heading', { name: /Palm Reading/i })
+      await screen.findByRole('heading', { name: 'Your hands tell a story.' })
     ).toBeInTheDocument();
+  });
+
+  it('initiates Google OAuth redirecting back to / when signing in from /', async () => {
+    const user = userEvent.setup();
+    authMock.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    authMock.signInWithOAuth.mockResolvedValue({ data: {}, error: null });
+
+    renderAt('/');
+
+    await screen.findByRole('heading', { name: 'Sign in to your account' });
+    await user.click(screen.getByRole('button', { name: /Continue with Google/i }));
+
+    expect(authMock.signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
+    });
+    expect(window.sessionStorage.getItem('the-cosmic-daily:post-auth-redirect')).toBe('/');
   });
 
   it('redirects unauthenticated users from protected routes including /palm-reading to /auth without showing protected content', async () => {
@@ -127,13 +158,20 @@ describe('Supabase Authentication flows', () => {
     expect(screen.queryByRole('radiogroup', { name: /Select hand to read/i })).not.toBeInTheDocument();
   });
 
-  it('restores an existing session automatically and lets the user sign out', async () => {
+  it('restores an existing session on refresh, lets the user sign out to /auth, and blocks re-entry to /', async () => {
     const user = userEvent.setup();
     authMock.getSession.mockResolvedValue({ data: { session: fakeSession }, error: null });
     authMock.signOut.mockResolvedValue({ error: null });
 
-    renderAt('/');
+    const firstMount = renderAt('/');
 
+    expect(
+      await screen.findByRole('heading', { name: 'Your hands tell a story.' })
+    ).toBeInTheDocument();
+
+    // Simulate browser refresh while authenticated
+    firstMount.unmount();
+    const secondMount = renderAt('/');
     expect(
       await screen.findByRole('heading', { name: 'Your hands tell a story.' })
     ).toBeInTheDocument();
@@ -146,6 +184,16 @@ describe('Supabase Authentication flows', () => {
     expect(
       await screen.findByRole('heading', { name: 'Sign in to your account' })
     ).toBeInTheDocument();
+
+    // Simulate attempting to revisit protected content (e.g., via browser back) after logout
+    secondMount.unmount();
+    authMock.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    const afterLogout = renderAt('/');
+    expect(
+      await screen.findByRole('heading', { name: 'Sign in to your account' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Your hands tell a story.' })).not.toBeInTheDocument();
+    afterLogout.unmount();
   });
 
   it('validates login inputs and redirects back to original destination after sign-in', async () => {
