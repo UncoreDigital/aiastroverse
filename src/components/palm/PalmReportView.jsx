@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import PalmAnnotatedCanvas from './PalmAnnotatedCanvas.jsx';
+import PalmImprintView from './PalmImprintView.jsx';
 
 export default function PalmReportView({
   analysis,
@@ -8,7 +9,7 @@ export default function PalmReportView({
   onSave,
   onReset,
 }) {
-  const [viewMode, setViewMode] = useState('annotated'); // 'annotated' | 'original'
+  const [viewMode, setViewMode] = useState('imprint'); // 'imprint' | 'annotated' | 'original'
   const [showLandmarks, setShowLandmarks] = useState(true);
   const [showMounts, setShowMounts] = useState(true);
 
@@ -61,27 +62,46 @@ export default function PalmReportView({
         </button>
       </div>
 
-      {/* Image Comparison & Detection Summary */}
+      {/* Primary Hand Imprint & Image Comparison */}
       <div className="palm-visual-grid">
-        <div className="palm-image-card">
-          <div className="palm-image-toolbar">
+        <div className="palm-image-card palm-imprint-card">
+          <div className="palm-image-toolbar" role="tablist" aria-label="Palm visualization mode">
             <button
               type="button"
+              role="tab"
+              aria-selected={viewMode === 'imprint'}
+              className={`filter-tab ${viewMode === 'imprint' ? 'is-active' : ''}`}
+              onClick={() => setViewMode('imprint')}
+            >
+              Hand Imprint
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'annotated'}
               className={`filter-tab ${viewMode === 'annotated' ? 'is-active' : ''}`}
               onClick={() => setViewMode('annotated')}
             >
-              Annotated View
+              Annotated Photo
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={viewMode === 'original'}
               className={`filter-tab ${viewMode === 'original' ? 'is-active' : ''}`}
               onClick={() => setViewMode('original')}
             >
-              Original Photo
+              Original
             </button>
           </div>
 
-          {viewMode === 'annotated' ? (
+          {viewMode === 'imprint' ? (
+            <PalmImprintView
+              analysis={analysis}
+              showLandmarks={showLandmarks}
+              showMounts={showMounts}
+            />
+          ) : viewMode === 'annotated' ? (
             <PalmAnnotatedCanvas
               imageUrl={imageUrl}
               analysis={analysis}
@@ -96,7 +116,7 @@ export default function PalmReportView({
             />
           )}
 
-          {viewMode === 'annotated' && (
+          {(viewMode === 'imprint' || viewMode === 'annotated') && (
             <div className="palm-overlay-toggles">
               <label className="checkbox-row">
                 <input
@@ -149,9 +169,9 @@ export default function PalmReportView({
             <div>
               <dt>Photo Quality</dt>
               <dd>
-                {qualityReport.lightingStatus === 'good' && qualityReport.sharpnessStatus === 'sharp'
+                {qualityReport.lightingStatus === 'good' && qualityReport.sharpnessStatus === 'good'
                   ? 'Clear'
-                  : `${qualityReport.lightingStatus} / ${qualityReport.sharpnessStatus}`}
+                  : `${qualityReport.lightingStatus.replace(/_/g, ' ')} / ${qualityReport.sharpnessStatus}`}
               </dd>
             </div>
           </dl>
@@ -258,7 +278,9 @@ export default function PalmReportView({
                     {line.status === 'uncertain' ? ' (Uncertain)' : ''}
                   </h4>
                   <span className="record-badge">
-                    {line.confidenceLabel} confidence
+                    {line.confidenceLabel
+                      ? `${line.confidenceLabel[0].toUpperCase()}${line.confidenceLabel.slice(1)} Confidence`
+                      : 'Low Confidence'}
                   </span>
                 </div>
                 <p className="palm-line-theme">{line.theme}</p>

@@ -3,12 +3,12 @@ import PageMeta from '../components/PageMeta.jsx';
 
 const GROUPS = [
   {
-    title: 'Primary · Vedic & Daily',
+    title: 'Daily & Timing Tools',
     items: [
-      { to: '/vedic', label: 'Vedic Kundli', desc: 'D1, D9, Dasha & Gochar', icon: 'ॐ', accent: true },
       { to: '/palm-reading', label: 'Palm Reader', desc: 'Private on-device scan', icon: '✋', accent: true },
       { to: '/tarot', label: 'Tarot of the Day', desc: '78-card Arcana deck', icon: '◈' },
       { to: '/moon', label: 'Moon Calendar', desc: 'Phases & illumination', icon: '☾' },
+      { to: '/cosmic-calendar', label: 'Cosmic Calendar', desc: 'Transits & retrogrades', icon: '◷' },
     ],
   },
   {
@@ -21,9 +21,8 @@ const GROUPS = [
     ],
   },
   {
-    title: 'Timing, Archive & Learning',
+    title: 'Your Space & Learning',
     items: [
-      { to: '/cosmic-calendar', label: 'Cosmic Calendar', desc: 'Transits & retrogrades', icon: '◷' },
       { to: '/my-cosmic-space', label: 'My Space', desc: 'Saved readings & account', icon: '◇' },
       { to: '/journal', label: 'Cosmic Journal', desc: 'Coming soon', icon: '✎' },
       { to: '/learn', label: 'Academy', desc: '10 planned lessons', icon: '▤' },
@@ -83,6 +82,8 @@ export default function ExplorePage() {
       <div className="explore-meta-links">
         <Link to="/about">About</Link>
         <Link to="/contact">Contact</Link>
+        <Link to="/privacy">Privacy</Link>
+        <Link to="/terms">Terms</Link>
       </div>
     </div>
   );

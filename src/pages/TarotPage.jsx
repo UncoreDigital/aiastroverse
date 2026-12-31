@@ -68,8 +68,7 @@ export default function TarotPage() {
           Tarot Card of the Day
         </h1>
         <p className="page-subtitle">
-          Draw a mindful reflection from the 78-card deck. Your daily card stays
-          consistent throughout the day in India timezone (Asia/Kolkata).
+          Draw a mindful daily reflection from the 78-card deck.
         </p>
       </section>
 
@@ -153,13 +152,8 @@ export default function TarotPage() {
               </span>
               <h2>Your daily card is waiting</h2>
               <p>
-                Take a steady breath and think of one gentle intention for your
-                day. When you are ready, reveal the card drawn for{' '}
+                Set a quiet intention, then reveal your card for{' '}
                 <strong>{formattedDate}</strong>.
-              </p>
-              <p className="tarot-note">
-                Same date in Asia/Kolkata always reveals the same card—even if
-                you refresh the page.
               </p>
             </div>
           )}

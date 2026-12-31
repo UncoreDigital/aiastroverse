@@ -90,7 +90,7 @@ export default function MyCosmicSpacePage() {
       />
 
       {vedicSummary && !isLoading && (
-        <section className="insight-card" style={{ marginBottom: '1.25rem' }} aria-label="Vedic summary">
+        <section className="insight-card space-vedic-summary" aria-label="Vedic summary">
           <div className="vedic-head-row">
             <div>
               <p className="page-eyebrow">Vedic Astrology (Primary · Lahiri)</p>
@@ -125,7 +125,7 @@ export default function MyCosmicSpacePage() {
       )}
 
       {personalDailyReading && !isLoading && (
-        <div style={{ marginBottom: '1.5rem' }}>
+        <div className="space-personal-daily-wrap">
           <PersonalDailyReading
             reading={personalDailyReading}
             compact

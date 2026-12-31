@@ -1,20 +1,18 @@
 const FEATURE_ITEMS = [
   {
     id: 'profile',
-    eyebrow: 'Personalised Natal Chart',
+    eyebrow: 'Natal Chart',
     title: 'My Cosmic Profile',
-    description:
-      'Generate your real tropical birth chart wheel, Big Three, planetary placements, houses, aspects, and live transits right in your browser.',
+    description: 'Big Three, placements, houses, aspects, and daily transits.',
     cta: 'Build My Profile',
     icon: '☉',
     route: 'profile',
   },
   {
     id: 'compatibility',
-    eyebrow: '78 Unique Pairings',
+    eyebrow: '78 Pairings',
     title: 'Zodiac Compatibility',
-    description:
-      'Compare any two sun signs—including same-sign matches—across love, friendship, and communication using classical aspects.',
+    description: 'Love, friendship, and communication scores for any two signs.',
     cta: 'Explore Compatibility',
     icon: '◈',
     route: 'compatibility',
@@ -23,18 +21,16 @@ const FEATURE_ITEMS = [
     id: 'tarot',
     eyebrow: 'Major & Minor Arcana',
     title: 'Tarot Card of the Day',
-    description:
-      'Reveal a consistent daily reflection card from the 78-card deck aligned to India timezone, or browse the complete Arcana.',
+    description: 'Daily reflection card and the complete 78-card deck.',
     cta: 'Draw Today’s Card',
     icon: '✦',
     route: 'tarot',
   },
   {
     id: 'moon',
-    eyebrow: 'Astronomical Ephemeris',
+    eyebrow: 'Lunar Cycle',
     title: 'Moon Phase Calendar',
-    description:
-      'Follow the live lunar phase, illumination, moon age, and upcoming New and Full Moons calculated for Asia/Kolkata.',
+    description: 'Live phase, illumination, and upcoming New and Full Moons.',
     cta: 'View Moon Calendar',
     icon: '☾',
     route: 'moon',
@@ -43,8 +39,7 @@ const FEATURE_ITEMS = [
     id: 'share',
     eyebrow: '1080 × 1920 Portrait',
     title: 'Shareable Horoscope Cards',
-    description:
-      'Turn today’s real daily horoscope into a refined vertical graphic ready for Instagram Stories, WhatsApp, or download.',
+    description: 'Download or share today’s reading for Stories and Status.',
     cta: 'Create a Card',
     icon: '✧',
     route: 'share',

@@ -74,13 +74,12 @@ export default function MoonCalendarPage() {
           <span className="ornament-star">✦</span>
           <span className="ornament-line" />
         </div>
-        <p className="page-eyebrow">Astronomical Lunar Ephemeris · Asia/Kolkata</p>
+        <p className="page-eyebrow">Lunar Ephemeris · IST</p>
         <h1 id="moon-heading" className="page-title">
           Moon Phase Calendar
         </h1>
         <p className="page-subtitle">
-          Track the lunar cycle with astronomical calculations for illumination,
-          moon age, and upcoming New and Full Moons in India Standard Time.
+          Current lunar phase, illumination, moon age, and upcoming New and Full Moons.
         </p>
       </section>
 
@@ -304,10 +303,8 @@ export default function MoonCalendarPage() {
       </section>
 
       <p className="feature-disclaimer">
-        Lunar phase times, illumination percentages, and moon ages are calculated
-        astronomically using Jean Meeus&rsquo;s <em>Astronomical Algorithms</em>{' '}
-        (Chapters 48 &amp; 49) and displayed in India Standard Time (Asia/Kolkata).
-        Traditional astrological notes are offered separately for reflection.
+        Lunar phases and exact dates are calculated locally in India Standard
+        Time (IST). Traditional notes are offered separately for reflection.
       </p>
     </div>
   );

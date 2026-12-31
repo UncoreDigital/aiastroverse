@@ -68,18 +68,12 @@ export default function Hero({
           Discover what the universe has in store for you.
         </p>
 
-        {apiReadingDate && (
+        {apiReadingDate && datesDiffer && (
           <div className="hero-reading-meta" role="status" aria-live="polite">
             <span className="reading-pill">
-              <span className="reading-pill-label">Horoscope reading date:</span>{' '}
+              <span className="reading-pill-label">Reading date:</span>{' '}
               <time dateTime={apiReadingDate}>{formattedApiDate}</time>
             </span>
-            {datesDiffer && (
-              <p className="date-difference-note">
-                Your local date in India ({localDateDisplay}) differs from the
-                current reading date ({formattedApiDate}).
-              </p>
-            )}
           </div>
         )}
       </div>

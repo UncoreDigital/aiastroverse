@@ -70,8 +70,14 @@ export async function analyzePalmPhotograph({
     };
   }
 
+  // Reserve hard global `qualityDowngrade` strictly for severe exposure issues
+  // or extreme global blur (< 22 Laplacian variance) to avoid double-penalizing
+  // crisp palm creases sitting against smooth backgrounds or mild portrait softness;
+  // per-line local sharpness & SNR already score each crease independently.
   const qualityDowngrade =
-    qualityReport.lightingStatus !== 'good' || qualityReport.sharpnessStatus !== 'sharp';
+    qualityReport.lightingStatus === 'too_dark' ||
+    qualityReport.lightingStatus === 'too_bright' ||
+    (qualityReport.sharpnessStatus === 'blurry' && qualityReport.laplacianVariance < 22);
 
   onProgress?.('hand', 'Detecting hand landmarks locally…');
   const detection = await detectHandFn(imageElement);

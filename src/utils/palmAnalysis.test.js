@@ -153,7 +153,7 @@ describe('palmLineExtractor & palmistryInterpreter', () => {
 
     expect(interp.detectedCount).toBe(0);
     expect(interp.interpretedLines).toHaveLength(0);
-    expect(interp.undetectedLines).toHaveLength(5);
+    expect(interp.undetectedLines).toHaveLength(6);
     expect(interp.disclaimer).toMatch(/entertainment/i);
   });
 

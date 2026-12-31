@@ -158,14 +158,12 @@ export default function CosmicCalendarPage() {
           <span className="ornament-star">✦</span>
           <span className="ornament-line" />
         </div>
-        <p className="page-eyebrow">Astronomical Sky Ephemeris · Asia/Kolkata</p>
+        <p className="page-eyebrow">Sky Ephemeris · IST</p>
         <h1 id="cc-heading" className="page-title">
           Cosmic Calendar
         </h1>
         <p className="page-subtitle">
-          Track exact lunar quarters, planetary sign ingresses, retrograde
-          stations, and major aspects calculated locally via{' '}
-          <code>astronomy-engine</code>.
+          Monthly lunar quarters, sign ingresses, retrograde stations, and major aspects.
         </p>
       </section>
 
@@ -332,12 +330,9 @@ export default function CosmicCalendarPage() {
       </section>
 
       <p className="feature-disclaimer">
-        All planetary sign ingresses, retrograde stations, and exact major aspects
-        are computed numerically using <code>astronomy-engine</code> (tropical
-        ecliptic of date) and converted to India Standard Time (Asia/Kolkata).
-        Lunar quarters use Jean Meeus&rsquo;s <em>Astronomical Algorithms</em>{' '}
-        (Chapter 49). Traditional astrological meanings are offered separately
-        for reflection and entertainment.
+        Event times are calculated locally in India Standard Time (IST).
+        Traditional meanings are offered separately for reflection and
+        entertainment.
       </p>
     </div>
   );

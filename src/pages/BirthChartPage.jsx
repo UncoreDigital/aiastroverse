@@ -318,10 +318,8 @@ export default function BirthChartPage() {
               Birth Details
             </h2>
             <p className="profile-privacy-note">
-              <strong>Privacy first:</strong> Calculations run 100% inside your
-              browser using <code>astronomy-engine</code> and offline timezone
-              data. Your birth details are never sent to any server or logged to
-              the console.
+              <strong>Private by default:</strong> All calculations run locally
+              on your device. Nothing is sent or saved unless you choose to save.
             </p>
           </div>
 
@@ -408,12 +406,8 @@ export default function BirthChartPage() {
           </div>
 
           <div className="accuracy-explainer">
-            <strong>Why exact birth time &amp; place matter:</strong> The
-            Ascendant (Rising sign) shifts roughly every 2 hours and depends on
-            your birthplace&rsquo;s exact latitude, longitude, and historical
-            timezone/DST offset. The Moon also changes signs every ~2.5 days. If
-            you don&rsquo;t know your birth time, we omit Rising sign and houses
-            rather than guessing.
+            Exact birth time &amp; place determine your Rising sign and houses.
+            Without a birth time, Rising and houses are omitted rather than guessed.
           </div>
 
           <div className="location-mode-toggle">

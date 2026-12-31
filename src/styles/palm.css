@@ -830,3 +830,131 @@
     padding: 1.15rem;
   }
 }
+
+/* ==========================================================================
+   Enlarged Anatomical Hand Imprint & Live Camera Palm Guide Sizing
+   ========================================================================== */
+.palm-visual-grid {
+  grid-template-columns: minmax(340px, 540px) minmax(0, 1fr);
+}
+
+.palm-imprint-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.35rem;
+}
+
+.palm-imprint-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  border-radius: 16px;
+  padding: 0.75rem 0.75rem 1rem;
+  border: 1px solid rgba(223, 192, 122, 0.24);
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 48%, rgba(223, 192, 122, 0.08), transparent 72%),
+    rgba(7, 11, 24, 0.78);
+}
+
+.palm-imprint-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.palm-imprint-side-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(223, 192, 122, 0.38);
+  background: rgba(223, 192, 122, 0.12);
+  color: var(--accent-gold-soft);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.palm-imprint-note {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.palm-imprint-svg {
+  width: 100%;
+  max-width: 470px;
+  height: auto;
+  display: block;
+}
+
+.palm-imprint-legend {
+  list-style: none;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem 0.75rem;
+}
+
+.palm-imprint-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.palm-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.palm-imprint-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+/* Larger live-camera dotted palm outline using container space efficiently */
+.palm-outline-svg {
+  width: min(74%, 290px);
+  height: auto;
+  max-height: 82%;
+}
+
+@media (max-width: 1020px) {
+  .palm-visual-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .palm-imprint-svg {
+    max-width: 460px;
+  }
+}
+
+@media (max-width: 640px) {
+  .palm-imprint-card {
+    padding: 0.95rem;
+  }
+
+  .palm-imprint-svg {
+    max-width: 100%;
+  }
+
+  .palm-outline-svg {
+    width: min(84%, 300px);
+    max-height: 80%;
+  }
+
+  .palm-image-toolbar {
+    flex-wrap: wrap;
+  }
+}

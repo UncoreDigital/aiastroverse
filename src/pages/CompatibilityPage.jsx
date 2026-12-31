@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ZODIAC_SIGNS } from '../data/zodiacSigns.js';
 import { calculateCompatibility } from '../utils/compatibility.js';
 import { useCosmic } from '../context/CosmicContext.jsx';
@@ -425,8 +425,11 @@ export default function CompatibilityPage() {
                         ? 'uncertain sign'
                         : extendedComparison.userMars?.signName}
                     </strong>
-                    . Full two-person Venus/Mars &amp; synastry chart comparison requires
-                    both partners&rsquo; complete birth charts (planned for a future update).
+                    . For full two-chart Venus, Mars, and planetary aspect
+                    synastry,{' '}
+                    <Link to="/synastry" className="legal-inline-link">
+                      compare both birth charts in Synastry →
+                    </Link>
                   </p>
                 </div>
               </div>

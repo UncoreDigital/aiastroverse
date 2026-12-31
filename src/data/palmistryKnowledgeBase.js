@@ -141,6 +141,32 @@ export const LINE_INTERPRETATIONS = Object.freeze({
     forks:
       'Branching marks symbolize finding satisfaction across varied creative outlets.',
   },
+  mercury: {
+    name: 'Mercury Line',
+    theme: 'Communication, curiosity & adaptability',
+    length: {
+      long: 'A longer Mercury trace is linked with lively curiosity, clear expression, and practical problem-solving.',
+      medium: 'A moderate Mercury crease points to balanced communication habits and adaptable thinking.',
+      short: 'A shorter Mercury segment highlights focused, situational attention to detail and dialogue.',
+    },
+    curvature: {
+      curved: 'A curved path reflects expressive, intuitive communication.',
+      gently_curved: 'A gentle curve pairs thoughtful tone with flexibility.',
+      straight: 'A straighter trace is associated with concise, direct communication.',
+    },
+    slope: {
+      vertical: 'Rising along the outer pinky side ties this line to communication and commercial insight.',
+    },
+    depth: {
+      clear: 'Clear definition points to confident, engaged articulation.',
+      moderate: 'Moderate visibility reflects calm, steady communication style.',
+      faint: 'A faint Mercury trace is common—often absent entirely on clear palms.',
+    },
+    gaps:
+      'Segmented marks often reflect shifting routines or evolving communication priorities.',
+    forks:
+      'Branching traces are associated with juggling varied ideas, projects, or conversations.',
+  },
 });
 
 export const HAND_SHAPE_INTERPRETATIONS = Object.freeze({

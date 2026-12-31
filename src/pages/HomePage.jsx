@@ -17,7 +17,7 @@ function getFirstName(name) {
 }
 
 const QUICK_ACCESS = [
-  { to: '/vedic', label: 'Vedic Kundli', sub: 'D1 · D9 · Dasha · Gochar', icon: 'ॐ' },
+  { to: '/vedic', label: 'Vedic Kundli', sub: 'Vedic Astrology (Jyotish)', icon: 'ॐ' },
   { to: '/horoscope', label: 'Daily Horoscope', sub: 'Western · 12 signs', icon: '✦' },
   { to: '/compatibility', label: 'Compatibility', sub: 'Western · 78 pairings', icon: '∞' },
   { to: '/cosmic-calendar', label: 'Cosmic Calendar', sub: 'Transits & retrogrades', icon: '◷' },
@@ -132,18 +132,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Personal & Upcoming Strip */}
-      <section className="dash-section" aria-label="Personal and upcoming features">
+      {/* Personal Tools */}
+      <section className="dash-section" aria-label="Personal tools">
         <div className="dash-list-card">
-          <Link to="/vedic" className="dash-list-row">
-            <span className="dash-list-icon" aria-hidden="true">ॐ</span>
-            <div className="dash-list-body">
-              <strong>Vedic Astrology (Jyotish)</strong>
-              <small>Primary sidereal system · Lahiri D1, D9, Vimshottari Dasha &amp; Gochar</small>
-            </div>
-            <span className="companion-arrow" aria-hidden="true">›</span>
-          </Link>
-
           <Link to="/birth-chart" className="dash-list-row">
             <span className="dash-list-icon" aria-hidden="true">☉</span>
             <div className="dash-list-body">

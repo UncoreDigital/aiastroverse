@@ -6,6 +6,7 @@ const LINE_COLORS = {
   life: '#a8b88a',
   fate: '#dfc07a',
   sun: '#7eb2cf',
+  mercury: '#8fd4c1',
 };
 
 const HAND_CONNECTIONS = [

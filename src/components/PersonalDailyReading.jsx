@@ -32,8 +32,7 @@ export default function PersonalDailyReading({
             Your Sky Today · {reading.dateKey}
           </h3>
           <p className="personal-meta-line">
-            Calculated at 12:00 IST ({reading.calculationTimestampUtc}) via{' '}
-            <code>astronomy-engine</code>
+            Calculated at 12:00 IST
             {reading.chartRuler
               ? ` · ${reading.chartRuler.source}: ${reading.chartRuler.name} in ${reading.chartRuler.signName}${
                   reading.chartRuler.house ? ` (H${reading.chartRuler.house})` : ''

@@ -179,9 +179,8 @@ export default function ShareCardModal({
               Shareable Horoscope Card
             </h2>
             <p className="share-modal-desc">
-              Sized cleanly for Instagram Stories and WhatsApp Status using
-              today&rsquo;s verified reading
-              {apiDate ? ` (${formatApiReadingDate(apiDate)})` : ''}.
+              Ready for Instagram Stories and WhatsApp Status
+              {apiDate ? ` · ${formatApiReadingDate(apiDate)}` : ''}.
             </p>
 
             {validReadings.length > 0 && (

@@ -1,6 +1,6 @@
 /**
- * Responsive dotted palm-shaped positioning outline displayed over the live
- * camera preview, paired with a subtle 3-second auto-capture countdown indicator.
+ * Responsive, anatomically proportioned dotted palm outline displayed over the
+ * live camera preview, paired with a subtle 3-second auto-capture countdown indicator.
  */
 export default function PalmGuideOverlay({
   countdown = null,
@@ -17,39 +17,44 @@ export default function PalmGuideOverlay({
       aria-hidden={!isCounting}
     >
       <svg
-        viewBox="0 0 260 320"
+        viewBox="0 0 360 440"
         fill="none"
         className="palm-outline-svg"
         aria-hidden="true"
       >
-        {/* Dotted open-palm silhouette centered cleanly */}
+        {/* Anatomically proportioned open palm silhouette (natural 5-finger lengths, thumb angle, wrist taper) */}
         <path
           className="palm-outline-path"
           d="
-            M86 300
-            C82 268, 76 238, 66 218
-            C56 198, 36 178, 30 156
-            C26 141, 34 128, 47 132
-            C59 136, 70 156, 80 174
-            C82 146, 84 102, 86 68
-            C87 50, 96 42, 106 44
-            C116 46, 120 60, 118 86
-            L118 118
-            C120 84, 124 44, 130 28
-            C135 16, 148 16, 152 30
-            C156 46, 156 88, 154 118
-            C160 88, 168 54, 174 42
-            C180 30, 193 34, 194 48
-            C195 66, 188 106, 182 134
-            C192 114, 206 86, 214 78
-            C224 68, 236 74, 234 90
-            C230 116, 216 164, 206 194
-            C196 226, 186 262, 180 300
+            M 124 412
+            C 120 374, 114 344, 102 318
+            C 90 290, 62 258, 48 228
+            C 38 206, 44 188, 60 186
+            C 76 184, 88 202, 102 224
+            C 110 236, 114 242, 116 234
+            C 118 200, 118 152, 120 112
+            C 122 72, 125 46, 134 38
+            C 145 30, 158 38, 160 56
+            C 162 82, 160 124, 160 156
+            C 160 164, 164 164, 166 154
+            C 169 114, 172 64, 178 36
+            C 183 14, 204 14, 209 36
+            C 214 66, 211 116, 210 156
+            C 210 164, 215 164, 217 154
+            C 222 118, 228 76, 236 56
+            C 242 40, 260 44, 262 64
+            C 264 88, 256 134, 252 170
+            C 251 178, 255 180, 259 172
+            C 269 148, 280 118, 290 104
+            C 300 92, 316 98, 313 116
+            C 309 146, 294 194, 286 230
+            C 280 262, 280 296, 272 332
+            C 264 364, 250 386, 246 412
           "
-          strokeWidth="2.8"
+          strokeWidth="3"
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeDasharray="6 8"
+          strokeDasharray="7 9"
         />
       </svg>
 

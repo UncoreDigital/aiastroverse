@@ -47,6 +47,7 @@ export function buildPalmFutureScope({
   const life = isUsable(byId.life) ? byId.life : null;
   const fate = isUsable(byId.fate) ? byId.fate : null;
   const sun = isUsable(byId.sun) ? byId.sun : null;
+  const mercury = isUsable(byId.mercury) ? byId.mercury : null;
 
   const geoConf = qualityDowngrade ? 'moderate' : 'high';
   const items = [];
@@ -192,7 +193,7 @@ export function buildPalmFutureScope({
   }
 
   // 4. Personal development
-  if (head || (profile?.available && profile.pinkyReachClass !== 'unavailable')) {
+  if (head || mercury || (profile?.available && profile.pinkyReachClass !== 'unavailable')) {
     const basis = [];
     const confs = [];
     let text = '';
@@ -210,6 +211,17 @@ export function buildPalmFutureScope({
         text =
           'Hands-on learning, crisp decision loops, and focused skill sprints are likely to accelerate your confidence more than prolonged theory.';
       }
+      if (mercury) {
+        basis.push(summarizeLineBasis(mercury));
+        confs.push(mercury.confidenceLabel);
+        text +=
+          ' Visible Mercury-line evidence reinforces growth through writing, clear negotiation, or teaching what you learn.';
+      }
+    } else if (mercury) {
+      basis.push(summarizeLineBasis(mercury));
+      confs.push(mercury.confidenceLabel);
+      text =
+        'Sharpening everyday communication, structured planning, and adaptable problem-solving offers a strong avenue for ongoing growth.';
     } else {
       basis.push(`Pinky reach (${profile.pinkyReachClass.replace(/_/g, ' ')})`);
       confs.push(geoConf);

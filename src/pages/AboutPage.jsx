@@ -39,7 +39,7 @@ export default function AboutPage() {
           </ul>
         </article>
 
-        <article className="insight-card insight-card-wide">
+        {/* <article className="insight-card insight-card-wide">
           <h2 className="insight-title">Sources</h2>
           <ul className="insight-list">
             <li><code>astronomy-engine</code> — local planetary &amp; lunar ephemeris (MIT).</li>
@@ -64,7 +64,7 @@ export default function AboutPage() {
             <Link to="/privacy" className="secondary-cosmic-btn">Privacy Policy</Link>
             <Link to="/terms" className="secondary-cosmic-btn">Terms of Use</Link>
           </div>
-        </article>
+        </article> */}
       </div>
     </div>
   );

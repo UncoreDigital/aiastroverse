@@ -203,9 +203,8 @@ export default function SynastryPage() {
           Relationship Synastry
         </h1>
         <p className="page-subtitle">
-          Compare two full birth charts side by side using real tropical planetary
-          longitudes. Explore how emotional needs, communication, affection, drive,
-          and long-term rhythms interact—privately inside your browser.
+          Compare two full birth charts side by side to explore emotional needs,
+          communication, affection, and long-term dynamics.
         </p>
       </section>
 
@@ -215,9 +214,8 @@ export default function SynastryPage() {
             Enter Both Birth Charts
           </h2>
           <p className="synastry-privacy-note">
-            <strong>Local &amp; private:</strong> Neither person’s birth details leave
-            your device, get logged, or are saved automatically. No account is required.
-            Calculations reuse our single offline <code>astronomy-engine</code> ephemeris.
+            <strong>Private by default:</strong> Birth details stay on your
+            device and are never saved or uploaded automatically.
           </p>
         </div>
 
@@ -593,18 +591,12 @@ export default function SynastryPage() {
           {/* 6. Save-Ready Notice & Editorial Disclaimer */}
           <footer className="synastry-footer-notes">
             <p className="synastry-save-ready-note">
-              <strong>Save-ready architecture:</strong> This report is structured for a
-              future opt-in <code>{result.report.schemaNotes.table}</code> Supabase table
-              (separate from Sun-sign <code>compatibility_reports</code> so no numeric
-              score is ever fabricated). Nothing is saved to your browser or uploaded.
+              Saving synastry reports isn’t enabled yet (<code>{result.report.schemaNotes.table}</code>); nothing leaves your device.
             </p>
             <p className="synastry-disclaimer">
-              <strong>Interpretive disclaimer:</strong> Astronomical separations are
-              calculated locally using tropical ecliptic longitudes from{' '}
-              <code>astronomy-engine</code>. All relationship interpretations represent
-              traditional astrology-inspired symbolism for self-reflection and
-              conversation—never scientific validation or predictions of marriage,
-              compatibility guarantees, fidelity, fertility, lifespan, or future outcomes.
+              All relationship interpretations are traditional astrology-inspired
+              symbolism for reflection—not scientific validation or guaranteed
+              predictions.
             </p>
           </footer>
         </div>

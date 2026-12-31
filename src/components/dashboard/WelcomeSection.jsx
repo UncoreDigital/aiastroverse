@@ -23,8 +23,7 @@ export default function WelcomeSection({
           </h1>
           <p className="space-welcome-email">{email}</p>
           <p className="space-welcome-message">
-            Your quiet personal archive for birth details, saved daily
-            horoscopes, tarot draws, and compatibility reflections.
+            Your personal archive of saved charts, horoscopes, tarot draws, and readings.
           </p>
         </div>
 

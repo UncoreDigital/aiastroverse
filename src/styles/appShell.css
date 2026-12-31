@@ -842,3 +842,86 @@ a.dash-list-row:hover {
   gap: 0.9rem;
   padding: 3rem 1rem;
 }
+
+/* ==========================================================================
+   Site-Wide Accessibility, Consistency & Mobile Touch-Target Polish
+   ========================================================================== */
+:where(
+    a,
+    button,
+    summary,
+    input,
+    select,
+    textarea,
+    [role='button'],
+    [role='option'],
+    [role='tab']
+  ):focus-visible {
+  outline: 2px solid var(--accent-gold, #dfc07a);
+  outline-offset: 2px;
+}
+
+.space-vedic-summary {
+  margin-bottom: 1.25rem;
+}
+
+.space-personal-daily-wrap {
+  margin-bottom: 1.5rem;
+}
+
+.modal-close-btn {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .vedic-head-row {
+    align-items: flex-start;
+  }
+
+  .vedic-tabs,
+  .filter-tabs,
+  .synastry-filter-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 0.25rem;
+  }
+
+  .vedic-tabs::-webkit-scrollbar,
+  .filter-tabs::-webkit-scrollbar,
+  .synastry-filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .vedic-tabs .filter-tab,
+  .filter-tabs .filter-tab,
+  .synastry-filter-bar .synastry-filter-pill {
+    flex-shrink: 0;
+    min-height: 40px;
+  }
+
+  .cc-day {
+    min-height: 48px;
+  }
+
+  .modal-card {
+    padding: 1.35rem 1.1rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    max-height: 90dvh;
+  }
+
+  .space-record-actions button {
+    min-height: 40px;
+    padding-inline: 0.35rem;
+  }
+
+  .explore-meta-links {
+    flex-wrap: wrap;
+    gap: 0.85rem 1.25rem;
+    padding-bottom: 0.5rem;
+  }
+}

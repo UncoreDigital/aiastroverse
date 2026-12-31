@@ -76,9 +76,8 @@ export default function AccountSettingsSection({ email, onSignOut }) {
       </div>
 
       <p className="space-settings-copy">
-        Signed in as <strong>{email}</strong>. Saved records are scoped strictly
-        to your authenticated account via PostgreSQL Row Level Security
-        (<code>auth.uid()</code>) when Supabase is connected.
+        Signed in as <strong>{email}</strong>. Your saved readings are private
+        to your account.
       </p>
 
       <div className="space-settings-block">
@@ -117,7 +116,7 @@ export default function AccountSettingsSection({ email, onSignOut }) {
             </button>
             {!isSupabaseConfigured && (
               <p className="space-muted-note">
-                Connect Supabase and deploy the <code>delete-account</code> Edge Function to enable self-service deletion.
+                Self-service account deletion is available once cloud sync is connected.
               </p>
             )}
           </div>

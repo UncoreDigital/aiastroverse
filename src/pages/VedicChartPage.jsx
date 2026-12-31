@@ -170,7 +170,7 @@ export default function VedicChartPage() {
               Vedic Kundli
             </h1>
             <p className="app-page-sub">
-              D1 Rashi, D9 Navamsa, Vimshottari Dasha &amp; Gochar—calculated locally in your browser.
+              D1 Rashi, D9 Navamsa, Vimshottari Dasha &amp; Gochar transits.
             </p>
           </div>
           <Link to="/birth-chart" className="secondary-cosmic-btn vedic-alt-link">

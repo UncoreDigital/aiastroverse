@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import PageMeta from '../components/PageMeta.jsx';
 import PasswordField from '../components/PasswordField.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -219,9 +219,9 @@ export default function AuthPage() {
           </p>
 
           <ul className="auth-feature-list">
-            <li>Daily readings synced with India (Asia/Kolkata) dates</li>
-            <li>Real planetary ephemeris via <code>astronomy-engine</code></li>
-            <li>78-card Tarot deck &amp; deterministic Sun-sign compatibility</li>
+            <li>Daily readings synced to India (IST)</li>
+            <li>On-device birth charts &amp; lunar calculations</li>
+            <li>78-card Tarot deck &amp; Sun-sign compatibility</li>
           </ul>
         </aside>
 
@@ -292,10 +292,10 @@ export default function AuthPage() {
                 </h2>
                 <p className="auth-card-subtitle">
                   {mode === 'login'
-                    ? 'Your session stays active across refreshes until you sign out.'
+                    ? 'Sign in with Google or email.'
                     : mode === 'signup'
-                    ? 'Create an account with Google or email to enter The Cosmic Daily.'
-                    : 'Enter your account email and we will send a secure reset link.'}
+                    ? 'Create an account to get started.'
+                    : 'Enter your account email to receive a reset link.'}
                 </p>
               </div>
 
@@ -524,8 +524,8 @@ export default function AuthPage() {
 
               <p className="auth-legal-links">
                 By continuing, you agree to our{' '}
-                <a href="/terms">Terms of Use</a> and{' '}
-                <a href="/privacy">Privacy Policy</a>.
+                <Link to="/terms">Terms of Use</Link> and{' '}
+                <Link to="/privacy">Privacy Policy</Link>.
               </p>
             </>
           )}

@@ -21,7 +21,7 @@ export default function CosmicEventDetail({
     <aside className="cc-detail-panel" aria-labelledby="cc-detail-heading">
       <div className="cc-detail-header">
         <div>
-          <p className="feature-highlight-eyebrow">Selected Day · Asia/Kolkata</p>
+          <p className="feature-highlight-eyebrow">Selected Day · IST</p>
           <h2 id="cc-detail-heading" className="cc-detail-date">
             {formatApiReadingDate(dateKey)}
           </h2>
