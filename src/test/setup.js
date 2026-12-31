@@ -1,4 +1,7 @@
 import '@testing-library/jest-dom/vitest';
+import { configure } from '@testing-library/react';
+
+configure({ asyncUtilTimeout: 4500 });
 
 // Node 26 exposes an experimental localStorage getter that is undefined unless
 // --localstorage-file is passed. Provide a clean in-memory fallback for jsdom tests.

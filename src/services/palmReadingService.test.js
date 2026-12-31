@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   remove: vi.fn(),
   createSignedUrl: vi.fn(),
   insertResult: { data: null, error: null },
+  lastInsertPayload: null,
   deleteResult: { error: null },
 }));
 
@@ -25,7 +26,10 @@ vi.mock('../lib/supabase.js', () => ({
       },
       from: () => {
         const b = {
-          insert: () => b,
+          insert: (payload) => {
+            state.lastInsertPayload = payload;
+            return b;
+          },
           select: () => b,
           delete: () => b,
           eq: () => b,
@@ -154,5 +158,45 @@ describe('palmReadingService', () => {
     });
     expect(del.data).toBe(true);
     expect(state.remove).toHaveBeenCalledWith(['user-1/abc.jpg']);
+  });
+
+  it('preserves unknown hand identity instead of coercing to left or right', async () => {
+    state.lastInsertPayload = null;
+    state.insertResult = {
+      data: {
+        ...state.insertResult.data,
+        selected_hand: 'unknown',
+        image_storage_path: null,
+      },
+      error: null,
+    };
+
+    const res = await savePalmReading({
+      userId: 'user-1',
+      analysis: {
+        ...mockAnalysis,
+        selectedHand: 'unknown',
+        confirmedHand: null,
+        handIdentity: { detectedHand: 'unknown', confirmedHand: null, dominantHand: 'unknown' },
+      },
+      saveReadingConsent: true,
+      savePhotoConsent: false,
+    });
+
+    expect(state.lastInsertPayload.selected_hand).toBe('unknown');
+    expect(res.data.selectedHand).toBe('unknown');
+  });
+
+  it('aborts DB delete when private photo storage deletion fails (prevents orphaned photos)', async () => {
+    state.remove.mockResolvedValueOnce({ error: { message: 'Storage unavailable' } });
+
+    const del = await deletePalmReading({
+      userId: 'user-1',
+      id: 'palm-1',
+      imageStoragePath: 'user-1/abc.jpg',
+    });
+
+    expect(del.data).toBe(false);
+    expect(del.error).toMatch(/could not delete the saved palm photograph/i);
   });
 });

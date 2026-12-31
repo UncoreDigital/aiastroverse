@@ -112,7 +112,11 @@ export default function PalmHistorySection({
                 <div className="space-record-top">
                   <div>
                     <strong>
-                      {item.selectedHand === 'left' ? 'Left Hand' : 'Right Hand'} Reading{' '}
+                      {item.selectedHand === 'left'
+                        ? 'Left Hand Reading'
+                        : item.selectedHand === 'right'
+                        ? 'Right Hand Reading'
+                        : 'Hand Reading (Unspecified)'}{' '}
                       <span className="record-badge">
                         {detectedLines.length} lines detected
                       </span>
@@ -142,7 +146,11 @@ export default function PalmHistorySection({
                       className="record-delete-btn"
                       onClick={() => handleDelete(item)}
                       disabled={deletingId === item.id || !isPersistenceConfigured}
-                      aria-label={`Delete ${item.selectedHand} hand palm reading`}
+                      aria-label={`Delete ${
+                        item.selectedHand === 'left' || item.selectedHand === 'right'
+                          ? `${item.selectedHand} hand`
+                          : 'unspecified hand'
+                      } palm reading`}
                     >
                       {deletingId === item.id ? 'Removing…' : 'Delete'}
                     </button>

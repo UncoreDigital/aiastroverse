@@ -6,6 +6,7 @@ import {
 } from './handGeometry.js';
 import { extractPalmLines } from './palmLineExtractor.js';
 import { buildPalmistryInterpretation } from './palmistryInterpreter.js';
+import { assessPalmSide } from './palmSideValidator.js';
 import {
   buildHandIdentityRecord,
   normalizeDominantHand,
@@ -231,6 +232,33 @@ export async function analyzePalmPhotograph({
       : undefined,
   });
 
+  // Handedness-independent palm-side vs. back-of-hand check BEFORE line extraction
+  onProgress?.('palm_side', 'Verifying palm side is facing the camera…');
+  const palmSide = assessPalmSide({
+    imageData,
+    landmarks: detection.landmarks,
+  });
+
+  if (palmSide.side === 'dorsal') {
+    return {
+      success: false,
+      stage: 'palm_side',
+      status: 'dorsal_detected',
+      error: palmSide.reason,
+      palmSide,
+      qualityReport,
+      detection: {
+        ...detection,
+        handCount,
+        rawDetectedLabel: detection.detectedLabel || null,
+        anatomicalHand: positionCheck.anatomicalHand,
+        sourceType,
+        pixelsMirrored: effectivePixelsMirrored,
+        exifOrientation,
+      },
+    };
+  }
+
   // Image analysis uses ONLY imageData & landmarks — NEVER selectedHand, confirmedHand, or dominantHand.
   onProgress?.('features', 'Analyzing palm geometry and multi-scale crease ridges…');
   const handShape = classifyHandShape(detection.landmarks);
@@ -260,6 +288,7 @@ export async function analyzePalmPhotograph({
     confirmedHand,
     dominantHand: safeDominantHand,
     handIdentity,
+    palmSide,
     qualityReport,
     detection: {
       detected: true,
@@ -298,6 +327,8 @@ export async function analyzePalmPhotograph({
       lineMethodExperimental: true,
       patchSize: lineExtraction.patchSize,
       qualityDowngrade,
+      palmSideStatus: palmSide.side,
+      palmSideConfidence: palmSide.confidence,
       sourceType,
       pixelsMirrored: effectivePixelsMirrored,
       exifOrientation,

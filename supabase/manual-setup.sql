@@ -7,7 +7,8 @@
 --   3. 20261229000300_create_saved_horoscopes.sql
 --   4. 20261229000400_create_tarot_history.sql
 --   5. 20261229000500_create_compatibility_reports.sql
---   6. 20261229000600_create_palm_readings.sql
+--   7. 20261229000700_update_saved_horoscopes_source_default.sql
+--   8. 20261231000100_fix_palm_readings_and_birth_metadata.sql
 --
 -- Hardening applied (original migration files preserved untouched):
 --   - Explicit `set search_path = public` on `public.set_updated_at()`
@@ -141,10 +142,14 @@ create table if not exists public.birth_profiles (
   time_of_birth time,
   time_unknown boolean not null default false,
   city text not null,
+  state text not null default '',
+  district text not null default '',
+  taluka text not null default '',
   country text not null,
   latitude double precision not null check (latitude >= -90 and latitude <= 90),
   longitude double precision not null check (longitude >= -180 and longitude <= 180),
   timezone text not null,
+  coord_quality text not null default '' check (coord_quality in ('', 'settlement', 'admin_center', 'area_center')),
   custom_coords boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -370,7 +375,7 @@ create policy "Users can delete their own compatibility reports"
 create table if not exists public.palm_readings (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  selected_hand text not null check (selected_hand in ('left', 'right')),
+  selected_hand text not null default 'unknown' check (selected_hand in ('left', 'right', 'unknown')),
   detected_features jsonb not null default '{}'::jsonb,
   interpretation jsonb not null default '{}'::jsonb,
   detection_metadata jsonb not null default '{}'::jsonb,

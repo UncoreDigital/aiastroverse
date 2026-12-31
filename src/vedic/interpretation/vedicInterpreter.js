@@ -130,9 +130,13 @@ export function buildVedicInterpretation({ d1, d9, dasha, gochar }) {
     ].filter(Boolean);
 
     const meaningParts = [];
-    if (gochar.sadeSati?.active) {
+    if (gochar.sadeSati?.active === true) {
       meaningParts.push(
         `Sade Sati is active (${gochar.sadeSati.phase})—traditionally framed as a period for patience, disciplined routines, and long-term grounding rather than fear.`
+      );
+    } else if (gochar.sadeSati?.active === null) {
+      meaningParts.push(
+        'Sade Sati status cannot be determined without a reliable Janma Rashi (Moon sign).'
       );
     }
     if (gochar.moonTone && trMoon?.houseFromMoon) {

@@ -1,6 +1,6 @@
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const POST_AUTH_REDIRECT_KEY = 'the-cosmic-daily:post-auth-redirect';
-const MIN_PASSWORD_LENGTH = 6;
+const MIN_PASSWORD_LENGTH = 8;
 
 const DISALLOWED_REDIRECT_PREFIXES = ['/auth', '/reset-password'];
 
@@ -86,7 +86,7 @@ export function validateLoginForm({ email, password }) {
 }
 
 /**
- * Validates signup inputs (name optional, email required, password >= 6 chars, match confirm).
+ * Validates signup inputs (name optional, email required, password >= 8 chars, match confirm).
  */
 export function validateSignupForm({ email, password, confirmPassword }) {
   const errors = {};

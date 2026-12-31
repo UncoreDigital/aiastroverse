@@ -105,10 +105,14 @@ function mapBirthRow(row) {
     timeOfBirth: row.time_unknown || !row.time_of_birth ? '' : String(row.time_of_birth).slice(0, 5),
     timeUnknown: Boolean(row.time_unknown),
     city: row.city,
+    state: row.state || '',
+    district: row.district || '',
+    taluka: row.taluka || '',
     country: row.country,
     lat: Number(row.latitude),
     lon: Number(row.longitude),
     timeZone: row.timezone,
+    coordQuality: row.coord_quality || '',
     customCoords: Boolean(row.custom_coords),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -122,7 +126,7 @@ export async function fetchBirthProfile(userId) {
   const { data, error } = await supabase
     .from('birth_profiles')
     .select(
-      'user_id, display_name, date_of_birth, time_of_birth, time_unknown, city, country, latitude, longitude, timezone, custom_coords, created_at, updated_at'
+      'user_id, display_name, date_of_birth, time_of_birth, time_unknown, city, state, district, taluka, country, latitude, longitude, timezone, coord_quality, custom_coords, created_at, updated_at'
     )
     .eq('user_id', userId)
     .maybeSingle();
@@ -149,10 +153,18 @@ export async function upsertBirthProfile({ userId, birthInput }) {
     time_of_birth: birthInput.timeUnknown ? null : birthInput.timeOfBirth || null,
     time_unknown: Boolean(birthInput.timeUnknown),
     city: String(birthInput.city || '').trim(),
+    state: String(birthInput.state || '').trim(),
+    district: String(birthInput.district || '').trim(),
+    taluka: String(birthInput.taluka || '').trim(),
     country: String(birthInput.country || '').trim(),
     latitude: birthInput.lat,
     longitude: birthInput.lon,
     timezone: birthInput.timeZone,
+    coord_quality: ['settlement', 'admin_center', 'area_center'].includes(
+      birthInput.coordQuality
+    )
+      ? birthInput.coordQuality
+      : '',
     custom_coords: Boolean(birthInput.customCoords),
   };
 
@@ -160,7 +172,7 @@ export async function upsertBirthProfile({ userId, birthInput }) {
     .from('birth_profiles')
     .upsert(payload, { onConflict: 'user_id' })
     .select(
-      'user_id, display_name, date_of_birth, time_of_birth, time_unknown, city, country, latitude, longitude, timezone, custom_coords, created_at, updated_at'
+      'user_id, display_name, date_of_birth, time_of_birth, time_unknown, city, state, district, taluka, country, latitude, longitude, timezone, coord_quality, custom_coords, created_at, updated_at'
     )
     .single();
 

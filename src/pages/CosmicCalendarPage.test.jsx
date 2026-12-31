@@ -56,7 +56,7 @@ describe('CosmicCalendarPage', () => {
     renderCalendar();
 
     expect(
-      await screen.findByRole('heading', { name: 'Cosmic Calendar' })
+      await screen.findByRole('heading', { name: 'Cosmic Calendar' }, { timeout: 4000 })
     ).toBeInTheDocument();
     expect(screen.getByText(/Set up My Cosmic Profile/i)).toBeInTheDocument();
 

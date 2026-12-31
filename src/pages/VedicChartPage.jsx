@@ -6,11 +6,8 @@ import {
   WORLD_COUNTRIES,
   findCityEntry,
   findCityMatches,
-  formatCityLabel,
-  formatCoordinates,
-  getCityKey,
-  searchCities,
 } from '../data/worldCities.js';
+import LocationPicker from '../components/LocationPicker.jsx';
 import { lookupTimezoneFromCoords } from '../utils/timezoneUtils.js';
 import { useCosmic } from '../context/CosmicContext.jsx';
 import { useUserData } from '../context/UserDataContext.jsx';
@@ -67,11 +64,6 @@ export default function VedicChartPage() {
     }
   });
 
-  const matchingCities = useMemo(
-    () => searchCities({ country, query: cityQuery, limit: 20 }),
-    [country, cityQuery]
-  );
-
   const handleCitySelect = (entry) => {
     setSelectedCity(entry);
     setCityQuery(entry.city);
@@ -125,11 +117,14 @@ export default function VedicChartPage() {
       timeOfBirth,
       timeUnknown,
       city: matched?.city || cityQuery,
+      district: matched?.district || '',
+      taluka: matched?.taluka || '',
       state: matched?.state || '',
       country: matched?.country || country,
       lat: matched?.lat,
       lon: matched?.lon,
       timeZone: matched?.tz || '',
+      coordQuality: matched?.coordQuality || '',
     };
   };
 
@@ -275,47 +270,21 @@ export default function VedicChartPage() {
               </div>
 
               <div className="form-group city-search-group">
-                <label htmlFor="vedic-city" className="field-label">City of Birth *</label>
-                <input
-                  id="vedic-city"
-                  type="search"
-                  className="cosmic-input"
-                  value={cityQuery}
-                  placeholder={`Search cities in ${country}…`}
-                  onChange={(e) => {
-                    setCityQuery(e.target.value);
+                <LocationPicker
+                  inputId="vedic-city"
+                  label="Birthplace *"
+                  country={country}
+                  query={cityQuery}
+                  selectedLocation={selectedCity}
+                  error={formErrors.city}
+                  listboxLabel="Location suggestions"
+                  maxResults={24}
+                  onQueryChange={(val) => {
+                    setCityQuery(val);
                     setSelectedCity(null);
                   }}
-                  autoComplete="off"
+                  onSelect={handleCitySelect}
                 />
-                {selectedCity && (
-                  <p className="coord-confirm">
-                    {formatCityLabel(selectedCity)}, {selectedCity.country} (
-                    {formatCoordinates(selectedCity.lat, selectedCity.lon)} · {selectedCity.tz})
-                  </p>
-                )}
-                {formErrors.city && <p className="field-error" role="alert">{formErrors.city}</p>}
-                {!selectedCity && (
-                  <div className="city-suggestions" role="listbox" aria-label="Verified cities">
-                    {matchingCities.length > 0 ? (
-                      matchingCities.map((entry) => (
-                        <button
-                          key={getCityKey(entry)}
-                          type="button"
-                          role="option"
-                          aria-selected="false"
-                          className="city-option-btn"
-                          onClick={() => handleCitySelect(entry)}
-                        >
-                          <span>{formatCityLabel(entry)}</span>
-                          <span className="city-option-tz">{entry.tz}</span>
-                        </button>
-                      ))
-                    ) : (
-                      <p className="city-empty-note">No built-in match. Use Manual Coordinates to enter verified lat/lon.</p>
-                    )}
-                  </div>
-                )}
               </div>
             </div>
           ) : (
@@ -556,7 +525,11 @@ export default function VedicChartPage() {
                 <span><strong>Lahiri:</strong> {kundli.gochar.ayanamsaFormatted}</span>
                 <span>
                   <strong>Sade Sati:</strong>{' '}
-                  {kundli.gochar.sadeSati.active ? kundli.gochar.sadeSati.phase : 'Not active'}
+                  {kundli.gochar.sadeSati.active === true
+                    ? kundli.gochar.sadeSati.phase
+                    : kundli.gochar.sadeSati.active === false
+                    ? 'Not active'
+                    : 'Indeterminate (Moon sign uncertain)'}
                 </span>
               </div>
 

@@ -1,3 +1,4 @@
+import { buildPalmFutureScope } from './palmFutureScope.js';
 import {
   FINGER_BALANCE_NOTES,
   FINGER_LENGTH_NOTES,
@@ -6,7 +7,6 @@ import {
   LINE_INTERPRETATIONS,
   MOUNT_LABELS,
   PALM_ASPECT_NOTES,
-  PALMISTRY_DISCLAIMER,
   PINKY_REACH_NOTES,
   THUMB_REACH_NOTES,
   THUMB_SET_NOTES,
@@ -308,19 +308,19 @@ export function buildPalmistryInterpretation({
 
   if (safeDominant === 'unknown') {
     handTraditionNote = effectiveHand
-      ? `Photographed hand identified as anatomical ${effectiveHand}. Dominant hand was not specified, so traditional dominant vs. non-dominant hand framing was omitted.`
-      : 'Dominant hand was not specified, so traditional dominant vs. non-dominant hand framing was omitted.';
+      ? `Detected as your ${effectiveHand} hand.`
+      : 'Dominant hand not specified.';
     interpretationLimitations.push(
-      'Dominant hand is unknown — dominant/non-dominant tradition notes were omitted.'
+      'Dominant hand not specified—dominant vs. non-dominant framing omitted.'
     );
   } else if (safeDominant === 'ambidextrous') {
     handTraditionNote = effectiveHand
-      ? `Photographed hand identified as anatomical ${effectiveHand} (ambidextrous). In traditional palmistry, ambidextrous hands are read together as blending natural disposition and lived choices rather than assigning a single dominant role.`
-      : 'Ambidextrous preference noted — traditional readings avoid assigning a single dominant or non-dominant role.';
+      ? `${effectiveHand[0].toUpperCase()}${effectiveHand.slice(1)} hand (ambidextrous)—reflects both natural traits and lived habits.`
+      : 'Ambidextrous preference noted.';
   } else if (effectiveHand === safeDominant) {
-    handTraditionNote = `Photographed ${effectiveHand} hand matches your dominant (${safeDominant}) hand—traditionally viewed in Western palmistry as reflecting lived habits, choices, and outward direction.`;
+    handTraditionNote = `Dominant ${effectiveHand} hand—associated with lived habits, choices, and outward direction.`;
   } else if (effectiveHand === 'left' || effectiveHand === 'right') {
-    handTraditionNote = `Photographed ${effectiveHand} hand is your non-dominant hand (dominant hand: ${safeDominant})—traditionally viewed in Western palmistry as reflecting inner temperament and natural tendencies.`;
+    handTraditionNote = `Non-dominant ${effectiveHand} hand—associated with inner temperament and natural tendencies.`;
   }
 
   if (handIdentity?.mismatchDetected) {
@@ -365,6 +365,12 @@ export function buildPalmistryInterpretation({
     return pieces.join(' ');
   })();
 
+  const futureScope = buildPalmFutureScope({
+    handShape,
+    lineExtraction,
+    qualityDowngrade,
+  });
+
   return {
     selectedHand: effectiveHand,
     confirmedHand: effectiveHand,
@@ -380,11 +386,12 @@ export function buildPalmistryInterpretation({
     undetectedLines,
     geometryObservations,
     compositionInsights,
+    futureScope,
     shapeAnalysis,
     mountNotes,
     qualitySummary: qualityReport?.issues || [],
     qualityDowngrade,
     overallSummary,
-    disclaimer: PALMISTRY_DISCLAIMER,
+    disclaimer: 'Traditional palmistry for reflection and entertainment—makes no scientific, medical, legal, or financial claims.',
   };
 }

@@ -1,5 +1,7 @@
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import { ALLOWED_IMAGE_TYPES } from '../../utils/palmImageQuality.js';
+import { useAutoPalmCapture } from '../../hooks/useAutoPalmCapture.js';
+import PalmGuideOverlay from './PalmGuideOverlay.jsx';
 
 export default function PalmCameraCapture({
   camera,
@@ -10,18 +12,45 @@ export default function PalmCameraCapture({
   uploadedPhotoMirrored = false,
   onToggleUploadedMirrored,
   onSwitchCamera,
+  detectHandFn,
   uploadError,
 }) {
   const fileInputRef = useRef(null);
+  const captureInProgressRef = useRef(false);
 
-  const handleCaptureClick = async () => {
-    const shot = await camera.capturePhoto();
-    if (shot) onCaptureReady(shot);
+  const performCapture = useCallback(async () => {
+    if (captureInProgressRef.current) return;
+    captureInProgressRef.current = true;
+    try {
+      const shot = await camera.capturePhoto();
+      if (shot) onCaptureReady(shot);
+    } finally {
+      captureInProgressRef.current = false;
+    }
+  }, [camera, onCaptureReady]);
+
+  const autoCapture = useAutoPalmCapture({
+    videoRef: camera.videoRef,
+    isActive: captureMode === 'camera' && camera.isActive,
+    enabled: captureMode === 'camera' && camera.isActive,
+    detectHandFn,
+    onAutoCapture: performCapture,
+  });
+
+  const handleManualCapture = async () => {
+    autoCapture.cancelAndLock();
+    await performCapture();
   };
 
   const handleSwitchClick = async () => {
+    autoCapture.resetCountdown();
     onSwitchCamera?.();
     await camera.switchCamera();
+  };
+
+  const handleStopClick = () => {
+    autoCapture.resetCountdown();
+    camera.stopCamera();
   };
 
   const handleFileChange = (event) => {
@@ -38,7 +67,11 @@ export default function PalmCameraCapture({
 
   return (
     <div className="palm-capture-panel">
-      <div className="filter-tabs palm-mode-tabs" role="tablist" aria-label="Choose photo input method">
+      <div
+        className="filter-tabs palm-mode-tabs"
+        role="tablist"
+        aria-label="Choose photo input method"
+      >
         <button
           type="button"
           role="tab"
@@ -54,6 +87,7 @@ export default function PalmCameraCapture({
           aria-selected={captureMode === 'upload'}
           className={`filter-tab ${captureMode === 'upload' ? 'is-active' : ''}`}
           onClick={() => {
+            autoCapture.resetCountdown();
             camera.stopCamera();
             onSelectMode('upload');
           }}
@@ -67,21 +101,20 @@ export default function PalmCameraCapture({
           {!camera.isSupported ? (
             <div className="palm-fallback-box" role="alert">
               <p>
-                Live camera capture is not supported in this browser. Switch to{' '}
-                <strong>Upload Photograph</strong> to select a palm photo from
-                your device.
+                Camera capture isn&rsquo;t supported in this browser. Upload a
+                palm photo instead.
               </p>
               <button
                 type="button"
                 className="secondary-cosmic-btn"
                 onClick={() => onSelectMode('upload')}
               >
-                Upload a Photograph Instead
+                Upload Photograph
               </button>
             </div>
           ) : (
             <>
-              <div className="palm-video-frame">
+              <div className="palm-video-frame palm-camera-stage">
                 <video
                   ref={camera.videoRef}
                   className={`palm-video-preview ${
@@ -91,22 +124,20 @@ export default function PalmCameraCapture({
                   muted
                   aria-label="Live camera preview for palm capture"
                 />
+
                 {!camera.isActive && (
                   <div className="palm-video-placeholder">
                     <span className="palm-placeholder-icon" aria-hidden="true">✋</span>
-                    <p>
-                      Camera stays off until you explicitly click{' '}
-                      <strong>Enable Camera</strong>.
-                    </p>
+                    <p>Tap <strong>Enable Camera</strong> to start scanning.</p>
                   </div>
                 )}
+
                 {camera.isActive && (
-                  <div className="palm-frame-guide" aria-hidden="true">
-                    <span>
-                      Place open palm inside frame
-                      {isPreviewMirrored ? ' · Preview mirrored for selfie view' : ''}
-                    </span>
-                  </div>
+                  <PalmGuideOverlay
+                    countdown={autoCapture.countdown}
+                    progress={autoCapture.progress}
+                    isCounting={autoCapture.isCounting}
+                  />
                 )}
               </div>
 
@@ -116,52 +147,57 @@ export default function PalmCameraCapture({
                 </div>
               )}
 
-              <div className="palm-camera-controls">
-                {!camera.isActive ? (
+              {!camera.isActive ? (
+                <div className="palm-camera-controls">
                   <button
                     type="button"
                     className="primary-cosmic-btn"
                     onClick={() => camera.startCamera()}
                     disabled={camera.isStarting}
                   >
-                    {camera.isStarting ? 'Requesting camera…' : 'Enable Camera'}
+                    {camera.isStarting ? 'Starting camera…' : 'Enable Camera'}
                   </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="primary-cosmic-btn"
-                      onClick={handleCaptureClick}
-                    >
-                      Capture Photograph
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary-cosmic-btn"
-                      onClick={handleSwitchClick}
-                    >
-                      Switch Camera ({activeLensLabel})
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary-cosmic-btn"
-                      onClick={camera.stopCamera}
-                    >
-                      Stop Camera
-                    </button>
-                  </>
-                )}
-                <button
-                  type="button"
-                  className="secondary-cosmic-btn"
-                  onClick={() => {
-                    camera.stopCamera();
-                    onSelectMode('upload');
-                  }}
-                >
-                  Use Photo Upload
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    className="secondary-cosmic-btn"
+                    onClick={() => {
+                      camera.stopCamera();
+                      onSelectMode('upload');
+                    }}
+                  >
+                    Upload Photo
+                  </button>
+                </div>
+              ) : (
+                <div className="palm-shutter-bar" aria-label="Camera controls">
+                  <button
+                    type="button"
+                    className="palm-side-ctrl"
+                    onClick={handleSwitchClick}
+                    aria-label={`Switch camera (currently ${activeLensLabel})`}
+                  >
+                    Flip
+                  </button>
+
+                  <button
+                    type="button"
+                    className="palm-shutter-btn"
+                    onClick={handleManualCapture}
+                    aria-label="Capture Photograph"
+                  >
+                    <span className="palm-shutter-inner" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    className="palm-side-ctrl"
+                    onClick={handleStopClick}
+                    aria-label="Stop Camera"
+                  >
+                    Stop
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { WORLD_COUNTRIES, findCityEntry, searchCities } from '../../data/worldCities.js';
+import { WORLD_COUNTRIES, findCityEntry } from '../../data/worldCities.js';
+import LocationPicker from '../LocationPicker.jsx';
 import { lookupTimezoneFromCoords } from '../../utils/timezoneUtils.js';
 import { validateBirthInput } from '../../utils/birthChart.js';
 
@@ -37,7 +38,7 @@ export default function BirthChartSection({
     setCustomLon(source?.customCoords ? String(source.lon) : '');
     setSelectedCity(
       source && !source.customCoords
-        ? findCityEntry(source.city, source.country)
+        ? findCityEntry(source.city, source.country, source.state)
         : null
     );
     setErrors({});
@@ -48,11 +49,6 @@ export default function BirthChartSection({
       hydrateForm(birthProfile);
     }
   }, [birthProfile, editing]);
-
-  const matchingCities = useMemo(
-    () => searchCities({ country, query: cityQuery, limit: 15 }),
-    [country, cityQuery]
-  );
 
   const handleOpenEditor = (source = birthProfile) => {
     hydrateForm(source);
@@ -93,10 +89,14 @@ export default function BirthChartSection({
           timeOfBirth,
           timeUnknown,
           city: matched?.city || cityQuery,
+          state: matched?.state || '',
+          district: matched?.district || '',
+          taluka: matched?.taluka || '',
           country: matched?.country || country,
           lat: matched?.lat,
           lon: matched?.lon,
           timeZone: matched?.tz || '',
+          coordQuality: matched?.coordQuality || '',
           customCoords: false,
         };
       }
@@ -334,40 +334,43 @@ export default function BirthChartSection({
 
           <div className="birth-form-grid">
             <div className="form-group">
-              <label htmlFor="dash-city" className="field-label">Birth City *</label>
-              <input
-                id="dash-city"
-                type="search"
-                className="cosmic-input"
-                value={cityQuery}
-                onChange={(e) => {
-                  setCityQuery(e.target.value);
-                  setSelectedCity(null);
-                }}
-                placeholder={`Search in ${country}…`}
-              />
-              {!useCustomCoords && !selectedCity && matchingCities.length > 0 && (
-                <div className="city-suggestions" role="listbox" aria-label="Verified cities">
-                  {matchingCities.map((entry) => (
-                    <button
-                      key={`${entry.city}-${entry.country}`}
-                      type="button"
-                      role="option"
-                      aria-selected="false"
-                      className="city-option-btn"
-                      onClick={() => {
-                        setSelectedCity(entry);
-                        setCityQuery(entry.city);
-                        setCountry(entry.country);
-                      }}
-                    >
-                      <span>{entry.city}</span>
-                      <span className="city-option-tz">{entry.tz}</span>
-                    </button>
-                  ))}
-                </div>
+              {!useCustomCoords ? (
+                <LocationPicker
+                  inputId="dash-city"
+                  label="Birthplace *"
+                  country={country}
+                  query={cityQuery}
+                  selectedLocation={selectedCity}
+                  error={errors.city || ''}
+                  listboxLabel="Location suggestions"
+                  maxResults={18}
+                  onQueryChange={(val) => {
+                    setCityQuery(val);
+                    setSelectedCity(null);
+                  }}
+                  onSelect={(entry) => {
+                    setSelectedCity(entry);
+                    setCityQuery(entry.city);
+                    setCountry(entry.country);
+                  }}
+                />
+              ) : (
+                <>
+                  <label htmlFor="dash-city" className="field-label">Birth City *</label>
+                  <input
+                    id="dash-city"
+                    type="search"
+                    className="cosmic-input"
+                    value={cityQuery}
+                    onChange={(e) => {
+                      setCityQuery(e.target.value);
+                      setSelectedCity(null);
+                    }}
+                    placeholder={`Enter place name in ${country}…`}
+                  />
+                  {errors.city && <p className="field-error" role="alert">{errors.city}</p>}
+                </>
               )}
-              {errors.city && <p className="field-error" role="alert">{errors.city}</p>}
             </div>
 
             {useCustomCoords && (

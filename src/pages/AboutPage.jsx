@@ -45,10 +45,24 @@ export default function AboutPage() {
             <li><code>astronomy-engine</code> — local planetary &amp; lunar ephemeris (MIT).</li>
             <li><code>tz-lookup</code> — offline IANA timezone lookup (CC0-1.0).</li>
             <li><code>@mediapipe/tasks-vision</code> — on-device hand landmarks (Apache-2.0).</li>
+            <li>
+              <a className="legal-inline-link" href="https://www.geonames.org/" target="_blank" rel="noreferrer">
+                GeoNames India Gazetteer
+              </a>{' '}
+              — offline cities, towns, villages, talukas &amp; districts (CC-BY-4.0).
+            </li>
+            <li>
+              <a className="legal-inline-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+                OpenStreetMap contributors
+              </a>{' '}
+              — supplementary urban localities &amp; Porbandar villages (ODbL-1.0).
+            </li>
           </ul>
           <div className="home-inline-actions" style={{ marginTop: '1rem' }}>
             <Link to="/palm-reading" className="primary-cosmic-btn">Palm Reader</Link>
             <Link to="/explore" className="secondary-cosmic-btn">Explore Tools</Link>
+            <Link to="/privacy" className="secondary-cosmic-btn">Privacy Policy</Link>
+            <Link to="/terms" className="secondary-cosmic-btn">Terms of Use</Link>
           </div>
         </article>
       </div>

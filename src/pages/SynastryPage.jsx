@@ -84,6 +84,8 @@ function resolvePersonInput(form, fallbackLabel) {
     timeOfBirth: form.timeOfBirth,
     timeUnknown: form.timeUnknown,
     city: matched?.city || form.cityQuery,
+    district: matched?.district || '',
+    taluka: matched?.taluka || '',
     state: matched?.state || '',
     country: matched?.country || form.country,
     lat: matched?.lat ?? NaN,

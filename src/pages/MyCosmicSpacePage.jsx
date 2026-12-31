@@ -110,8 +110,10 @@ export default function MyCosmicSpacePage() {
                         : ''
                     }`
                   : 'Open Vedic Kundli for D1, D9, Dasha & Gochar.'}
-                {vedicSummary.gochar?.sadeSati?.active
+                {vedicSummary.gochar?.sadeSati?.active === true
                   ? ` · Sade Sati: ${vedicSummary.gochar.sadeSati.phase}`
+                  : vedicSummary.gochar?.sadeSati?.active === null
+                  ? ' · Sade Sati: Uncertain'
                   : ''}
               </p>
             </div>

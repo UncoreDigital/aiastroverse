@@ -163,11 +163,12 @@ describe('Phase 4 — Vedic Astrology (Jyotish) Engine', () => {
     expect(getDrishtiHouses('jupiter', 1)).toEqual([5, 7, 9]);
     expect(getDrishtiHouses('saturn', 1)).toEqual([3, 7, 10]);
 
-    // Verify Sade Sati
-    expect(evaluateSadeSati(12)).toEqual({ active: true, phase: 'Rising (1st Phase)', houseFromMoon: 12 });
-    expect(evaluateSadeSati(1)).toEqual({ active: true, phase: 'Peak (2nd Phase)', houseFromMoon: 1 });
-    expect(evaluateSadeSati(2)).toEqual({ active: true, phase: 'Setting (3rd Phase)', houseFromMoon: 2 });
-    expect(evaluateSadeSati(5).active).toBe(false);
+    // Verify Sade Sati (including explicit unknown/indeterminate state)
+    expect(evaluateSadeSati(12)).toEqual({ active: true, status: 'active', phase: 'Rising (1st Phase)', houseFromMoon: 12 });
+    expect(evaluateSadeSati(1)).toEqual({ active: true, status: 'active', phase: 'Peak (2nd Phase)', houseFromMoon: 1 });
+    expect(evaluateSadeSati(2)).toEqual({ active: true, status: 'active', phase: 'Setting (3rd Phase)', houseFromMoon: 2 });
+    expect(evaluateSadeSati(5)).toEqual({ active: false, status: 'inactive', phase: null, houseFromMoon: 5 });
+    expect(evaluateSadeSati(null)).toEqual({ active: null, status: 'unknown', phase: null, houseFromMoon: null });
 
     const d1 = calculateD1RashiChart(makeSampleInput());
     const gochar = calculateVedicGochar(d1, '2026-12-31');

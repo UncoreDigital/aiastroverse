@@ -273,7 +273,7 @@ describe('Palm hand identity, verification, dominance & image-analysis isolation
 
     expect(res.dominantHand).toBe('unknown');
     expect(res.interpretation.dominantHandInterpretationIncluded).toBe(false);
-    expect(res.interpretation.handTraditionNote).toMatch(/omitted/i);
+    expect(res.interpretation.handTraditionNote).toMatch(/right hand/i);
     expect(res.interpretation.handTraditionNote).not.toMatch(/lived habits/i);
     expect(res.interpretation.handTraditionNote).not.toMatch(/inner temperament/i);
   });
@@ -297,7 +297,7 @@ describe('Palm hand identity, verification, dominance & image-analysis isolation
 
     expect(res.dominantHand).toBe('ambidextrous');
     expect(res.interpretation.handTraditionNote).toMatch(/ambidextrous/i);
-    expect(res.interpretation.handTraditionNote).toMatch(/rather than assigning a single dominant/i);
+    expect(res.interpretation.handTraditionNote).toMatch(/both natural traits and lived habits/i);
   });
 
   it('10. Changing confirmed hand or dominant hand NEVER alters image-derived lines or geometry', async () => {
@@ -383,7 +383,7 @@ describe('Palm hand identity, verification, dominance & image-analysis isolation
     });
 
     expect(res.interpretation.confirmedHand).toBe('left');
-    expect(res.interpretation.handTraditionNote).toMatch(/Photographed left hand matches your dominant \(left\)/i);
+    expect(res.interpretation.handTraditionNote).toMatch(/Dominant left hand/i);
   });
 
   it('13. No dominant-hand-specific interpretation is generated when dominance is omitted', async () => {

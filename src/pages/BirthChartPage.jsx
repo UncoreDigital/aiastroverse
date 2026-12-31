@@ -4,11 +4,8 @@ import {
   WORLD_COUNTRIES,
   findCityEntry,
   findCityMatches,
-  formatCityLabel,
-  formatCoordinates,
-  getCityKey,
-  searchCities,
 } from '../data/worldCities.js';
+import LocationPicker from '../components/LocationPicker.jsx';
 import { HOUSE_THEMES } from '../data/birthChartInterpretations.js';
 import { lookupTimezoneFromCoords } from '../utils/timezoneUtils.js';
 import {
@@ -75,11 +72,6 @@ export default function BirthChartPage() {
   const [formErrors, setFormErrors] = useState({});
   const [statusMessage, setStatusMessage] = useState('');
   const [lastSubmittedInput, setLastSubmittedInput] = useState(null);
-
-  const matchingCities = useMemo(
-    () => searchCities({ country, query: cityQuery, limit: 24 }),
-    [country, cityQuery]
-  );
 
   const report = useMemo(
     () => (activeChart ? buildPersonalizedReport(activeChart) : null),
@@ -159,11 +151,14 @@ export default function BirthChartPage() {
       timeOfBirth,
       timeUnknown,
       city: matched?.city || cityQuery,
+      district: matched?.district || '',
+      taluka: matched?.taluka || '',
       state: matched?.state || '',
       country: matched?.country || country,
       lat: matched?.lat,
       lon: matched?.lon,
       timeZone: matched?.tz || '',
+      coordQuality: matched?.coordQuality || '',
       customCoords: false,
     };
   };
@@ -474,59 +469,21 @@ export default function BirthChartPage() {
               </div>
 
               <div className="form-group city-search-group">
-                <label htmlFor="birth-city" className="field-label">
-                  City of Birth *
-                </label>
-                <input
-                  id="birth-city"
-                  type="search"
-                  className="cosmic-input"
-                  value={cityQuery}
-                  placeholder={`Search cities in ${country}…`}
-                  onChange={(e) => {
-                    setCityQuery(e.target.value);
+                <LocationPicker
+                  inputId="birth-city"
+                  label="Birthplace *"
+                  country={country}
+                  query={cityQuery}
+                  selectedLocation={selectedCity}
+                  error={formErrors.city}
+                  listboxLabel="Location suggestions"
+                  maxResults={24}
+                  onQueryChange={(val) => {
+                    setCityQuery(val);
                     setSelectedCity(null);
                   }}
-                  autoComplete="off"
+                  onSelect={handleCitySelect}
                 />
-                {selectedCity && (
-                  <p className="coord-confirm">
-                    Verified: {formatCityLabel(selectedCity)}, {selectedCity.country} (
-                    {formatCoordinates(selectedCity.lat, selectedCity.lon)} ·{' '}
-                    {selectedCity.tz})
-                  </p>
-                )}
-                {formErrors.city && (
-                  <p className="field-error" role="alert">
-                    {formErrors.city}
-                  </p>
-                )}
-
-                {!selectedCity && (
-                  <div className="city-suggestions" role="listbox" aria-label="Verified cities">
-                    {matchingCities.length > 0 ? (
-                      matchingCities.map((entry) => (
-                        <button
-                          key={getCityKey(entry)}
-                          type="button"
-                          role="option"
-                          aria-selected="false"
-                          className="city-option-btn"
-                          onClick={() => handleCitySelect(entry)}
-                        >
-                          <span>{formatCityLabel(entry)}</span>
-                          <span className="city-option-tz">{entry.tz}</span>
-                        </button>
-                      ))
-                    ) : (
-                      <p className="city-empty-note">
-                        No exact built-in match. Switch to &ldquo;My City
-                        Isn&rsquo;t Listed&rdquo; to enter verified coordinates
-                        without guessing.
-                      </p>
-                    )}
-                  </div>
-                )}
               </div>
             </div>
           ) : (

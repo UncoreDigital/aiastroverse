@@ -432,7 +432,7 @@ export default function AuthPage() {
                     label="Password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 6 characters"
+                    placeholder="At least 8 characters"
                     autoComplete="new-password"
                     error={fieldErrors.password}
                     disabled={busy || !isConfigured}
@@ -521,6 +521,12 @@ export default function AuthPage() {
                   </p>
                 )}
               </div>
+
+              <p className="auth-legal-links">
+                By continuing, you agree to our{' '}
+                <a href="/terms">Terms of Use</a> and{' '}
+                <a href="/privacy">Privacy Policy</a>.
+              </p>
             </>
           )}
         </section>

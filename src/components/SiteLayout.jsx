@@ -6,7 +6,7 @@ import ShareCardModal from './ShareCardModal.jsx';
 import ScrollToTop from './ScrollToTop.jsx';
 import { useCosmic } from '../context/CosmicContext.jsx';
 
-export default function SiteLayout() {
+export default function SiteLayout({ children }) {
   const { pathname } = useLocation();
   const {
     horoscopeData,
@@ -25,7 +25,7 @@ export default function SiteLayout() {
 
       <main className="main-content" id="main-content">
         <div key={pathname} className="route-transition">
-          <Outlet />
+          {children || <Outlet />}
         </div>
       </main>
 

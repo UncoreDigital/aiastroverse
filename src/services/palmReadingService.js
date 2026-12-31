@@ -158,11 +158,23 @@ export async function savePalmReading({
     mountNames: (analysis.mounts || []).map((m) => m.name),
   };
 
+  const rawHand = String(
+    analysis.handIdentity?.confirmedHand ||
+      analysis.confirmedHand ||
+      analysis.selectedHand ||
+      analysis.handIdentity?.detectedHand ||
+      'unknown'
+  )
+    .trim()
+    .toLowerCase();
+  const safeSelectedHand =
+    rawHand === 'left' || rawHand === 'right' ? rawHand : 'unknown';
+
   const { data, error } = await supabase
     .from('palm_readings')
     .insert({
       user_id: userId,
-      selected_hand: analysis.selectedHand,
+      selected_hand: safeSelectedHand,
       detected_features: detectedFeatures,
       interpretation: analysis.interpretation,
       detection_metadata: {
@@ -220,7 +232,12 @@ export async function savePalmReading({
 }
 
 /**
- * Deletes a saved palm reading AND safely removes its associated private photo if present.
+ * Deletes a saved palm reading AND coordinates safe private-photo cleanup.
+ *
+ * Deletes the private image BEFORE removing the database row when an image path
+ * exists so a storage outage never silently strands an orphaned photograph with
+ * no metadata reference. If storage deletion fails, returns an explicit error
+ * so the user can retry safely without falsely reporting complete deletion.
  */
 export async function deletePalmReading({ userId, id, imageStoragePath = null }) {
   if (!isConfigured()) {
@@ -228,6 +245,29 @@ export async function deletePalmReading({ userId, id, imageStoragePath = null })
   }
   if (!userId || !id) {
     return { configured: true, data: false, error: 'Invalid palm reading ID.' };
+  }
+
+  if (imageStoragePath) {
+    if (!imageStoragePath.startsWith(`${userId}/`)) {
+      return {
+        configured: true,
+        data: false,
+        error: 'Cannot delete a photograph outside your user storage folder.',
+      };
+    }
+
+    const { error: storageError } = await supabase.storage
+      .from(PALM_IMAGES_BUCKET)
+      .remove([imageStoragePath]);
+
+    if (storageError) {
+      return {
+        configured: true,
+        data: false,
+        error:
+          'Could not delete the saved palm photograph from private storage. Your reading was kept so you can retry safely.',
+      };
+    }
   }
 
   const { error: dbError } = await supabase
@@ -240,25 +280,16 @@ export async function deletePalmReading({ userId, id, imageStoragePath = null })
     return {
       configured: true,
       data: false,
-      error: dbError.message || 'Could not delete palm reading.',
+      error: imageStoragePath
+        ? 'The saved photograph was removed, but the reading record could not be deleted. Please retry.'
+        : dbError.message || 'Could not delete palm reading.',
     };
-  }
-
-  let imageCleanupWarning = null;
-  if (imageStoragePath && imageStoragePath.startsWith(`${userId}/`)) {
-    const { error: storageError } = await supabase.storage
-      .from(PALM_IMAGES_BUCKET)
-      .remove([imageStoragePath]);
-    if (storageError) {
-      imageCleanupWarning =
-        'Reading deleted, but the associated photograph could not be removed automatically.';
-    }
   }
 
   return {
     configured: true,
     data: true,
     error: null,
-    warning: imageCleanupWarning,
+    warning: null,
   };
 }

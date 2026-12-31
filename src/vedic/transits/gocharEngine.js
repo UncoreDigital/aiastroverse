@@ -34,16 +34,19 @@ const MOON_GOCHAR_TONE = Object.freeze({
  * Calculates Sade Sati status from Saturn's Gochar house relative to Janma Rashi (natal Moon).
  */
 export function evaluateSadeSati(saturnHouseFromMoon) {
+  if (typeof saturnHouseFromMoon !== 'number' || saturnHouseFromMoon < 1 || saturnHouseFromMoon > 12) {
+    return { active: null, status: 'unknown', phase: null, houseFromMoon: null };
+  }
   if (saturnHouseFromMoon === 12) {
-    return { active: true, phase: 'Rising (1st Phase)', houseFromMoon: 12 };
+    return { active: true, status: 'active', phase: 'Rising (1st Phase)', houseFromMoon: 12 };
   }
   if (saturnHouseFromMoon === 1) {
-    return { active: true, phase: 'Peak (2nd Phase)', houseFromMoon: 1 };
+    return { active: true, status: 'active', phase: 'Peak (2nd Phase)', houseFromMoon: 1 };
   }
   if (saturnHouseFromMoon === 2) {
-    return { active: true, phase: 'Setting (3rd Phase)', houseFromMoon: 2 };
+    return { active: true, status: 'active', phase: 'Setting (3rd Phase)', houseFromMoon: 2 };
   }
-  return { active: false, phase: null, houseFromMoon: saturnHouseFromMoon };
+  return { active: false, status: 'inactive', phase: null, houseFromMoon: saturnHouseFromMoon };
 }
 
 /**
@@ -97,7 +100,7 @@ export function calculateVedicGochar(
   const sadeSati =
     saturn?.houseFromMoon !== null
       ? evaluateSadeSati(saturn.houseFromMoon)
-      : { active: false, phase: null, houseFromMoon: null };
+      : { active: null, status: 'unknown', phase: null, houseFromMoon: null };
 
   return {
     dateKey,

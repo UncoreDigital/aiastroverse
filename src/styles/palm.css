@@ -573,3 +573,260 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Palm Guide Outline, Auto-Capture Countdown, Shutter Bar, Preview & Future Scope
+   ========================================================================== */
+.palm-camera-stage {
+  max-width: 520px;
+  aspect-ratio: 4 / 3;
+  border-radius: 20px;
+  border: 1px solid rgba(223, 192, 122, 0.34);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+}
+
+.palm-outline-overlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.9rem 1rem 1rem;
+  background: radial-gradient(
+    ellipse 58% 66% at 50% 48%,
+    transparent 52%,
+    rgba(6, 10, 24, 0.45) 100%
+  );
+}
+
+.palm-outline-svg {
+  width: min(62%, 230px);
+  height: auto;
+  max-height: 76%;
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.palm-outline-path {
+  stroke: rgba(240, 223, 168, 0.85);
+  transition: stroke 0.25s ease;
+}
+
+.palm-outline-overlay.is-counting .palm-outline-path {
+  stroke: #b9e2b6;
+}
+
+.palm-outline-overlay.is-counting .palm-outline-svg {
+  transform: scale(1.02);
+  filter: drop-shadow(0 0 12px rgba(185, 226, 182, 0.35));
+}
+
+.palm-outline-instruction {
+  margin: 0.45rem 0 0;
+  padding: 0.28rem 0.8rem;
+  border-radius: var(--radius-pill);
+  background: rgba(7, 11, 24, 0.78);
+  border: 1px solid rgba(223, 192, 122, 0.28);
+  color: var(--accent-gold-soft);
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.palm-countdown-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 72px;
+  height: 72px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(7, 11, 24, 0.76);
+  backdrop-filter: blur(6px);
+}
+
+.palm-countdown-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.palm-ring-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 4;
+}
+
+.palm-ring-fill {
+  fill: none;
+  stroke: #b9e2b6;
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.22s linear;
+}
+
+.palm-countdown-num {
+  position: relative;
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #f4f7f2;
+}
+
+/* Native mobile-app shutter bar */
+.palm-shutter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.75rem;
+  margin-top: 0.85rem;
+}
+
+.palm-shutter-btn {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  padding: 5px;
+  border: 3px solid rgba(240, 223, 168, 0.92);
+  background: rgba(12, 18, 38, 0.7);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, border-color 0.2s ease;
+}
+
+.palm-shutter-btn:hover {
+  transform: scale(1.04);
+  border-color: var(--accent-gold);
+}
+
+.palm-shutter-btn:active {
+  transform: scale(0.95);
+}
+
+.palm-shutter-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f0dfa8, #dfc07a);
+}
+
+.palm-side-ctrl {
+  min-width: 64px;
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: rgba(9, 14, 32, 0.78);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.palm-side-ctrl:hover {
+  border-color: rgba(223, 192, 122, 0.55);
+  background: rgba(223, 192, 122, 0.1);
+}
+
+/* Captured photo preview step (Retake / Continue) */
+.palm-preview-card {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.palm-preview-frame {
+  margin: 1rem auto 1.2rem;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(223, 192, 122, 0.28);
+  background: #080d1f;
+  max-height: 460px;
+}
+
+.palm-preview-img {
+  width: 100%;
+  height: auto;
+  max-height: 460px;
+  object-fit: contain;
+  display: block;
+}
+
+.palm-preview-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.palm-preview-actions .primary-cosmic-btn,
+.palm-preview-actions .secondary-cosmic-btn {
+  min-width: 130px;
+}
+
+/* Future Scope section */
+.palm-future-scope {
+  margin-top: 1.5rem;
+}
+
+.palm-future-card {
+  border-color: rgba(183, 169, 230, 0.28);
+  background: linear-gradient(
+    145deg,
+    rgba(183, 169, 230, 0.06),
+    rgba(12, 18, 38, 0.78)
+  );
+}
+
+.palm-future-text {
+  margin: 0.35rem 0 0.75rem;
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  line-height: 1.62;
+}
+
+.palm-future-basis {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+  .palm-camera-stage {
+    aspect-ratio: 3 / 4;
+    border-radius: 18px;
+  }
+
+  .palm-outline-svg {
+    width: min(74%, 240px);
+    max-height: 74%;
+  }
+
+  .palm-shutter-bar {
+    gap: 1.25rem;
+  }
+
+  .palm-shutter-btn {
+    width: 68px;
+    height: 68px;
+  }
+
+  .palm-preview-card {
+    padding: 1.15rem;
+  }
+}

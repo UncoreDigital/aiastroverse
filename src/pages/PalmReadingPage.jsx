@@ -29,10 +29,11 @@ export default function PalmReadingPage({ detectHandFn }) {
   const camera = useCameraStream();
   const { isPersistenceConfigured, savePalm } = useUserData();
 
-  const [step, setStep] = useState('capture'); // 'capture' | 'analyzing' | 'dominant' | 'report'
+  const [step, setStep] = useState('capture'); // 'capture' | 'preview' | 'analyzing' | 'dominant' | 'report'
   const [captureMode, setCaptureMode] = useState('camera');
   const [uploadedPhotoMirrored, setUploadedPhotoMirrored] = useState(false);
 
+  const [pendingShot, setPendingShot] = useState(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState('');
   const [photoBlob, setPhotoBlob] = useState(null);
 
@@ -160,12 +161,35 @@ export default function PalmReadingPage({ detectHandFn }) {
   };
 
   const handleCameraCapture = (shot) => {
+    setAnalysisError('');
+    setUploadError('');
+    setPendingShot(shot);
+    setPhotoPreviewUrl(shot.dataUrl);
+    setPhotoBlob(shot.blob);
+    setStep('preview');
+  };
+
+  const handleContinuePreview = () => {
+    if (!pendingShot) return;
+    const shot = pendingShot;
+    setPendingShot(null);
     runAnalysis({
       url: shot.dataUrl,
       blob: shot.blob,
       sourceType: shot.sourceType || 'camera',
       pixelsMirrored: Boolean(shot.pixelsMirrored ?? shot.mirrored),
     });
+  };
+
+  const handleRetake = async () => {
+    setPendingShot(null);
+    setPhotoBlob(null);
+    setPhotoPreviewUrl('');
+    setAnalysisError('');
+    setStep('capture');
+    if (captureMode === 'camera' && camera.isSupported) {
+      await camera.startCamera();
+    }
   };
 
   const handleFileSelected = (file) => {
@@ -196,6 +220,7 @@ export default function PalmReadingPage({ detectHandFn }) {
 
   const handleReset = () => {
     camera.stopCamera();
+    setPendingShot(null);
     setBaseAnalysis(null);
     setAnalysisResult(null);
     setAnalysisError('');
@@ -219,7 +244,7 @@ export default function PalmReadingPage({ detectHandFn }) {
           Palm Reader
         </h1>
         <p className="app-page-sub">
-          Bright, even light · Open flat palm · Plain background. Photos stay on your device unless you choose to save them.
+          Even light · Open palm · Plain background. Photos stay on your device unless saved.
         </p>
       </section>
 
@@ -239,8 +264,43 @@ export default function PalmReadingPage({ detectHandFn }) {
             onFileSelected={handleFileSelected}
             uploadedPhotoMirrored={uploadedPhotoMirrored}
             onToggleUploadedMirrored={setUploadedPhotoMirrored}
+            detectHandFn={detectHandFn}
             uploadError={uploadError}
           />
+        </section>
+      )}
+
+      {step === 'preview' && photoPreviewUrl && (
+        <section className="palm-preview-card" aria-labelledby="palm-preview-heading">
+          <h2 id="palm-preview-heading" className="palm-prompt-title">
+            Review your photo
+          </h2>
+          <p className="palm-prompt-sub">
+            Make sure your palm and main lines are clear and in focus.
+          </p>
+          <div className="palm-preview-frame">
+            <img
+              src={photoPreviewUrl}
+              alt="Captured palm photograph preview"
+              className="palm-preview-img"
+            />
+          </div>
+          <div className="palm-preview-actions">
+            <button
+              type="button"
+              className="secondary-cosmic-btn"
+              onClick={handleRetake}
+            >
+              Retake
+            </button>
+            <button
+              type="button"
+              className="primary-cosmic-btn"
+              onClick={handleContinuePreview}
+            >
+              Continue
+            </button>
+          </div>
         </section>
       )}
 

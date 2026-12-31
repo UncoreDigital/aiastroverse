@@ -165,12 +165,27 @@ export default function PalmReportView({
           )}
 
           <p className="palm-overall-summary">{interpretation.overallSummary}</p>
-
-          <p className="palm-method-note">
-            Processed on your device using traditional palmistry symbolism—for reflection only, not scientific prediction.
-          </p>
         </div>
       </div>
+
+      {/* Future Scope — forward-looking feature-grounded themes */}
+      {interpretation.futureScope?.length > 0 && (
+        <section className="palm-lines-section palm-future-scope" aria-labelledby="palm-future-heading">
+          <h3 id="palm-future-heading" className="insight-title">Future Scope</h3>
+          <div className="palm-lines-grid">
+            {interpretation.futureScope.map((item) => (
+              <article key={item.id} className="palm-line-card palm-future-card">
+                <div className="palm-line-top">
+                  <h4>{item.title}</h4>
+                  <span className="record-badge">{item.confidence} confidence</span>
+                </div>
+                <p className="palm-future-text">{item.text}</p>
+                <p className="palm-future-basis">Based on: {item.basedOn}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Compositional Multi-Feature Insights */}
       {interpretation.compositionInsights?.length > 0 && (
@@ -188,7 +203,7 @@ export default function PalmReportView({
                   <p>{item.observation}</p>
                 </div>
                 <div className="palm-layer-block">
-                  <span className="palm-layer-label">Traditional Interpretation</span>
+                  <span className="palm-layer-label">Meaning</span>
                   <p>{item.traditionalInterpretation}</p>
                 </div>
               </article>
@@ -201,7 +216,7 @@ export default function PalmReportView({
       {interpretation.geometryObservations?.length > 0 && (
         <div className="palm-lines-section">
           <h3 className="insight-title">
-            Hand Geometry &amp; Finger Profile
+            Hand Proportions
             {interpretation.shapeAnalysis ? ` · ${interpretation.shapeAnalysis.name}` : ''}
           </h3>
           <div className="palm-lines-grid">
@@ -212,11 +227,11 @@ export default function PalmReportView({
                   <span className="record-badge">{item.confidence} confidence</span>
                 </div>
                 <div className="palm-layer-block">
-                  <span className="palm-layer-label">Observation</span>
+                  <span className="palm-layer-label">Observed</span>
                   <p>{item.observation}</p>
                 </div>
                 <div className="palm-layer-block">
-                  <span className="palm-layer-label">Traditional Interpretation</span>
+                  <span className="palm-layer-label">Meaning</span>
                   <p>{item.traditionalInterpretation}</p>
                 </div>
               </article>
@@ -248,11 +263,11 @@ export default function PalmReportView({
                 </div>
                 <p className="palm-line-theme">{line.theme}</p>
                 <div className="palm-layer-block">
-                  <span className="palm-layer-label">Physical Observation</span>
+                  <span className="palm-layer-label">Observed</span>
                   <p>{line.observation || line.physicalObservation}</p>
                 </div>
                 <div className="palm-layer-block">
-                  <span className="palm-layer-label">Traditional Interpretation</span>
+                  <span className="palm-layer-label">Meaning</span>
                   <p>{line.traditionalInterpretation}</p>
                 </div>
                 <p className="palm-uncertainty-note">{line.uncertaintyNote}</p>
@@ -262,12 +277,18 @@ export default function PalmReportView({
         </div>
       )}
 
-      {/* Undetected Features (Never fabricated!) */}
+      {analysis.palmSide?.side === 'uncertain' && (
+        <div className="space-notice-banner" role="status" style={{ marginBottom: '1rem' }}>
+          <strong>Palm-side notice:</strong> {analysis.palmSide.reason}
+        </div>
+      )}
+
+      {/* Undetected / Not Clearly Visible Features (Never fabricated!) */}
       {interpretation.undetectedLines.length > 0 && (
         <div className="palm-undetected-card">
-          <h3 className="insight-title">Undetected Lines</h3>
+          <h3 className="insight-title">Not Clearly Visible</h3>
           <p className="space-muted-note" style={{ marginBottom: '0.75rem' }}>
-            These creases did not pass continuity and contrast thresholds, so no
+            These creases were hidden, faint, or below continuity thresholds, so no
             interpretation was generated for them.
           </p>
           <ul className="insight-list">

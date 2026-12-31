@@ -1,11 +1,5 @@
-import { useMemo } from 'react';
-import {
-  WORLD_COUNTRIES,
-  formatCityLabel,
-  formatCoordinates,
-  getCityKey,
-  searchCities,
-} from '../../data/worldCities.js';
+import { WORLD_COUNTRIES } from '../../data/worldCities.js';
+import LocationPicker from '../LocationPicker.jsx';
 
 /**
  * Reusable birth-details form for one participant in Relationship Synastry.
@@ -23,11 +17,6 @@ export default function SynastryPersonForm({
   onLoadSavedProfile = null,
   savedProfileLabel = null,
 }) {
-  const matchingCities = useMemo(
-    () => searchCities({ country: value.country, query: value.cityQuery, limit: 20 }),
-    [value.country, value.cityQuery]
-  );
-
   const update = (patch) => onChange({ ...value, ...patch });
 
   return (
@@ -168,69 +157,25 @@ export default function SynastryPersonForm({
               )}
             </div>
 
-            <div className="form-field">
-              <label htmlFor={`${idPrefix}-city`}>
-                City of Birth <span className="required-mark">*</span>
-              </label>
-              <input
-                id={`${idPrefix}-city`}
-                type="text"
-                placeholder="Search city..."
-                value={value.cityQuery}
-                onChange={(e) =>
+            <div className="form-field synastry-span-full">
+              <LocationPicker
+                inputId={`${idPrefix}-city`}
+                label="Birthplace *"
+                country={value.country}
+                query={value.cityQuery}
+                selectedLocation={value.selectedCity}
+                error={errors.city || errors.location || ''}
+                listboxLabel={`Matching locations for ${heading}`}
+                maxResults={16}
+                inputClassName="cosmic-input"
+                onQueryChange={(val) =>
                   update({
-                    cityQuery: e.target.value,
+                    cityQuery: val,
                     selectedCity: null,
                   })
                 }
-                aria-invalid={Boolean(errors.city || errors.location)}
-                autoComplete="off"
+                onSelect={onSelectCity}
               />
-              {errors.city && (
-                <p className="field-error" role="alert">
-                  {errors.city}
-                </p>
-              )}
-            </div>
-
-            <div className="synastry-city-results synastry-span-full">
-              {matchingCities.length > 0 ? (
-                <ul className="synastry-city-list" aria-label={`Matching cities for ${heading}`}>
-                  {matchingCities.slice(0, 8).map((entry) => {
-                    const isSelected =
-                      value.selectedCity && getCityKey(value.selectedCity) === getCityKey(entry);
-                    return (
-                      <li key={getCityKey(entry)}>
-                        <button
-                          type="button"
-                          className={`synastry-city-option${isSelected ? ' is-selected' : ''}`}
-                          onClick={() => onSelectCity(entry)}
-                          aria-pressed={isSelected}
-                        >
-                          <span>{formatCityLabel(entry)}</span>
-                          <span className="synastry-city-tz">{entry.tz}</span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className="synastry-city-empty">
-                  No preset match found. Try another spelling or switch to manual coordinates.
-                </p>
-              )}
-              {value.selectedCity && (
-                <p className="synastry-selected-pill">
-                  Selected: <strong>{formatCityLabel(value.selectedCity)}</strong>, {value.selectedCity.country}{' '}
-                  ({formatCoordinates(value.selectedCity.lat, value.selectedCity.lon)} ·{' '}
-                  {value.selectedCity.tz})
-                </p>
-              )}
-              {errors.location && (
-                <p className="field-error" role="alert">
-                  {errors.location}
-                </p>
-              )}
             </div>
           </>
         ) : (

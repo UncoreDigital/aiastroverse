@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /about
+Allow: /contact
+Allow: /privacy
+Allow: /terms
+Disallow: /auth/callback
+Disallow: /reset-password
+Disallow: /my-cosmic-space
+Disallow: /vedic
+Disallow: /birth-chart
+Disallow: /palm-reading
+Disallow: /synastry
+
+Sitemap: https://the-cosmic-daily.vercel.app/sitemap.xml

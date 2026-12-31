@@ -245,7 +245,7 @@ describe('Supabase Authentication flows', () => {
     await user.type(screen.getByLabelText('Confirm Password'), 'xyz');
     await user.click(screen.getByRole('button', { name: 'Create Account' }));
 
-    expect(screen.getByText(/at least 6 characters/i)).toBeInTheDocument();
+    expect(screen.getByText(/at least 8 characters/i)).toBeInTheDocument();
     expect(screen.getByText('Passwords do not match.')).toBeInTheDocument();
     expect(authMock.signUp).not.toHaveBeenCalled();
 

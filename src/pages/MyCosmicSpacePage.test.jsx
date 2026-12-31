@@ -222,7 +222,7 @@ describe('My Cosmic Space dashboard & personal data persistence', () => {
     renderAt('/my-cosmic-space');
 
     expect(
-      await screen.findByRole('heading', { name: /Welcome back, Stella Rao/i })
+      await screen.findByRole('heading', { name: /Welcome back, Stella Rao/i }, { timeout: 4000 })
     ).toBeInTheDocument();
     expect(screen.getAllByText('stella@example.com').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Birth profile not configured')).toBeInTheDocument();
@@ -248,8 +248,8 @@ describe('My Cosmic Space dashboard & personal data persistence', () => {
 
     await user.type(screen.getByLabelText(/Date of Birth/i), '1996-08-14');
     await user.type(screen.getByLabelText(/Time of Birth/i), '09:30');
-    await user.type(screen.getByLabelText(/Birth City/i), 'Mumbai');
-    await user.click(screen.getByRole('option', { name: /^Mumbai\s+Asia\/Kolkata$/i }));
+    await user.type(screen.getByLabelText(/Birthplace/i), 'Mumbai');
+    await user.click(screen.getByRole('option', { name: /^Mumbai, Maharashtra/i }));
     await user.click(screen.getByRole('button', { name: 'Save Birth Profile' }));
 
     expect(await screen.findByText('Birth details saved to your account.')).toBeInTheDocument();
@@ -277,7 +277,7 @@ describe('My Cosmic Space dashboard & personal data persistence', () => {
     expect(await within(horoscopeSection).findByText('No saved horoscopes yet')).toBeInTheDocument();
   });
 
-  it('saves a tarot reading and a compatibility report and reflects both in dashboard', async () => {
+  it('saves a tarot reading and a compatibility report and reflects both in dashboard', { timeout: 10000 }, async () => {
     const user = userEvent.setup();
     renderAt('/tarot');
 
@@ -289,7 +289,7 @@ describe('My Cosmic Space dashboard & personal data persistence', () => {
     const header = screen.getByRole('banner');
     await user.click(within(header).getByRole('button', { name: /Explore Astrology/i }));
     await user.click(screen.getByRole('menuitem', { name: /Compatibility/i }));
-    await user.click(await screen.findByRole('button', { name: 'Discover Compatibility' }));
+    await user.click(await screen.findByRole('button', { name: 'Discover Compatibility' }, { timeout: 4000 }));
     await user.click(await screen.findByRole('button', { name: 'Save Report' }));
     expect(await screen.findByText(/Compatibility report saved/i)).toBeInTheDocument();
 

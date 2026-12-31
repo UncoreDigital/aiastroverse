@@ -270,8 +270,8 @@ describe('App', () => {
 
     await user.type(screen.getByLabelText(/Date of Birth/i), '1996-08-14');
     await user.type(screen.getByLabelText(/Time of Birth/i), '09:30');
-    await user.type(screen.getByLabelText(/City of Birth/i), 'Mumbai');
-    await user.click(screen.getByRole('option', { name: /^Mumbai, Maharashtra\s+Asia\/Kolkata$/i }));
+    await user.type(screen.getByLabelText(/Birthplace/i), 'Mumbai');
+    await user.click(screen.getByRole('option', { name: /^Mumbai, Maharashtra/i }));
     await user.click(screen.getByRole('button', { name: 'Calculate My Cosmic Profile' }));
 
     expect(await screen.findByText(/nothing was saved to your device/i)).toBeInTheDocument();
