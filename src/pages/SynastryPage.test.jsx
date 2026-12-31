@@ -41,7 +41,7 @@ describe('SynastryPage', () => {
     await user.type(within(fieldA).getByLabelText(/Date of Birth/i), '1995-03-14');
     await user.type(within(fieldA).getByLabelText(/Time of Birth/i), '09:30');
     await user.type(within(fieldA).getByLabelText(/City of Birth/i), 'Mumbai');
-    await user.click(within(fieldA).getByRole('button', { name: /^Mumbai\s+Asia\/Kolkata$/i }));
+    await user.click(within(fieldA).getByRole('button', { name: /^Mumbai, Maharashtra\s+Asia\/Kolkata$/i }));
 
     // Person B (unknown birth time to also verify reduced-precision notes)
     const fieldB = screen.getByRole('group', { name: /Person B/i });
@@ -49,7 +49,7 @@ describe('SynastryPage', () => {
     await user.type(within(fieldB).getByLabelText(/Date of Birth/i), '1993-08-22');
     await user.click(within(fieldB).getByLabelText(/don’t know the exact birth time/i));
     await user.type(within(fieldB).getByLabelText(/City of Birth/i), 'Delhi');
-    await user.click(within(fieldB).getByRole('button', { name: /^Delhi\s+Asia\/Kolkata$/i }));
+    await user.click(within(fieldB).getByRole('button', { name: /^Delhi, Delhi\s+Asia\/Kolkata$/i }));
 
     await user.click(screen.getByRole('button', { name: /Compare Both Charts/i }));
 

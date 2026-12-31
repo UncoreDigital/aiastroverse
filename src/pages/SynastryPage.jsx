@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SYNASTRY_ASPECTS, SYNASTRY_CATEGORY_MAP } from '../data/synastryConfig.js';
-import { findCityEntry } from '../data/worldCities.js';
+import { findCityEntry, findCityMatches } from '../data/worldCities.js';
 import { lookupTimezoneFromCoords } from '../utils/timezoneUtils.js';
 import { runSynastryAnalysis } from '../utils/synastry.js';
 import { getKolkataDateKey } from '../utils/dateUtils.js';
@@ -59,13 +59,32 @@ function resolvePersonInput(form, fallbackLabel) {
     };
   }
 
-  const matched = form.selectedCity || findCityEntry(form.cityQuery, form.country);
+  const exactMatches = form.selectedCity
+    ? [form.selectedCity]
+    : findCityMatches(form.cityQuery, form.country);
+  if (!form.selectedCity && exactMatches.length > 1) {
+    const states = exactMatches.map((m) => m.state).filter(Boolean).join(', ');
+    return {
+      name: form.name.trim() || fallbackLabel,
+      dateOfBirth: form.dateOfBirth,
+      timeOfBirth: form.timeOfBirth,
+      timeUnknown: form.timeUnknown,
+      city: form.cityQuery,
+      country: form.country,
+      lat: NaN,
+      lon: NaN,
+      timeZone: '',
+      ambiguousCityError: `Multiple cities named "${form.cityQuery.trim()}" exist in ${form.country} (${states}). Select the exact city and state.`,
+    };
+  }
+  const matched = exactMatches[0] || findCityEntry(form.cityQuery, form.country);
   return {
     name: form.name.trim() || fallbackLabel,
     dateOfBirth: form.dateOfBirth,
     timeOfBirth: form.timeOfBirth,
     timeUnknown: form.timeUnknown,
     city: matched?.city || form.cityQuery,
+    state: matched?.state || '',
     country: matched?.country || form.country,
     lat: matched?.lat ?? NaN,
     lon: matched?.lon ?? NaN,
@@ -89,7 +108,7 @@ export default function SynastryPage() {
   const handleLoadFromProfile = () => {
     if (!activeChart?.meta) return;
     const m = activeChart.meta;
-    const presetCity = findCityEntry(m.city, m.country);
+    const presetCity = findCityEntry(m.city, m.country, m.state);
     setPersonA({
       name: m.name || 'Me',
       dateOfBirth: m.dateOfBirth || '',
@@ -120,6 +139,14 @@ export default function SynastryPage() {
       setErrorsB(outcome.errorsB);
 
       if (!outcome.ok) {
+        const nextErrA = inputA.ambiguousCityError
+          ? { ...outcome.errorsA, location: inputA.ambiguousCityError }
+          : outcome.errorsA;
+        const nextErrB = inputB.ambiguousCityError
+          ? { ...outcome.errorsB, location: inputB.ambiguousCityError }
+          : outcome.errorsB;
+        setErrorsA(nextErrA);
+        setErrorsB(nextErrB);
         setResult(null);
         setAnalysisError('Please review the highlighted birth details for both charts.');
         return;

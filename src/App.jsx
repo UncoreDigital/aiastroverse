@@ -7,7 +7,7 @@ import SiteLayout from './components/SiteLayout.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 import AuthCallbackPage from './pages/AuthCallbackPage.jsx';
 import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
-import HomePage from './pages/HomePage.jsx';
+import ExplorePage from './pages/ExplorePage.jsx';
 import HoroscopePage from './pages/HoroscopePage.jsx';
 import MyCosmicSpacePage from './pages/MyCosmicSpacePage.jsx';
 import CompatibilityPage from './pages/CompatibilityPage.jsx';
@@ -15,12 +15,14 @@ import PalmReadingPage from './pages/PalmReadingPage.jsx';
 import TarotPage from './pages/TarotPage.jsx';
 import MoonCalendarPage from './pages/MoonCalendarPage.jsx';
 import BirthChartPage from './pages/BirthChartPage.jsx';
+import VedicChartPage from './pages/VedicChartPage.jsx';
 import CosmicCalendarPage from './pages/CosmicCalendarPage.jsx';
 import SynastryPage from './pages/SynastryPage.jsx';
 import AboutPage from './pages/AboutPage.jsx';
 import ContactPage from './pages/ContactPage.jsx';
 import ComingSoonPage from './pages/ComingSoonPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
+import HomePage from './pages/HomePage.jsx';
 import './App.css';
 import './styles/features.css';
 import './styles/auth.css';
@@ -28,6 +30,8 @@ import './styles/dashboard.css';
 import './styles/palm.css';
 import './styles/cosmicCalendar.css';
 import './styles/synastry.css';
+import './styles/appShell.css';
+import './styles/vedic.css';
 
 function ProtectedAppShell() {
   return (
@@ -53,12 +57,14 @@ export function AppRoutes() {
         {/* Protected application routes (including homepage) */}
         <Route element={<ProtectedAppShell />}>
           <Route index element={<HomePage />} />
+          <Route path="explore" element={<ExplorePage />} />
           <Route path="my-cosmic-space" element={<MyCosmicSpacePage />} />
           <Route path="horoscope" element={<HoroscopePage />} />
           <Route path="compatibility" element={<CompatibilityPage />} />
           <Route path="palm-reading" element={<PalmReadingPage />} />
           <Route path="tarot" element={<TarotPage />} />
           <Route path="moon" element={<MoonCalendarPage />} />
+          <Route path="vedic" element={<VedicChartPage />} />
           <Route path="birth-chart" element={<BirthChartPage />} />
           <Route path="cosmic-calendar" element={<CosmicCalendarPage />} />
           <Route path="synastry" element={<SynastryPage />} />

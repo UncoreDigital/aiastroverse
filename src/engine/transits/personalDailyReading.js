@@ -174,9 +174,9 @@ export function buildPersonalisedDailyReading({
         : null;
       const rationale = `Transiting ${hit.transitBody} (${hit.transitDegree} ${hit.transitSign}${
         hit.transitRetrograde ? ' ℞' : ''
-      }${hit.transitedHouse ? `, your House ${hit.transitedHouse}` : ''}) forms a ${hit.aspectName.toLowerCase()} (${formatApplyingNote(
-        hit
-      )}) to your natal ${hit.natalBody} in ${hit.natalSign}.`;
+      }${hit.transitedHouse ? `, your House ${hit.transitedHouse}` : ''}) forms ${withArticle(
+        hit.aspectName.toLowerCase()
+      )} (${formatApplyingNote(hit)}) to your natal ${hit.natalBody} in ${hit.natalSign}.`;
       return {
         hit,
         score,

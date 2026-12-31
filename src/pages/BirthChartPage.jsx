@@ -1,6 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { WORLD_COUNTRIES, findCityEntry, searchCities } from '../data/worldCities.js';
+import {
+  WORLD_COUNTRIES,
+  findCityEntry,
+  findCityMatches,
+  formatCityLabel,
+  formatCoordinates,
+  getCityKey,
+  searchCities,
+} from '../data/worldCities.js';
 import { HOUSE_THEMES } from '../data/birthChartInterpretations.js';
 import { lookupTimezoneFromCoords } from '../utils/timezoneUtils.js';
 import {
@@ -49,7 +57,7 @@ export default function BirthChartPage() {
   const [selectedCity, setSelectedCity] = useState(() => {
     if (!savedProfile) return null;
     if (savedProfile.customCoords) return null;
-    return findCityEntry(savedProfile.city, savedProfile.country);
+    return findCityEntry(savedProfile.city, savedProfile.country, savedProfile.state);
   });
   const [useCustomCoords, setUseCustomCoords] = useState(
     Boolean(savedProfile?.customCoords)
@@ -137,13 +145,21 @@ export default function BirthChartPage() {
       };
     }
 
-    const matched = selectedCity || findCityEntry(cityQuery, country);
+    const exactMatches = selectedCity ? [selectedCity] : findCityMatches(cityQuery, country);
+    if (!selectedCity && exactMatches.length > 1) {
+      const states = exactMatches.map((m) => m.state).filter(Boolean).join(', ');
+      throw new Error(
+        `Multiple cities named "${cityQuery.trim()}" exist in ${country} (${states}). Please select the exact city and state from the list.`
+      );
+    }
+    const matched = exactMatches[0] || findCityEntry(cityQuery, country);
     return {
       name,
       dateOfBirth,
       timeOfBirth,
       timeUnknown,
       city: matched?.city || cityQuery,
+      state: matched?.state || '',
       country: matched?.country || country,
       lat: matched?.lat,
       lon: matched?.lon,
@@ -254,7 +270,11 @@ export default function BirthChartPage() {
       setSelectedCity(
         accountBirthProfile.customCoords
           ? null
-          : findCityEntry(accountBirthProfile.city, accountBirthProfile.country)
+          : findCityEntry(
+              accountBirthProfile.city,
+              accountBirthProfile.country,
+              accountBirthProfile.state
+            )
       );
       setLastSubmittedInput(accountBirthProfile);
       onChartReady(chart);
@@ -471,9 +491,9 @@ export default function BirthChartPage() {
                 />
                 {selectedCity && (
                   <p className="coord-confirm">
-                    Verified: {selectedCity.city}, {selectedCity.country} (
-                    {selectedCity.lat.toFixed(2)}°N, {selectedCity.lon.toFixed(2)}
-                    °E · {selectedCity.tz})
+                    Verified: {formatCityLabel(selectedCity)}, {selectedCity.country} (
+                    {formatCoordinates(selectedCity.lat, selectedCity.lon)} ·{' '}
+                    {selectedCity.tz})
                   </p>
                 )}
                 {formErrors.city && (
@@ -487,14 +507,14 @@ export default function BirthChartPage() {
                     {matchingCities.length > 0 ? (
                       matchingCities.map((entry) => (
                         <button
-                          key={`${entry.city}-${entry.country}`}
+                          key={getCityKey(entry)}
                           type="button"
                           role="option"
                           aria-selected="false"
                           className="city-option-btn"
                           onClick={() => handleCitySelect(entry)}
                         >
-                          <span>{entry.city}</span>
+                          <span>{formatCityLabel(entry)}</span>
                           <span className="city-option-tz">{entry.tz}</span>
                         </button>
                       ))
@@ -667,11 +687,25 @@ export default function BirthChartPage() {
                   : ' · Houses & Rising unavailable (no birth time)'}{' '}
                 · Ephemeris: {activeChart.meta.ephemerisSource}
               </p>
+              {activeChart.meta.dstAmbiguous && (
+                <p className="partial-warning">
+                  Note: This local time occurred twice during a daylight-saving
+                  fall-back in {activeChart.meta.timeZone}. Using the earlier
+                  occurrence ({activeChart.meta.utcOffsetLabel}); Ascendant may
+                  shift if born in the second hour.
+                </p>
+              )}
               {activeChart.meta.dstTransitionWarning && (
                 <p className="partial-warning">
                   Note: The entered local time falls near a historical daylight-saving
                   transition in {activeChart.meta.timeZone}. Double-check your birth
                   record if your Rising sign is near a cusp.
+                </p>
+              )}
+              {activeChart.meta.historicalTimeZoneWarning && (
+                <p className="partial-warning">
+                  Note: Pre-1970 timezone rules rely on IANA TZDB historical estimates
+                  and may warrant double-checking local records.
                 </p>
               )}
               {activeChart.angles?.highLatitudeWarning && (

@@ -9,37 +9,41 @@ import {
   analyzePalmPhotograph,
   readImageDataFromUrl,
 } from '../utils/palmPipeline.js';
+import { buildPalmistryInterpretation } from '../utils/palmistryInterpreter.js';
 import { disposeHandLandmarker } from '../services/handDetectionService.js';
-import { PALMISTRY_DISCLAIMER } from '../data/palmistryKnowledgeBase.js';
 
-const STEPS = [
-  { id: 'setup', label: '1. Hand & Guide' },
-  { id: 'capture', label: '2. Capture / Upload' },
-  { id: 'analyze', label: '3. Local Analysis' },
-  { id: 'report', label: '4. Reading Report' },
-];
+/**
+ * Pure helper mapping the user's simple dominance answer ('yes'|'no'|'not_sure')
+ * and automatically detected anatomical hand to `dominantHand` without EVER
+ * assuming dominance when unsure or altering image-derived features.
+ */
+export function resolveDominantFromAnswer(detectedHand, answer) {
+  if (answer === 'not_sure') return 'unknown';
+  if (detectedHand !== 'left' && detectedHand !== 'right') return 'unknown';
+  if (answer === 'yes') return detectedHand;
+  if (answer === 'no') return detectedHand === 'right' ? 'left' : 'right';
+  return 'unknown';
+}
 
 export default function PalmReadingPage({ detectHandFn }) {
   const camera = useCameraStream();
   const { isPersistenceConfigured, savePalm } = useUserData();
 
-  const [step, setStep] = useState('setup'); // 'setup' | 'capture' | 'analyzing' | 'report'
-  const [selectedHand, setSelectedHand] = useState('right');
+  const [step, setStep] = useState('capture'); // 'capture' | 'analyzing' | 'dominant' | 'report'
   const [captureMode, setCaptureMode] = useState('camera');
   const [uploadedPhotoMirrored, setUploadedPhotoMirrored] = useState(false);
 
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState('');
   const [photoBlob, setPhotoBlob] = useState(null);
-  const [photoMeta, setPhotoMeta] = useState(null);
-  const [manualConfirmedHand, setManualConfirmedHand] = useState(null);
-  const [confirmationPrompt, setConfirmationPrompt] = useState(null);
 
   const [uploadError, setUploadError] = useState('');
   const [analysisError, setAnalysisError] = useState('');
   const [progressLabel, setProgressLabel] = useState('');
+
+  // Immutable image-derived analysis stored BEFORE the dominance question is answered.
+  const [baseAnalysis, setBaseAnalysis] = useState(null);
   const [analysisResult, setAnalysisResult] = useState(null);
 
-  // Release MediaPipe model resources & camera streams when leaving this page.
   useEffect(
     () => () => {
       camera.stopCamera();
@@ -49,7 +53,6 @@ export default function PalmReadingPage({ detectHandFn }) {
     []
   );
 
-  // Revoke object URLs created for uploaded files.
   useEffect(
     () => () => {
       if (photoPreviewUrl && photoPreviewUrl.startsWith('blob:')) {
@@ -64,22 +67,15 @@ export default function PalmReadingPage({ detectHandFn }) {
     blob,
     sourceType = 'upload',
     pixelsMirrored = false,
-    handOverride = selectedHand,
-    confirmedHand = null,
-    isUploadedMirrorUncertain = false,
   }) => {
     setPhotoPreviewUrl(url);
     setPhotoBlob(blob);
-    setPhotoMeta({
-      sourceType,
-      pixelsMirrored,
-      isUploadedMirrorUncertain,
-    });
-    setConfirmationPrompt(null);
+    setBaseAnalysis(null);
+    setAnalysisResult(null);
     setAnalysisError('');
     setUploadError('');
     setStep('analyzing');
-    setProgressLabel('Preparing palm photograph locally…');
+    setProgressLabel('Checking photo & reading palm…');
 
     try {
       const decoded = await readImageDataFromUrl(url, {
@@ -90,45 +86,28 @@ export default function PalmReadingPage({ detectHandFn }) {
       const outcome = await analyzePalmPhotograph({
         imageElement: decoded.imageElement,
         imageData: decoded.imageData,
-        selectedHand: handOverride,
+        selectedHand: null,
+        dominantHand: 'unknown',
         sourceType,
         pixelsMirrored,
         exifOrientation: decoded.exifOrientation,
         imageOrientationApplied: decoded.imageOrientationApplied,
-        isUploadedMirrorUncertain,
-        manualConfirmedHand: confirmedHand,
+        isUploadedMirrorUncertain: false,
+        manualConfirmedHand: null,
+        requireHandVerification: false,
+        allowLowConfidenceAnalysis: true,
         detectHandFn,
         onProgress: (_phase, label) => setProgressLabel(label),
       });
 
       if (!outcome.success) {
-        if (outcome.stage === 'hand_confirmation' && outcome.needsConfirmation) {
-          setConfirmationPrompt({
-            message: outcome.error,
-            status: outcome.status,
-            suggestedHand: outcome.suggestedHand,
-            conflict: outcome.conflict,
-            rawDetectedLabel:
-              outcome.detection?.rawDetectedLabel ||
-              outcome.detection?.detectedLabel ||
-              null,
-            anatomicalHand: outcome.detection?.anatomicalHand || null,
-            pixelsMirrored: Boolean(outcome.detection?.pixelsMirrored),
-            confidence: outcome.detection?.detectionScore || 0,
-            exifOrientation: decoded.exifOrientation,
-            sourceType,
-          });
-        } else {
-          setAnalysisError(outcome.error);
-        }
-        setAnalysisResult(null);
+        setAnalysisError(outcome.error);
         setStep('capture');
         return;
       }
 
-      setSelectedHand(outcome.selectedHand);
-      setAnalysisResult(outcome);
-      setStep('report');
+      setBaseAnalysis(outcome);
+      setStep('dominant');
     } catch (err) {
       setAnalysisError(
         err?.message || 'Could not analyze this photograph. Please try again.'
@@ -137,16 +116,55 @@ export default function PalmReadingPage({ detectHandFn }) {
     }
   };
 
+  const handleDominantAnswer = (answer) => {
+    if (!baseAnalysis) return;
+
+    const detectedHand = baseAnalysis.handIdentity?.detectedHand || 'unknown';
+    const resolvedDominant = resolveDominantFromAnswer(detectedHand, answer);
+    const updatedIdentity = {
+      ...baseAnalysis.handIdentity,
+      dominantHand: resolvedDominant,
+      dominantAnswer: answer,
+    };
+
+    // Re-run ONLY interpretation using the EXACT SAME immutable image-derived results.
+    const interpretation = buildPalmistryInterpretation({
+      selectedHand: baseAnalysis.confirmedHand || baseAnalysis.selectedHand,
+      confirmedHand: baseAnalysis.confirmedHand || baseAnalysis.selectedHand,
+      dominantHand: resolvedDominant,
+      handIdentity: updatedIdentity,
+      handShape: baseAnalysis.handShape,
+      mounts: baseAnalysis.mounts,
+      lineExtraction: baseAnalysis.lineExtraction,
+      qualityReport: baseAnalysis.qualityReport,
+      qualityDowngrade: baseAnalysis.metadata?.qualityDowngrade,
+    });
+
+    setAnalysisResult({
+      ...baseAnalysis,
+      dominantHand: resolvedDominant,
+      dominantAnswer: answer,
+      handIdentity: updatedIdentity,
+      detection: {
+        ...baseAnalysis.detection,
+        dominantHand: resolvedDominant,
+      },
+      metadata: {
+        ...baseAnalysis.metadata,
+        dominantHand: resolvedDominant,
+        dominantAnswer: answer,
+      },
+      interpretation,
+    });
+    setStep('report');
+  };
+
   const handleCameraCapture = (shot) => {
-    setManualConfirmedHand(null);
     runAnalysis({
       url: shot.dataUrl,
       blob: shot.blob,
       sourceType: shot.sourceType || 'camera',
       pixelsMirrored: Boolean(shot.pixelsMirrored ?? shot.mirrored),
-      handOverride: selectedHand,
-      confirmedHand: null,
-      isUploadedMirrorUncertain: false,
     });
   };
 
@@ -157,31 +175,12 @@ export default function PalmReadingPage({ detectHandFn }) {
       return;
     }
     setUploadError('');
-    setManualConfirmedHand(null);
     const objectUrl = URL.createObjectURL(file);
     runAnalysis({
       url: objectUrl,
       blob: file,
       sourceType: 'upload',
       pixelsMirrored: uploadedPhotoMirrored,
-      handOverride: selectedHand,
-      confirmedHand: null,
-      isUploadedMirrorUncertain: false,
-    });
-  };
-
-  const handleManualConfirm = (hand) => {
-    if (!photoPreviewUrl || !photoMeta) return;
-    setSelectedHand(hand);
-    setManualConfirmedHand(hand);
-    runAnalysis({
-      url: photoPreviewUrl,
-      blob: photoBlob,
-      sourceType: photoMeta.sourceType,
-      pixelsMirrored: photoMeta.pixelsMirrored,
-      handOverride: hand,
-      confirmedHand: hand,
-      isUploadedMirrorUncertain: false,
     });
   };
 
@@ -197,206 +196,35 @@ export default function PalmReadingPage({ detectHandFn }) {
 
   const handleReset = () => {
     camera.stopCamera();
+    setBaseAnalysis(null);
     setAnalysisResult(null);
     setAnalysisError('');
     setUploadError('');
-    setConfirmationPrompt(null);
-    setManualConfirmedHand(null);
     setPhotoBlob(null);
-    setPhotoMeta(null);
     setPhotoPreviewUrl('');
     setStep('capture');
   };
 
-  const activeStepIdx =
-    step === 'setup' ? 0 : step === 'capture' ? 1 : step === 'analyzing' ? 2 : 3;
-
   return (
     <div className="feature-page container palm-page">
       <PageMeta
-        title="Live Palm Reading"
-        description="Privacy-first local palm analysis using MediaPipe hand landmarks, experimental classical ridge tracing, and structured traditional palmistry reflections."
+        title="Palm Reader"
+        description="Private on-device palm reading with automatic hand detection and reflective traditional palmistry insights."
         path="/palm-reading"
       />
 
-      <section className="page-hero" aria-labelledby="palm-heading">
-        <div className="hero-ornament" aria-hidden="true">
-          <span className="ornament-line" />
-          <span className="ornament-star">✦</span>
-          <span className="ornament-line" />
-        </div>
-        <p className="page-eyebrow">Experimental Computer Vision · Local Processing</p>
-        <h1 id="palm-heading" className="page-title">
-          Live Palm Reading
+      <section className="app-page-head" aria-labelledby="palm-heading">
+        <p className="page-eyebrow">Private · On-Device</p>
+        <h1 id="palm-heading" className="app-page-title">
+          Palm Reader
         </h1>
-        <p className="page-subtitle">
-          Explore traditional palmistry with on-device hand landmark detection
-          and clearly labelled experimental crease analysis. Your photographs
-          never leave your device without explicit consent.
+        <p className="app-page-sub">
+          Bright, even light · Open flat palm · Plain background. Photos stay on your device unless you choose to save them.
         </p>
       </section>
 
-      <ol className="palm-stepper" aria-label="Palm reading workflow progress">
-        {STEPS.map((item, idx) => (
-          <li
-            key={item.id}
-            className={`palm-step ${idx === activeStepIdx ? 'is-current' : ''} ${
-              idx < activeStepIdx ? 'is-done' : ''
-            }`}
-          >
-            {item.label}
-          </li>
-        ))}
-      </ol>
-
-      {step === 'setup' && (
-        <section className="palm-setup-card" aria-labelledby="palm-setup-heading">
-          <div className="palm-setup-grid">
-            <div>
-              <h2 id="palm-setup-heading" className="insight-title">
-                1. Choose Your Hand
-              </h2>
-              <div className="palm-hand-toggle" role="radiogroup" aria-label="Select hand to read">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={selectedHand === 'left'}
-                  className={`palm-hand-btn ${selectedHand === 'left' ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setSelectedHand('left');
-                    setManualConfirmedHand(null);
-                  }}
-                >
-                  <strong>Left Hand</strong>
-                  <span>Inner temperament &amp; natural tendencies</span>
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={selectedHand === 'right'}
-                  className={`palm-hand-btn ${selectedHand === 'right' ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setSelectedHand('right');
-                    setManualConfirmedHand(null);
-                  }}
-                >
-                  <strong>Right Hand</strong>
-                  <span>Lived habits &amp; outward direction</span>
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <h3 className="insight-title">2. How to Position Your Palm</h3>
-              <ul className="insight-list">
-                <li>Use bright, even daylight (avoid harsh flash glare).</li>
-                <li>Hold your full open palm flat facing the lens, fingers gently spread.</li>
-                <li>Place your hand over a plain, contrasting background about 20–30 cm away.</li>
-                <li>Keep your wrist and all five fingertips inside the frame.</li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="palm-disclaimer-box">
-            <strong>Important notice:</strong> {PALMISTRY_DISCLAIMER}
-          </div>
-
-          <div className="home-inline-actions" style={{ justifyContent: 'center', marginTop: '1.5rem' }}>
-            <button
-              type="button"
-              className="primary-cosmic-btn"
-              onClick={() => setStep('capture')}
-            >
-              Continue to Camera or Upload →
-            </button>
-          </div>
-        </section>
-      )}
-
       {step === 'capture' && (
-        <section className="palm-setup-card" aria-labelledby="palm-capture-heading">
-          <div className="palm-report-header">
-            <div>
-              <p className="feature-highlight-eyebrow">
-                Selected: {selectedHand === 'left' ? 'Left Hand' : 'Right Hand'}
-                {manualConfirmedHand ? ' · Manually Confirmed' : ''}
-              </p>
-              <h2 id="palm-capture-heading" className="insight-title">
-                Capture or Upload Your Palm Photo
-              </h2>
-            </div>
-            <button
-              type="button"
-              className="secondary-cosmic-btn"
-              onClick={() => {
-                camera.stopCamera();
-                setStep('setup');
-              }}
-            >
-              ← Change Hand
-            </button>
-          </div>
-
-          {confirmationPrompt && (
-            <div className="palm-confirmation-card" role="alert">
-              <div className="palm-confirmation-body">
-                {photoPreviewUrl && (
-                  <img
-                    src={photoPreviewUrl}
-                    alt="Captured or uploaded palm photo awaiting hand confirmation"
-                    className="palm-confirmation-thumb"
-                  />
-                )}
-                <div>
-                  <h3>Confirm Which Hand Is Shown</h3>
-                  <p>{confirmationPrompt.message}</p>
-                  <p className="space-muted-note">
-                    Diagnostics — Raw MediaPipe:{' '}
-                    <strong>{confirmationPrompt.rawDetectedLabel || 'Unavailable'}</strong>
-                    {' · '}Input pixels:{' '}
-                    <strong>{confirmationPrompt.pixelsMirrored ? 'Mirrored' : 'Unmirrored'}</strong>
-                    {' · '}Normalized:{' '}
-                    <strong>{confirmationPrompt.anatomicalHand || 'Unknown'}</strong>
-                    {confirmationPrompt.exifOrientation
-                      ? ` · EXIF tag ${confirmationPrompt.exifOrientation}`
-                      : ' · EXIF: none'}
-                  </p>
-                  <div className="palm-confirmation-actions">
-                    <button
-                      type="button"
-                      className={
-                        confirmationPrompt.suggestedHand === 'left'
-                          ? 'primary-cosmic-btn'
-                          : 'secondary-cosmic-btn'
-                      }
-                      onClick={() => handleManualConfirm('left')}
-                    >
-                      Confirm Left Hand
-                    </button>
-                    <button
-                      type="button"
-                      className={
-                        confirmationPrompt.suggestedHand === 'right'
-                          ? 'primary-cosmic-btn'
-                          : 'secondary-cosmic-btn'
-                      }
-                      onClick={() => handleManualConfirm('right')}
-                    >
-                      Confirm Right Hand
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary-cosmic-btn"
-                      onClick={handleReset}
-                    >
-                      Retake / Choose Another Photo
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
+        <section className="palm-setup-card palm-compact-card" aria-label="Capture or upload palm photograph">
           {analysisError && (
             <div className="auth-error-banner" role="alert">
               {analysisError}
@@ -406,18 +234,11 @@ export default function PalmReadingPage({ detectHandFn }) {
           <PalmCameraCapture
             camera={camera}
             captureMode={captureMode}
-            onSelectMode={(mode) => {
-              setCaptureMode(mode);
-              setConfirmationPrompt(null);
-            }}
+            onSelectMode={setCaptureMode}
             onCaptureReady={handleCameraCapture}
             onFileSelected={handleFileSelected}
             uploadedPhotoMirrored={uploadedPhotoMirrored}
             onToggleUploadedMirrored={setUploadedPhotoMirrored}
-            onSwitchCamera={() => {
-              setManualConfirmedHand(null);
-              setConfirmationPrompt(null);
-            }}
             uploadError={uploadError}
           />
         </section>
@@ -429,11 +250,58 @@ export default function PalmReadingPage({ detectHandFn }) {
             <span className="spinner-ring" />
             <span className="spinner-core">✦</span>
           </span>
-          <h2>Analyzing your palm locally…</h2>
+          <h2>Reading your palm…</h2>
           <p>{progressLabel}</p>
-          <p className="space-muted-note">
-            Your photograph is processed strictly on this device and is never uploaded.
+        </section>
+      )}
+
+      {step === 'dominant' && baseAnalysis && (
+        <section className="palm-dominant-prompt-card" aria-labelledby="dominant-q-heading">
+          {photoPreviewUrl && (
+            <img
+              src={photoPreviewUrl}
+              alt="Your captured palm photograph"
+              className="palm-prompt-thumb"
+            />
+          )}
+          <h2 id="dominant-q-heading" className="palm-prompt-title">
+            Is this your dominant hand?
+          </h2>
+          <p className="palm-prompt-sub">
+            Used only for traditional interpretation—your palm scan stays unchanged.
           </p>
+
+          <div className="palm-yn-group" role="group" aria-label="Is this your dominant hand?">
+            <button
+              type="button"
+              className="primary-cosmic-btn palm-yn-btn"
+              onClick={() => handleDominantAnswer('yes')}
+            >
+              Yes
+            </button>
+            <button
+              type="button"
+              className="secondary-cosmic-btn palm-yn-btn"
+              onClick={() => handleDominantAnswer('no')}
+            >
+              No
+            </button>
+            <button
+              type="button"
+              className="secondary-cosmic-btn palm-yn-btn"
+              onClick={() => handleDominantAnswer('not_sure')}
+            >
+              Not sure
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="palm-retake-link"
+            onClick={handleReset}
+          >
+            Choose a different photo
+          </button>
         </section>
       )}
 

@@ -85,9 +85,8 @@ export default function ComingSoonPage({
       <div className="coming-soon-panel">
         <span className="meta-pill">Coming Soon · Not Yet Implemented</span>
         <p>
-          This dedicated route is wired and ready as part of our staged rollout.
-          Full functionality is intentionally held back until its dedicated build
-          and verification stage.
+          This route is planned for an upcoming stage. In the meantime, explore
+          our active tools below.
         </p>
 
         {plannedHighlights.length > 0 && (

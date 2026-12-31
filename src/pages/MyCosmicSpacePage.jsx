@@ -11,6 +11,8 @@ import PalmHistorySection from '../components/dashboard/PalmHistorySection.jsx';
 import AccountSettingsSection from '../components/dashboard/AccountSettingsSection.jsx';
 import { buildPersonalisedDailyReading } from '../engine/transits/personalDailyReading.js';
 import { calculateNatalChart } from '../utils/birthChart.js';
+import { buildFullVedicKundli } from '../vedic/index.js';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCosmic } from '../context/CosmicContext.jsx';
 import { useUserData } from '../context/UserDataContext.jsx';
@@ -56,6 +58,16 @@ export default function MyCosmicSpacePage() {
     return buildPersonalisedDailyReading({ natalChart: chart, dateKey: localDateKey });
   }, [activeChart, birthProfile, localDateKey]);
 
+  const vedicSummary = useMemo(() => {
+    const src = birthProfile || localLegacyProfile;
+    if (!src?.dateOfBirth || typeof src?.lat !== 'number') return null;
+    try {
+      return buildFullVedicKundli(src, localDateKey);
+    } catch {
+      return null;
+    }
+  }, [birthProfile, localLegacyProfile, localDateKey]);
+
   return (
     <div className="feature-page container cosmic-space-page">
       <PageMeta
@@ -76,6 +88,39 @@ export default function MyCosmicSpacePage() {
           palm: palmReadings.length,
         }}
       />
+
+      {vedicSummary && !isLoading && (
+        <section className="insight-card" style={{ marginBottom: '1.25rem' }} aria-label="Vedic summary">
+          <div className="vedic-head-row">
+            <div>
+              <p className="page-eyebrow">Vedic Astrology (Primary · Lahiri)</p>
+              <h2 className="insight-title">
+                {vedicSummary.d1.janmaRashi
+                  ? `Janma Rashi: ${vedicSummary.d1.janmaRashi.sanskrit}`
+                  : 'Vedic Kundli Ready'}
+                {vedicSummary.d1.lagna
+                  ? ` · Lagna: ${vedicSummary.d1.lagna.rashiSanskrit}`
+                  : ''}
+              </h2>
+              <p className="space-muted-note">
+                {vedicSummary.dasha?.available && vedicSummary.dasha.currentMahadasha
+                  ? `Running ${vedicSummary.dasha.currentMahadasha.lordName} Mahadasha${
+                      vedicSummary.dasha.currentAntardasha
+                        ? ` / ${vedicSummary.dasha.currentAntardasha.lordName} Antardasha`
+                        : ''
+                    }`
+                  : 'Open Vedic Kundli for D1, D9, Dasha & Gochar.'}
+                {vedicSummary.gochar?.sadeSati?.active
+                  ? ` · Sade Sati: ${vedicSummary.gochar.sadeSati.phase}`
+                  : ''}
+              </p>
+            </div>
+            <Link to="/vedic" className="secondary-cosmic-btn">
+              Open Vedic Kundli →
+            </Link>
+          </div>
+        </section>
+      )}
 
       {personalDailyReading && !isLoading && (
         <div style={{ marginBottom: '1.5rem' }}>

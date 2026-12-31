@@ -1,5 +1,11 @@
 import { useMemo } from 'react';
-import { WORLD_COUNTRIES, searchCities } from '../../data/worldCities.js';
+import {
+  WORLD_COUNTRIES,
+  formatCityLabel,
+  formatCoordinates,
+  getCityKey,
+  searchCities,
+} from '../../data/worldCities.js';
 
 /**
  * Reusable birth-details form for one participant in Relationship Synastry.
@@ -192,17 +198,16 @@ export default function SynastryPersonForm({
                 <ul className="synastry-city-list" aria-label={`Matching cities for ${heading}`}>
                   {matchingCities.slice(0, 8).map((entry) => {
                     const isSelected =
-                      value.selectedCity?.city === entry.city &&
-                      value.selectedCity?.country === entry.country;
+                      value.selectedCity && getCityKey(value.selectedCity) === getCityKey(entry);
                     return (
-                      <li key={`${entry.country}-${entry.city}`}>
+                      <li key={getCityKey(entry)}>
                         <button
                           type="button"
                           className={`synastry-city-option${isSelected ? ' is-selected' : ''}`}
                           onClick={() => onSelectCity(entry)}
                           aria-pressed={isSelected}
                         >
-                          <span>{entry.city}</span>
+                          <span>{formatCityLabel(entry)}</span>
                           <span className="synastry-city-tz">{entry.tz}</span>
                         </button>
                       </li>
@@ -216,8 +221,8 @@ export default function SynastryPersonForm({
               )}
               {value.selectedCity && (
                 <p className="synastry-selected-pill">
-                  Selected: <strong>{value.selectedCity.city}</strong>, {value.selectedCity.country}{' '}
-                  ({value.selectedCity.lat.toFixed(2)}°, {value.selectedCity.lon.toFixed(2)}° ·{' '}
+                  Selected: <strong>{formatCityLabel(value.selectedCity)}</strong>, {value.selectedCity.country}{' '}
+                  ({formatCoordinates(value.selectedCity.lat, value.selectedCity.lon)} ·{' '}
                   {value.selectedCity.tz})
                 </p>
               )}

@@ -269,6 +269,104 @@ export function normalizeImageHandedness({
   };
 }
 
+export const DOMINANT_HAND_OPTIONS = Object.freeze([
+  'unknown',
+  'right',
+  'left',
+  'ambidextrous',
+]);
+
+/**
+ * Normalizes dominant hand preference independently of the photographed hand.
+ */
+export function normalizeDominantHand(value) {
+  const clean = String(value || '').trim().toLowerCase();
+  if (DOMINANT_HAND_OPTIONS.includes(clean)) return clean;
+  return 'unknown';
+}
+
+/**
+ * Constructs a single, immutable hand-identity provenance record keeping the
+ * three independent concepts strictly separate:
+ *   1. detectedHand   — MediaPipe normalized anatomical hand ('left'|'right'|'unknown')
+ *   2. confirmedHand  — User-verified photographed hand ('left'|'right'|null)
+ *   3. dominantHand   — User's everyday handedness ('right'|'left'|'ambidextrous'|'unknown')
+ */
+export function buildHandIdentityRecord({
+  normalized,
+  confirmedHand = null,
+  dominantHand = 'unknown',
+  manualCorrectionApplied = false,
+  verificationStatus = null,
+} = {}) {
+  const detectedHand =
+    normalized?.anatomicalHand === 'left' || normalized?.anatomicalHand === 'right'
+      ? normalized.anatomicalHand
+      : 'unknown';
+  const safeConfirmed =
+    confirmedHand === 'left' || confirmedHand === 'right' ? confirmedHand : null;
+  const safeDominant = normalizeDominantHand(dominantHand);
+  const mismatchDetected = Boolean(
+    safeConfirmed && detectedHand !== 'unknown' && safeConfirmed !== detectedHand
+  );
+  const corrected = Boolean(manualCorrectionApplied || mismatchDetected);
+
+  let derivedStatus = verificationStatus;
+  if (!derivedStatus) {
+    if (!safeConfirmed) {
+      derivedStatus = 'pending';
+    } else if (mismatchDetected) {
+      derivedStatus = 'verified_override';
+    } else if (
+      detectedHand === 'unknown' ||
+      normalized?.status === 'low_confidence' ||
+      normalized?.status === 'unknown_label' ||
+      normalized?.status === 'orientation_uncertain'
+    ) {
+      derivedStatus = 'verified_uncertain';
+    } else {
+      derivedStatus = 'verified_match';
+    }
+  }
+
+  let uncertaintyNote = null;
+  if (mismatchDetected) {
+    uncertaintyNote = `User confirmed ${safeConfirmed} hand, which differs from automatic detection (${detectedHand}, ${Math.round(
+      (normalized?.confidence || 0) * 100
+    )}%). Both values are preserved.`;
+  } else if (normalized?.status === 'low_confidence') {
+    uncertaintyNote =
+      normalized.confidence > 0
+        ? `Automatic handedness confidence was low (${Math.round(
+            normalized.confidence * 100
+          )}%); relying on user-confirmed hand.`
+        : 'Automatic handedness confidence was unavailable; relying on user-confirmed hand.';
+  } else if (normalized?.status === 'orientation_uncertain') {
+    uncertaintyNote =
+      normalized.reasoning ||
+      'Image mirror orientation was uncertain; relying on user-confirmed hand.';
+  } else if (normalized?.status === 'unknown_label' || detectedHand === 'unknown') {
+    uncertaintyNote =
+      'Automatic hand classification was unavailable; relying on user-confirmed hand.';
+  }
+
+  return {
+    detectedHand,
+    detectedConfidence: normalized?.confidence ?? 0,
+    detectedConfidenceLevel: normalized?.confidenceLevel || 'unknown',
+    rawDetectedLabel: normalized?.rawDetectedLabel || null,
+    confirmedHand: safeConfirmed,
+    dominantHand: safeDominant,
+    manualCorrectionApplied: corrected,
+    mismatchDetected,
+    verificationStatus: derivedStatus,
+    uncertaintyNote,
+    pixelsMirrored: Boolean(normalized?.pixelsMirrored),
+    exifOrientation: normalized?.exifOrientation ?? null,
+    exifContainsMirror: Boolean(normalized?.exifContainsMirror),
+  };
+}
+
 /**
  * Reconciles normalized detection with the user's selected hand and any prior
  * explicit manual confirmation.

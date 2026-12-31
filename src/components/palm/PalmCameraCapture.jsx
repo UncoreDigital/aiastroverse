@@ -167,18 +167,6 @@ export default function PalmCameraCapture({
         </div>
       ) : (
         <div className="palm-upload-box">
-          <div className="palm-upload-options">
-            <label className="checkbox-row">
-              <input
-                type="checkbox"
-                checked={uploadedPhotoMirrored}
-                onChange={(e) => onToggleUploadedMirrored?.(e.target.checked)}
-              />
-              <span>
-                This uploaded photo is horizontally flipped (saved as a mirror selfie)
-              </span>
-            </label>
-          </div>
           <input
             ref={fileInputRef}
             type="file"
@@ -189,9 +177,20 @@ export default function PalmCameraCapture({
           />
           <label htmlFor="palm-file-upload" className="palm-upload-dropzone">
             <span className="palm-placeholder-icon" aria-hidden="true">✧</span>
-            <strong>Choose a clear palm photograph</strong>
-            <span>JPEG, PNG, or WebP · Max 10 MB · Processed locally in your browser</span>
+            <strong>Upload a palm photo</strong>
+            <span>JPEG, PNG, or WebP · Max 10 MB</span>
           </label>
+          <details className="palm-subtle-opt">
+            <summary>Mirror selfie photo?</summary>
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={uploadedPhotoMirrored}
+                onChange={(e) => onToggleUploadedMirrored?.(e.target.checked)}
+              />
+              <span>Photo is horizontally flipped</span>
+            </label>
+          </details>
           {uploadError && (
             <p className="field-error" role="alert">
               {uploadError}

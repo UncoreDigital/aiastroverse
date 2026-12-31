@@ -173,6 +173,25 @@ export async function savePalmReading({
         },
         detectionScore: analysis.detection?.detectionScore ?? 0,
         anatomicalHand: analysis.detection?.anatomicalHand ?? null,
+        detectedHand: analysis.handIdentity?.detectedHand ?? analysis.detection?.detectedHand ?? null,
+        confirmedHand: analysis.handIdentity?.confirmedHand ?? analysis.confirmedHand ?? analysis.selectedHand ?? null,
+        dominantHand: analysis.handIdentity?.dominantHand ?? analysis.dominantHand ?? 'unknown',
+        rawDetectedLabel: analysis.handIdentity?.rawDetectedLabel ?? analysis.detection?.rawDetectedLabel ?? null,
+        manualCorrectionApplied: Boolean(
+          analysis.handIdentity?.manualCorrectionApplied ?? analysis.detection?.manualCorrectionApplied
+        ),
+        mismatchDetected: Boolean(
+          analysis.handIdentity?.mismatchDetected ?? analysis.detection?.mismatchDetected
+        ),
+        verificationStatus:
+          analysis.handIdentity?.verificationStatus ?? analysis.detection?.verificationStatus ?? null,
+        pixelsMirrored: Boolean(
+          analysis.handIdentity?.pixelsMirrored ?? analysis.detection?.pixelsMirrored
+        ),
+        exifOrientation:
+          analysis.handIdentity?.exifOrientation ?? analysis.detection?.exifOrientation ?? null,
+        uncertaintyNote:
+          analysis.handIdentity?.uncertaintyNote ?? analysis.detection?.uncertaintyNote ?? null,
       },
       image_storage_path: uploadedPath,
     })

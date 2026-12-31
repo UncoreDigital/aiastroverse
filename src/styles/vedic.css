@@ -1,0 +1,221 @@
+/* ==========================================================================
+   Phase 4: Vedic Astrology (Jyotish) — Kundli, D9, Vimshottari Dasha & Gochar
+   ========================================================================== */
+.vedic-page {
+  padding-bottom: 3rem;
+}
+
+.vedic-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.vedic-alt-link {
+  font-size: 0.82rem;
+  padding: 0.45rem 0.9rem;
+  white-space: nowrap;
+}
+
+.vedic-form-card {
+  margin-bottom: 1.5rem;
+}
+
+.vedic-results {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.vedic-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(223, 192, 122, 0.24);
+  background: rgba(13, 20, 42, 0.75);
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.vedic-meta-bar strong {
+  color: var(--accent-gold-soft);
+}
+
+.vedic-tabs {
+  margin-bottom: 0.25rem;
+}
+
+.vedic-split-panel {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.vedic-chart-figure {
+  margin: 0;
+  text-align: center;
+}
+
+.vedic-diamond-svg {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  display: block;
+  margin-inline: auto;
+}
+
+.vedic-chart-caption {
+  margin-top: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.vedic-table-wrap {
+  overflow-x: auto;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+}
+
+.vedic-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.vedic-table th,
+.vedic-table td {
+  padding: 0.6rem 0.7rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  white-space: nowrap;
+}
+
+.vedic-table th {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-lavender);
+  background: rgba(7, 11, 24, 0.45);
+}
+
+.vedic-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.vedic-footnote {
+  padding: 0.65rem 0.85rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.vedic-dasha-now {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.vedic-dasha-now > div {
+  padding: 0.95rem 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(223, 192, 122, 0.28);
+  background: rgba(13, 20, 42, 0.78);
+}
+
+.vedic-dasha-now h3 {
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  color: var(--text-primary);
+  margin: 0.15rem 0;
+}
+
+.vedic-dasha-now p {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.vedic-dasha-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.vedic-dasha-item {
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  overflow: hidden;
+}
+
+.vedic-dasha-item.is-current {
+  border-color: rgba(223, 192, 122, 0.48);
+}
+
+.vedic-dasha-item summary {
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.vedic-dasha-item summary span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.vedic-ad-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.5rem;
+  padding: 0 1rem 0.9rem;
+}
+
+.vedic-ad-pill {
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(7, 11, 24, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.vedic-ad-pill.is-current {
+  border-color: var(--accent-gold);
+  background: rgba(223, 192, 122, 0.12);
+}
+
+.vedic-ad-pill small {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.vedic-insights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.vedic-fact-line {
+  font-size: 0.84rem;
+  color: var(--accent-gold-soft);
+  margin-bottom: 0.5rem;
+}
+
+@media (max-width: 960px) {
+  .vedic-split-panel,
+  .vedic-dasha-now,
+  .vedic-insights-grid {
+    grid-template-columns: 1fr;
+  }
+}

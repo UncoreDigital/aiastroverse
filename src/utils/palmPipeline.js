@@ -6,7 +6,11 @@ import {
 } from './handGeometry.js';
 import { extractPalmLines } from './palmLineExtractor.js';
 import { buildPalmistryInterpretation } from './palmistryInterpreter.js';
-import { readJpegExifOrientation } from './palmOrientation.js';
+import {
+  buildHandIdentityRecord,
+  normalizeDominantHand,
+  readJpegExifOrientation,
+} from './palmOrientation.js';
 import { detectHandInImage } from '../services/handDetectionService.js';
 
 /**
@@ -18,6 +22,7 @@ export async function analyzePalmPhotograph({
   imageElement,
   imageData,
   selectedHand,
+  dominantHand = 'unknown',
   sourceType = 'upload',
   mirrored = false,
   pixelsMirrored,
@@ -25,6 +30,8 @@ export async function analyzePalmPhotograph({
   imageOrientationApplied = true,
   isUploadedMirrorUncertain = false,
   manualConfirmedHand = null,
+  requireHandVerification = false,
+  allowLowConfidenceAnalysis = false,
   detectHandFn = detectHandInImage,
   onProgress,
 }) {
@@ -116,8 +123,23 @@ export async function analyzePalmPhotograph({
     manualConfirmedHand,
   });
 
-  if (!positionCheck.valid) {
+  const safeDominantHand = normalizeDominantHand(dominantHand);
+  const canProceedWithUncertainHand =
+    allowLowConfidenceAnalysis &&
+    positionCheck.needsConfirmation &&
+    (positionCheck.status === 'low_confidence' ||
+      positionCheck.status === 'unknown_label' ||
+      positionCheck.status === 'orientation_uncertain');
+
+  if (!positionCheck.valid && !canProceedWithUncertainHand) {
     const isConfirmationStep = Boolean(positionCheck.needsConfirmation);
+    const pendingIdentity = buildHandIdentityRecord({
+      normalized: positionCheck.normalizedHandedness,
+      confirmedHand: null,
+      dominantHand: safeDominantHand,
+      manualCorrectionApplied: false,
+      verificationStatus: 'pending',
+    });
     return {
       success: false,
       stage: isConfirmationStep ? 'hand_confirmation' : 'hand_position',
@@ -128,10 +150,12 @@ export async function analyzePalmPhotograph({
       error: positionCheck.issues[0],
       issues: positionCheck.issues,
       qualityReport,
+      handIdentity: pendingIdentity,
       detection: {
         ...detection,
         handCount,
         rawDetectedLabel: detection.detectedLabel || null,
+        detectedHand: pendingIdentity.detectedHand,
         anatomicalHand: positionCheck.anatomicalHand,
         sourceType,
         pixelsMirrored: effectivePixelsMirrored,
@@ -142,9 +166,72 @@ export async function analyzePalmPhotograph({
     };
   }
 
-  const confirmedHand =
-    positionCheck.effectiveHand || manualConfirmedHand || selectedHand;
+  // When explicit verification is enabled (live UI flow) and the user hasn't yet
+  // verified the detected hand for this photograph, pause and ask explicitly.
+  if (
+    requireHandVerification &&
+    manualConfirmedHand !== 'left' &&
+    manualConfirmedHand !== 'right' &&
+    (positionCheck.anatomicalHand === 'left' || positionCheck.anatomicalHand === 'right')
+  ) {
+    const detectedLabelUpper = positionCheck.anatomicalHand.toUpperCase();
+    const pendingIdentity = buildHandIdentityRecord({
+      normalized: positionCheck.normalizedHandedness,
+      confirmedHand: null,
+      dominantHand: safeDominantHand,
+      manualCorrectionApplied: false,
+      verificationStatus: 'pending',
+    });
+    return {
+      success: false,
+      stage: 'hand_confirmation',
+      status: 'awaiting_verification',
+      needsConfirmation: true,
+      suggestedHand: positionCheck.anatomicalHand,
+      conflict: false,
+      error: `We detected your ${detectedLabelUpper} hand (${Math.round(
+        (detection.detectionScore || 0) * 100
+      )}% confidence). Is this the hand shown in your photograph?`,
+      issues: [],
+      qualityReport,
+      handIdentity: pendingIdentity,
+      detection: {
+        ...detection,
+        handCount,
+        rawDetectedLabel: detection.detectedLabel || null,
+        detectedHand: pendingIdentity.detectedHand,
+        anatomicalHand: positionCheck.anatomicalHand,
+        sourceType,
+        pixelsMirrored: effectivePixelsMirrored,
+        exifOrientation,
+      },
+      normalizedHandedness: positionCheck.normalizedHandedness,
+      positionCheck,
+    };
+  }
 
+  const confirmedHand = canProceedWithUncertainHand
+    ? positionCheck.anatomicalHand || null
+    : positionCheck.effectiveHand || manualConfirmedHand || selectedHand;
+
+  const isManualCorrection = Boolean(
+    manualConfirmedHand &&
+      (positionCheck.anatomicalHand === 'left' ||
+        positionCheck.anatomicalHand === 'right') &&
+      manualConfirmedHand !== positionCheck.anatomicalHand
+  );
+
+  const handIdentity = buildHandIdentityRecord({
+    normalized: positionCheck.normalizedHandedness,
+    confirmedHand,
+    dominantHand: safeDominantHand,
+    manualCorrectionApplied: isManualCorrection,
+    verificationStatus: canProceedWithUncertainHand
+      ? 'auto_uncertain'
+      : undefined,
+  });
+
+  // Image analysis uses ONLY imageData & landmarks — NEVER selectedHand, confirmedHand, or dominantHand.
   onProgress?.('features', 'Analyzing palm geometry and multi-scale crease ridges…');
   const handShape = classifyHandShape(detection.landmarks);
   const mounts = locateMajorMounts(detection.landmarks);
@@ -157,6 +244,9 @@ export async function analyzePalmPhotograph({
   onProgress?.('interpretation', 'Preparing feature-based palmistry reflections…');
   const interpretation = buildPalmistryInterpretation({
     selectedHand: confirmedHand,
+    confirmedHand,
+    dominantHand: safeDominantHand,
+    handIdentity,
     handShape,
     mounts,
     lineExtraction,
@@ -167,15 +257,25 @@ export async function analyzePalmPhotograph({
   return {
     success: true,
     selectedHand: confirmedHand,
+    confirmedHand,
+    dominantHand: safeDominantHand,
+    handIdentity,
     qualityReport,
     detection: {
       detected: true,
       handCount,
+      detectedHand: handIdentity.detectedHand,
+      confirmedHand: handIdentity.confirmedHand,
+      dominantHand: handIdentity.dominantHand,
       anatomicalHand: positionCheck.anatomicalHand,
       rawDetectedLabel: detection.detectedLabel || null,
       detectionScore: detection.detectionScore,
       confidenceLevel: positionCheck.normalizedHandedness?.confidenceLevel || 'unknown',
       manualConfirmation: Boolean(manualConfirmedHand),
+      manualCorrectionApplied: handIdentity.manualCorrectionApplied,
+      mismatchDetected: handIdentity.mismatchDetected,
+      verificationStatus: handIdentity.verificationStatus,
+      uncertaintyNote: handIdentity.uncertaintyNote,
       manualConfirmationPreserved: Boolean(
         positionCheck.confirmation?.manualConfirmationPreserved
       ),
@@ -203,6 +303,14 @@ export async function analyzePalmPhotograph({
       exifOrientation,
       imageOrientationApplied: Boolean(imageOrientationApplied),
       manualConfirmation: Boolean(manualConfirmedHand),
+      manualCorrectionApplied: handIdentity.manualCorrectionApplied,
+      mismatchDetected: handIdentity.mismatchDetected,
+      verificationStatus: handIdentity.verificationStatus,
+      detectedHand: handIdentity.detectedHand,
+      confirmedHand: handIdentity.confirmedHand,
+      dominantHand: handIdentity.dominantHand,
+      rawDetectedLabel: handIdentity.rawDetectedLabel,
+      uncertaintyNote: handIdentity.uncertaintyNote,
       handednessReasoning: positionCheck.normalizedHandedness?.reasoning || '',
       imageDimensions: {
         width: imageData.width,

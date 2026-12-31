@@ -18,7 +18,7 @@ export default function PalmReportView({
   const [savedDone, setSavedDone] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState(null);
 
-  const { interpretation, qualityReport, detection } = analysis;
+  const { interpretation, qualityReport } = analysis;
   const geoProfile = interpretation.shapeAnalysis?.geometryProfile || null;
 
   const handleSaveClick = async () => {
@@ -50,12 +50,9 @@ export default function PalmReportView({
     <section className="palm-report" aria-labelledby="palm-report-heading">
       <div className="palm-report-header">
         <div>
-          <p className="page-eyebrow">
-            {analysis.selectedHand === 'left' ? 'Left Hand' : 'Right Hand'} ·
-            Feature-Based Analysis
-          </p>
+          <p className="page-eyebrow">Palm Reading</p>
           <h2 id="palm-report-heading" className="section-title">
-            Your Individual Palm Profile
+            Your Reading
           </h2>
         </div>
 
@@ -122,69 +119,39 @@ export default function PalmReportView({
         </div>
 
         <div className="palm-summary-card">
-          <h3 className="insight-title">Detection Summary</h3>
+          <h3 className="insight-title">Summary</h3>
           <dl className="palm-meta-grid">
             <div>
-              <dt>Confirmed Hand</dt>
+              <dt>Hand Type</dt>
+              <dd>{interpretation.shapeAnalysis?.name || 'Evaluated'}</dd>
+            </div>
+            <div>
+              <dt>Dominance</dt>
               <dd>
-                {analysis.selectedHand === 'left' ? 'Left' : 'Right'}
-                {detection.manualConfirmation ? ' (manual)' : ''}
+                {analysis.dominantAnswer === 'yes'
+                  ? 'Dominant hand'
+                  : analysis.dominantAnswer === 'no'
+                  ? 'Non-dominant hand'
+                  : analysis.dominantHand === 'ambidextrous'
+                  ? 'Ambidextrous'
+                  : 'Not specified'}
               </dd>
             </div>
             <div>
-              <dt>Detected Hand</dt>
+              <dt>Lines Found</dt>
               <dd>
-                {detection.anatomicalHand
-                  ? `${detection.anatomicalHand} (${Math.round(
-                      (detection.detectionScore || 0) * 100
-                    )}%)`
-                  : 'Confirmed manually'}
-              </dd>
-            </div>
-            <div>
-              <dt>Raw MediaPipe Label</dt>
-              <dd>{detection.rawDetectedLabel || 'Unavailable'}</dd>
-            </div>
-            <div>
-              <dt>Input Pixels</dt>
-              <dd>{detection.pixelsMirrored ? 'Mirrored' : 'Unmirrored'}</dd>
-            </div>
-            <div>
-              <dt>Input Source</dt>
-              <dd>
-                {detection.sourceType === 'front_camera'
-                  ? 'Front camera (raw unmirrored frame)'
-                  : detection.sourceType === 'rear_camera'
-                  ? 'Rear camera (unmirrored frame)'
-                  : detection.sourceType === 'upload'
-                  ? detection.pixelsMirrored
-                    ? 'Uploaded photo (flipped)'
-                    : 'Uploaded photo'
-                  : 'Camera frame'}
-              </dd>
-            </div>
-            <div>
-              <dt>Principal Lines</dt>
-              <dd>
-                {interpretation.detectedCount} detected
+                {interpretation.detectedCount} clear
                 {interpretation.uncertainCount > 0
-                  ? `, ${interpretation.uncertainCount} uncertain`
-                  : ''}{' '}
-                / {interpretation.totalEvaluated}
+                  ? `, ${interpretation.uncertainCount} faint`
+                  : ''}
               </dd>
             </div>
             <div>
-              <dt>Lighting / Focus</dt>
+              <dt>Photo Quality</dt>
               <dd>
-                {qualityReport.lightingStatus} / {qualityReport.sharpnessStatus}
-              </dd>
-            </div>
-            <div>
-              <dt>EXIF Orientation</dt>
-              <dd>
-                {detection.exifOrientation
-                  ? `Tag ${detection.exifOrientation} (normalized)`
-                  : 'None detected'}
+                {qualityReport.lightingStatus === 'good' && qualityReport.sharpnessStatus === 'sharp'
+                  ? 'Clear'
+                  : `${qualityReport.lightingStatus} / ${qualityReport.sharpnessStatus}`}
               </dd>
             </div>
           </dl>
@@ -193,20 +160,14 @@ export default function PalmReportView({
             <div className="partial-warning" role="status">
               {qualityReport.issues?.length > 0
                 ? qualityReport.issues.join(' ')
-                : 'Image quality was slightly below ideal; crease confidence has been downgraded conservatively.'}
+                : 'Lighting or focus was slightly soft; line confidence was adjusted conservatively.'}
             </div>
           )}
 
           <p className="palm-overall-summary">{interpretation.overallSummary}</p>
 
           <p className="palm-method-note">
-            <strong>Method disclosure:</strong> Landmarks extracted locally via{' '}
-            <code>MediaPipe HandLandmarker (Apache-2.0)</code>. Crease tracing
-            uses our experimental classical pipeline (
-            <code>{analysis.metadata.lineMethod}</code>, 256×256 bilinear ROI +
-            multi-scale Hessian filter + dynamic programming). This is{' '}
-            <strong>not</strong> a trained segmentation model; confidence labels
-            (<em>low / moderate / high</em>) are non-calibrated qualitative estimates.
+            Processed on your device using traditional palmistry symbolism—for reflection only, not scientific prediction.
           </p>
         </div>
       </div>

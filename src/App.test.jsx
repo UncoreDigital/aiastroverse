@@ -76,7 +76,7 @@ describe('App', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders the Palm-Reader-first landing page at / with clean non-hash links, distinct Vedic section, and no FreeHoroscopeAPI credit', async () => {
+  it('renders the app dashboard at / with Palm Reader spotlight, bottom nav, distinct Vedic notice, and no FreeHoroscopeAPI credit', async () => {
     renderAt('/');
 
     const header = await screen.findByRole('banner');
@@ -85,13 +85,12 @@ describe('App', () => {
       screen.getByRole('heading', { name: 'Your hands tell a story.' })
     ).toBeInTheDocument();
     expect(
-      screen.getAllByRole('link', { name: 'Explore Your Palm Reading' })[0]
+      screen.getByRole('link', { name: 'Explore Your Palm Reading' })
     ).toHaveAttribute('href', '/palm-reading');
+    expect(screen.getByText(/Vedic Astrology \(Jyotish\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Western natal chart/i)).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /Vedic Astrology \(Jyotish\)/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: /Western Tropical Astrology Tools/i })
+      screen.getByRole('navigation', { name: /Bottom navigation/i })
     ).toBeInTheDocument();
 
     // Ensure internal nav links do not use hash URLs
@@ -108,6 +107,23 @@ describe('App', () => {
     // Original credit replaces FreeHoroscopeAPI
     expect(screen.queryByText(/freehoroscopeapi/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Original daily readings by/i)).toBeInTheDocument();
+  });
+
+  it('renders the /explore directory with all tool links and honest Vedic upcoming notice', async () => {
+    renderAt('/explore');
+    expect(
+      await screen.findByRole('heading', { name: 'Explore' })
+    ).toBeInTheDocument();
+    const main = screen.getByRole('main');
+    expect(within(main).getByText(/Vedic Astrology \(Jyotish\)/i)).toBeInTheDocument();
+    expect(within(main).getByRole('link', { name: /Palm Reader/i })).toHaveAttribute(
+      'href',
+      '/palm-reading'
+    );
+    expect(within(main).getByRole('link', { name: /Daily Horoscope/i })).toHaveAttribute(
+      'href',
+      '/horoscope'
+    );
   });
 
   it('renders all 12 signs in exact order without network requests on /horoscope', async () => {
@@ -255,7 +271,7 @@ describe('App', () => {
     await user.type(screen.getByLabelText(/Date of Birth/i), '1996-08-14');
     await user.type(screen.getByLabelText(/Time of Birth/i), '09:30');
     await user.type(screen.getByLabelText(/City of Birth/i), 'Mumbai');
-    await user.click(screen.getByRole('option', { name: /^Mumbai\s+Asia\/Kolkata$/i }));
+    await user.click(screen.getByRole('option', { name: /^Mumbai, Maharashtra\s+Asia\/Kolkata$/i }));
     await user.click(screen.getByRole('button', { name: 'Calculate My Cosmic Profile' }));
 
     expect(await screen.findByText(/nothing was saved to your device/i)).toBeInTheDocument();

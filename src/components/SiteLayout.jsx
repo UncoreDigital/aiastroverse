@@ -1,11 +1,13 @@
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import Header from './Header.jsx';
 import Footer from './Footer.jsx';
+import BottomNav from './BottomNav.jsx';
 import ShareCardModal from './ShareCardModal.jsx';
 import ScrollToTop from './ScrollToTop.jsx';
 import { useCosmic } from '../context/CosmicContext.jsx';
 
 export default function SiteLayout() {
+  const { pathname } = useLocation();
   const {
     horoscopeData,
     shareModalSignId,
@@ -22,10 +24,13 @@ export default function SiteLayout() {
       <Header />
 
       <main className="main-content" id="main-content">
-        <Outlet />
+        <div key={pathname} className="route-transition">
+          <Outlet />
+        </div>
       </main>
 
       <Footer />
+      <BottomNav />
 
       <ShareCardModal
         isOpen={Boolean(shareModalSignId)}

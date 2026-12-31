@@ -37,12 +37,22 @@ function geometryConfidence(qualityDowngrade, hasIssues) {
  */
 export function buildPalmistryInterpretation({
   selectedHand,
+  confirmedHand,
+  dominantHand = 'unknown',
+  handIdentity = null,
   handShape,
   mounts = [],
   lineExtraction,
   qualityReport,
   qualityDowngrade = false,
 }) {
+  const effectiveHand = confirmedHand || selectedHand || null;
+  const safeDominant =
+    dominantHand === 'right' ||
+    dominantHand === 'left' ||
+    dominantHand === 'ambidextrous'
+      ? dominantHand
+      : 'unknown';
   const lines = lineExtraction?.lines || [];
   const interpretedLines = [];
   const uncertainLines = [];
@@ -291,10 +301,37 @@ export function buildPalmistryInterpretation({
       }
     : null;
 
-  const handTraditionNote =
-    selectedHand === 'left'
-      ? 'Read as your anatomical left hand—traditionally viewed in Western palmistry as reflecting inner temperament and natural tendencies.'
-      : 'Read as your anatomical right hand—traditionally viewed in Western palmistry as reflecting lived habits, choices, and outward direction.';
+  // Strictly separate photographed anatomical hand from dominant-hand tradition.
+  // Never assume right-handedness when dominance is unknown!
+  const interpretationLimitations = [];
+  let handTraditionNote = '';
+
+  if (safeDominant === 'unknown') {
+    handTraditionNote = effectiveHand
+      ? `Photographed hand identified as anatomical ${effectiveHand}. Dominant hand was not specified, so traditional dominant vs. non-dominant hand framing was omitted.`
+      : 'Dominant hand was not specified, so traditional dominant vs. non-dominant hand framing was omitted.';
+    interpretationLimitations.push(
+      'Dominant hand is unknown — dominant/non-dominant tradition notes were omitted.'
+    );
+  } else if (safeDominant === 'ambidextrous') {
+    handTraditionNote = effectiveHand
+      ? `Photographed hand identified as anatomical ${effectiveHand} (ambidextrous). In traditional palmistry, ambidextrous hands are read together as blending natural disposition and lived choices rather than assigning a single dominant role.`
+      : 'Ambidextrous preference noted — traditional readings avoid assigning a single dominant or non-dominant role.';
+  } else if (effectiveHand === safeDominant) {
+    handTraditionNote = `Photographed ${effectiveHand} hand matches your dominant (${safeDominant}) hand—traditionally viewed in Western palmistry as reflecting lived habits, choices, and outward direction.`;
+  } else if (effectiveHand === 'left' || effectiveHand === 'right') {
+    handTraditionNote = `Photographed ${effectiveHand} hand is your non-dominant hand (dominant hand: ${safeDominant})—traditionally viewed in Western palmistry as reflecting inner temperament and natural tendencies.`;
+  }
+
+  if (handIdentity?.mismatchDetected) {
+    interpretationLimitations.push(
+      `Manual correction applied: reading uses your verified ${handIdentity.confirmedHand} hand, which differs from automatic detection (${handIdentity.detectedHand}, ${Math.round(
+        (handIdentity.detectedConfidence || 0) * 100
+      )}%). Image observations themselves were not altered.`
+    );
+  } else if (handIdentity?.uncertaintyNote) {
+    interpretationLimitations.push(handIdentity.uncertaintyNote);
+  }
 
   const detectedSolidCount = interpretedLines.filter((l) => l.status === 'detected').length;
   const uncertainCount = uncertainLines.length;
@@ -329,8 +366,12 @@ export function buildPalmistryInterpretation({
   })();
 
   return {
-    selectedHand,
+    selectedHand: effectiveHand,
+    confirmedHand: effectiveHand,
+    dominantHand: safeDominant,
     handTraditionNote,
+    dominantHandInterpretationIncluded: safeDominant !== 'unknown',
+    interpretationLimitations,
     detectedCount: detectedSolidCount,
     uncertainCount,
     totalEvaluated: lines.length,
