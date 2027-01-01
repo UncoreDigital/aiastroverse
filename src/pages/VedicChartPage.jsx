@@ -9,6 +9,7 @@ import {
   findCityMatches,
 } from '../data/worldCities.js';
 import LocationPicker from '../components/LocationPicker.jsx';
+import { savedProfileToLocation } from '../services/locationSearchService.js';
 import { lookupTimezoneFromCoords } from '../utils/timezoneUtils.js';
 import { useCosmic } from '../context/CosmicContext.jsx';
 import { useUserData } from '../context/UserDataContext.jsx';
@@ -53,7 +54,7 @@ export default function VedicChartPage() {
   const [cityQuery, setCityQuery] = useState(initialSource?.city || '');
   const [selectedCity, setSelectedCity] = useState(() =>
     initialSource && !initialSource.customCoords
-      ? findCityEntry(initialSource.city, initialSource.country, initialSource.state)
+      ? savedProfileToLocation(initialSource)
       : null
   );
   const [useCustomCoords, setUseCustomCoords] = useState(Boolean(initialSource?.customCoords));

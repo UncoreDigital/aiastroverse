@@ -19,6 +19,15 @@ const authMock = vi.hoisted(() => ({
   unsubscribe: vi.fn(),
 }));
 
+vi.mock('../lib/googleIdentity.js', () => ({
+  googleClientId: '',
+  isGoogleIdentityConfigured: false,
+  loadGoogleIdentityScript: vi.fn(),
+  disableGoogleAutoSelect: () => {
+    window.google?.accounts?.id?.disableAutoSelect?.();
+  },
+}));
+
 vi.mock('../lib/supabase.js', () => ({
   isSupabaseConfigured: true,
   supabase: {

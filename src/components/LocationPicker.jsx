@@ -48,11 +48,17 @@ export default function LocationPicker({
   const [typeFilter, setTypeFilter] = useState('all');
   const [asyncState, setAsyncState] = useState({
     queryKey: '',
+    contextKey: '',
     results: null,
     isLoading: false,
+    isLoadingMore: false,
     needsMoreChars: 0,
     hasAdminMatch: false,
     sourceLoaded: false,
+    totalMatches: 0,
+    hasMore: false,
+    loadError: false,
+    nonLatinQuery: false,
   });
   const reqIdRef = useRef(0);
 
@@ -73,21 +79,28 @@ export default function LocationPicker({
     return base.filter((item) => item.placeType === typeFilter);
   }, [country, query, maxResults, typeFilter]);
 
-  const currentQueryKey = `${country}|${typeFilter}|${trimmedQuery}`;
+  const contextKey = `${country}|${typeFilter}`;
+  const currentQueryKey = `${contextKey}|${trimmedQuery}`;
 
   // Lazy extended India search (GeoNames + OSM static shards)
   useEffect(() => {
     if (selectedLocation || !isIndia || !trimmedQuery) {
       setAsyncState((prev) =>
-        prev.results === null && !prev.isLoading
+        prev.results === null && !prev.isLoading && !prev.loadError && !prev.nonLatinQuery
           ? prev
           : {
               queryKey: currentQueryKey,
+              contextKey,
               results: null,
               isLoading: false,
+              isLoadingMore: false,
               needsMoreChars: 0,
               hasAdminMatch: false,
               sourceLoaded: false,
+              totalMatches: 0,
+              hasMore: false,
+              loadError: false,
+              nonLatinQuery: false,
             }
       );
       return undefined;
@@ -97,6 +110,7 @@ export default function LocationPicker({
     setAsyncState((prev) => ({
       ...prev,
       isLoading: true,
+      isLoadingMore: false,
     }));
 
     const timer = setTimeout(async () => {
@@ -106,36 +120,98 @@ export default function LocationPicker({
           query: trimmedQuery,
           typeFilter,
           limit: maxResults,
+          offset: 0,
         });
         if (reqIdRef.current !== reqId) return;
         setAsyncState({
           queryKey: currentQueryKey,
+          contextKey,
           results: res.results,
           isLoading: false,
+          isLoadingMore: false,
           needsMoreChars: res.needsMoreChars,
           hasAdminMatch: res.hasAdminMatch,
           sourceLoaded: res.sourceLoaded,
+          totalMatches: res.totalMatches,
+          hasMore: Boolean(res.hasMore),
+          loadError: Boolean(res.loadError),
+          nonLatinQuery: Boolean(res.nonLatinQuery),
         });
       } catch {
         if (reqIdRef.current !== reqId) return;
         setAsyncState({
           queryKey: currentQueryKey,
+          contextKey,
           results: null,
           isLoading: false,
+          isLoadingMore: false,
           needsMoreChars: 0,
           hasAdminMatch: false,
           sourceLoaded: false,
+          totalMatches: 0,
+          hasMore: false,
+          loadError: true,
+          nonLatinQuery: false,
         });
       }
     }, 90);
 
     return () => clearTimeout(timer);
-  }, [country, currentQueryKey, isIndia, maxResults, selectedLocation, trimmedQuery, typeFilter]);
+  }, [
+    contextKey,
+    country,
+    currentQueryKey,
+    isIndia,
+    maxResults,
+    selectedLocation,
+    trimmedQuery,
+    typeFilter,
+  ]);
 
-  const displayedResults =
-    asyncState.queryKey === currentQueryKey && Array.isArray(asyncState.results)
-      ? asyncState.results
-      : syncResults;
+  const handleLoadMore = async () => {
+    if (asyncState.isLoadingMore || !asyncState.hasMore) return;
+    const currentOffset = Array.isArray(asyncState.results) ? asyncState.results.length : 0;
+    const reqId = reqIdRef.current;
+    setAsyncState((prev) => ({ ...prev, isLoadingMore: true }));
+    try {
+      const res = await searchLocations({
+        country,
+        query: trimmedQuery,
+        typeFilter,
+        limit: maxResults,
+        offset: currentOffset,
+      });
+      if (reqIdRef.current !== reqId) return;
+      setAsyncState((prev) => {
+        const merged = Array.isArray(prev.results) ? [...prev.results, ...res.results] : res.results;
+        return {
+          ...prev,
+          results: merged,
+          isLoadingMore: false,
+          totalMatches: res.totalMatches,
+          hasMore: Boolean(res.hasMore),
+        };
+      });
+    } catch {
+      if (reqIdRef.current !== reqId) return;
+      setAsyncState((prev) => ({ ...prev, isLoadingMore: false }));
+    }
+  };
+
+  // Avoid snapping back to empty curated results on keystrokes inside the same country/filter
+  const hasCurrentAsync =
+    asyncState.queryKey === currentQueryKey && Array.isArray(asyncState.results);
+  const canKeepPrevious =
+    asyncState.isLoading &&
+    asyncState.contextKey === contextKey &&
+    Array.isArray(asyncState.results) &&
+    asyncState.results.length > 0 &&
+    syncResults.length === 0;
+  const displayedResults = hasCurrentAsync
+    ? asyncState.results
+    : canKeepPrevious
+    ? asyncState.results
+    : syncResults;
 
   const matchedAliasHint = (entry) => {
     const qNorm = normalizeSearchText(trimmedQuery);
@@ -281,15 +357,32 @@ export default function LocationPicker({
                 );
               })
             ) : asyncState.isLoading ? (
-              <p className="city-empty-note">{t('loc.searching')}</p>
+              <p className="city-empty-note" aria-live="polite">{t('loc.searching')}</p>
+            ) : asyncState.nonLatinQuery ? (
+              <p className="city-empty-note" aria-live="polite">{t('loc.latinScriptHint')}</p>
             ) : asyncState.needsMoreChars > 0 ? (
-              <p className="city-empty-note">
+              <p className="city-empty-note" aria-live="polite">
                 {t('loc.moreChars', { count: asyncState.needsMoreChars })}
               </p>
             ) : (
-              <p className="city-empty-note">
+              <p className="city-empty-note" aria-live="polite">
                 {t('loc.noMatch')}
               </p>
+            )}
+
+            {hasCurrentAsync && asyncState.hasMore && !asyncState.isLoading && (
+              <button
+                type="button"
+                className="loc-show-more-btn"
+                onClick={handleLoadMore}
+                disabled={asyncState.isLoadingMore}
+              >
+                {asyncState.isLoadingMore
+                  ? t('loc.searching')
+                  : t('loc.showMore', {
+                      remaining: Math.max(0, asyncState.totalMatches - displayedResults.length),
+                    })}
+              </button>
             )}
 
             {asyncState.hasAdminMatch && !asyncState.isLoading && (
@@ -298,6 +391,12 @@ export default function LocationPicker({
               </p>
             )}
           </div>
+
+          {asyncState.loadError && !asyncState.isLoading && isIndia && trimmedQuery.length > 0 && (
+            <p className="loc-error-note" role="status">
+              {t('loc.gazetteerError')}
+            </p>
+          )}
 
           {asyncState.sourceLoaded && isIndia && (
             <p className="loc-attribution">

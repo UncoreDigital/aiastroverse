@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SYNASTRY_ASPECTS, SYNASTRY_CATEGORY_MAP } from '../data/synastryConfig.js';
 import { findCityEntry, findCityMatches } from '../data/worldCities.js';
+import { savedProfileToLocation } from '../services/locationSearchService.js';
 import { lookupTimezoneFromCoords } from '../utils/timezoneUtils.js';
 import { runSynastryAnalysis } from '../utils/synastry.js';
 import { getKolkataDateKey } from '../utils/dateUtils.js';
@@ -113,7 +114,7 @@ export default function SynastryPage() {
   const handleLoadFromProfile = () => {
     if (!activeChart?.meta) return;
     const m = activeChart.meta;
-    const presetCity = findCityEntry(m.city, m.country, m.state);
+    const presetCity = savedProfileToLocation(m);
     setPersonA({
       name: m.name || 'Me',
       dateOfBirth: m.dateOfBirth || '',

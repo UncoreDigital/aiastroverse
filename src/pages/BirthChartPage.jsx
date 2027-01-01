@@ -6,6 +6,7 @@ import {
   findCityMatches,
 } from '../data/worldCities.js';
 import LocationPicker from '../components/LocationPicker.jsx';
+import { savedProfileToLocation } from '../services/locationSearchService.js';
 import { HOUSE_THEMES } from '../data/birthChartInterpretations.js';
 import { lookupTimezoneFromCoords } from '../utils/timezoneUtils.js';
 import {
@@ -64,7 +65,7 @@ export default function BirthChartPage() {
   const [selectedCity, setSelectedCity] = useState(() => {
     if (!savedProfile) return null;
     if (savedProfile.customCoords) return null;
-    return findCityEntry(savedProfile.city, savedProfile.country, savedProfile.state);
+    return savedProfileToLocation(savedProfile);
   });
   const [useCustomCoords, setUseCustomCoords] = useState(
     Boolean(savedProfile?.customCoords)
@@ -279,11 +280,7 @@ export default function BirthChartPage() {
       setSelectedCity(
         accountBirthProfile.customCoords
           ? null
-          : findCityEntry(
-              accountBirthProfile.city,
-              accountBirthProfile.country,
-              accountBirthProfile.state
-            )
+          : savedProfileToLocation(accountBirthProfile)
       );
       setLastSubmittedInput(accountBirthProfile);
       onChartReady(chart);

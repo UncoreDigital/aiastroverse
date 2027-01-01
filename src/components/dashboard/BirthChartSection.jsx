@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { WORLD_COUNTRIES, findCityEntry } from '../../data/worldCities.js';
 import LocationPicker from '../LocationPicker.jsx';
+import { savedProfileToLocation } from '../../services/locationSearchService.js';
 import { lookupTimezoneFromCoords } from '../../utils/timezoneUtils.js';
 import { validateBirthInput } from '../../utils/birthChart.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
@@ -40,7 +41,7 @@ export default function BirthChartSection({
     setCustomLon(source?.customCoords ? String(source.lon) : '');
     setSelectedCity(
       source && !source.customCoords
-        ? findCityEntry(source.city, source.country, source.state)
+        ? savedProfileToLocation(source)
         : null
     );
     setErrors({});

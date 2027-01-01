@@ -449,6 +449,9 @@ export default {
     moreChars: 'Type {count} more letter(s) to search villages & localities.',
     noMatch: 'No match found. Try another spelling, district/taluka, or manual coordinates.',
     hint: 'Tip: Add a village or locality beside a district/taluka to narrow results.',
+    showMore: 'Show more results ({remaining} more)',
+    gazetteerError: 'Offline village directory could not load. Showing major cities only — retry or use manual coordinates.',
+    latinScriptHint: 'Please type the place name in English letters (e.g. Porbandar, Ahmedabad, Mumbai).',
   },
   dash: {
     pendingBanner: 'Database connection pending: Supabase is not configured here, so cloud saving is disabled.',
