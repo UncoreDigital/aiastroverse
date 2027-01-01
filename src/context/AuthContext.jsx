@@ -9,6 +9,10 @@ import {
 } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js';
 import {
+  disableGoogleAutoSelect,
+  isGoogleIdentityConfigured,
+} from '../lib/googleIdentity.js';
+import {
   formatAuthError,
   getAuthCallbackUrl,
   getResetPasswordUrl,
@@ -107,6 +111,37 @@ export function AuthProvider({ children }) {
     }
 
     return { error: null };
+  }, []);
+
+  const signInWithGoogleIdToken = useCallback(async ({ idToken, nonce }) => {
+    if (!supabase) {
+      return {
+        data: null,
+        error: 'Supabase authentication is not configured yet. Please add your environment variables.',
+      };
+    }
+
+    if (!idToken || !nonce) {
+      const message = 'Google sign-in could not be verified. Please try again.';
+      setAuthError(message);
+      return { data: null, error: message };
+    }
+
+    setAuthError(null);
+    const { data, error } = await supabase.auth.signInWithIdToken({
+      provider: 'google',
+      token: idToken,
+      nonce,
+    });
+
+    if (error) {
+      const message = formatAuthError(error);
+      setAuthError(message);
+      return { data: null, error: message };
+    }
+
+    setSession(data?.session ?? null);
+    return { data, error: null };
   }, []);
 
   const signInWithPassword = useCallback(async ({ email, password }) => {
@@ -225,6 +260,7 @@ export function AuthProvider({ children }) {
 
     setSession(null);
     setIsRecovery(false);
+    disableGoogleAutoSelect();
     return { error: null };
   }, []);
 
@@ -242,9 +278,11 @@ export function AuthProvider({ children }) {
       isLoading,
       isRecovery,
       isConfigured: isSupabaseConfigured,
+      isGoogleIdentityConfigured,
       authError,
       clearAuthError,
       signInWithGoogle,
+      signInWithGoogleIdToken,
       signInWithPassword,
       signUpWithPassword,
       requestPasswordReset,
@@ -260,6 +298,7 @@ export function AuthProvider({ children }) {
       authError,
       clearAuthError,
       signInWithGoogle,
+      signInWithGoogleIdToken,
       signInWithPassword,
       signUpWithPassword,
       requestPasswordReset,

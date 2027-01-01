@@ -1093,6 +1093,109 @@ a.dash-list-row:hover {
   padding-top: 0;
 }
 
+.google-gis-slot {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  overflow: hidden;
+}
+
+.auth-gis-fallback-note {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  margin-bottom: 0.65rem;
+  text-align: center;
+}
+
+/* Structured 6-Part Plain-Language Reading Format (A–F) */
+.reading-structured {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.reading-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.reading-block-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-lavender);
+}
+
+:is(html[lang='gu'], html[lang='hi']) .reading-block-label {
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.reading-examples {
+  margin: 0.15rem 0 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  color: var(--text-secondary);
+}
+
+.reading-strengths-list {
+  margin: 0.15rem 0 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  color: var(--text-primary);
+}
+
+.reading-action-box {
+  padding: 0.78rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid rgba(223, 192, 122, 0.24);
+  background: rgba(223, 192, 122, 0.06);
+}
+
+.reading-action-box .reading-block-label {
+  color: var(--accent-gold-soft);
+}
+
+.reading-workon-box {
+  padding: 0.65rem 0.85rem;
+  border-left: 2px solid rgba(183, 169, 230, 0.45);
+  background: rgba(183, 169, 230, 0.04);
+  border-radius: 0 10px 10px 0;
+}
+
+.reading-why-drawer {
+  margin-top: 0.25rem;
+}
+
+.reading-why-text {
+  margin-bottom: 0.45rem;
+  color: var(--text-secondary);
+}
+
+.reading-facts-list {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+:is(html[lang='gu'], html[lang='hi']) .reading-facts-list {
+  font-size: 0.875rem;
+}
+
 @media (max-width: 960px) {
   .lang-switcher-btn {
     padding: 0.32rem 0.5rem;

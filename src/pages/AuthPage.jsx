@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import PageMeta from '../components/PageMeta.jsx';
 import PasswordField from '../components/PasswordField.jsx';
@@ -6,6 +6,11 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import LanguageSwitcher from '../i18n/LanguageSwitcher.jsx';
 import {
+  googleClientId,
+  loadGoogleIdentityScript,
+} from '../lib/googleIdentity.js';
+import {
+  createOidcNoncePair,
   sanitizeNextPath,
   validateEmailOnly,
   validateLoginForm,
@@ -40,9 +45,11 @@ export default function AuthPage() {
     isAuthenticated,
     isLoading,
     isConfigured,
+    isGoogleIdentityConfigured,
     authError,
     clearAuthError,
     signInWithGoogle,
+    signInWithGoogleIdToken,
     signInWithPassword,
     signUpWithPassword,
     requestPasswordReset,
@@ -69,6 +76,125 @@ export default function AuthPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [pendingEmail, setPendingEmail] = useState('');
+  const [gisFailed, setGisFailed] = useState(false);
+
+  const gisSlotRef = useRef(null);
+  const nonceRef = useRef(null);
+  const gisInFlightRef = useRef(false);
+  const gisMountedRef = useRef(true);
+
+  const shouldUseGis =
+    isConfigured &&
+    isGoogleIdentityConfigured &&
+    (mode === 'login' || mode === 'signup');
+
+  const initAndRenderGis = useCallback(
+    async (gis, activeMode, activeLang, isCancelled = () => false) => {
+      const container = gisSlotRef.current;
+      if (!container || !gisMountedRef.current || isCancelled()) return;
+
+      const noncePair = await createOidcNoncePair();
+      if (!gisMountedRef.current || !gisSlotRef.current || isCancelled()) return;
+      nonceRef.current = noncePair;
+
+      const handleCredential = async (response) => {
+        if (gisInFlightRef.current) return;
+        const rawNonce = nonceRef.current?.rawNonce;
+        // Consume nonce immediately so it is never replayed in memory.
+        nonceRef.current = null;
+
+        const idToken = response?.credential;
+        if (!idToken || !rawNonce) {
+          setLocalError('Google sign-in could not be verified. Please try again.');
+          try {
+            await initAndRenderGis(gis, activeMode, activeLang);
+          } catch {
+            if (gisMountedRef.current) setGisFailed(true);
+          }
+          return;
+        }
+
+        gisInFlightRef.current = true;
+        setLocalError('');
+        clearAuthError();
+        setIsGoogleLoading(true);
+
+        const { error } = await signInWithGoogleIdToken({
+          idToken,
+          nonce: rawNonce,
+        });
+
+        gisInFlightRef.current = false;
+        if (!gisMountedRef.current) return;
+
+        if (error) {
+          setLocalError(error);
+          setIsGoogleLoading(false);
+          // Rotate to a fresh nonce pair so the user can retry cleanly.
+          try {
+            await initAndRenderGis(gis, activeMode, activeLang);
+          } catch {
+            if (gisMountedRef.current) setGisFailed(true);
+          }
+          return;
+        }
+
+        setIsGoogleLoading(false);
+        navigate(nextPath, { replace: true });
+      };
+
+      gis.initialize({
+        client_id: googleClientId,
+        nonce: noncePair.hashedNonce,
+        callback: handleCredential,
+        ux_mode: 'popup',
+        auto_select: false,
+        cancel_on_tap_outside: true,
+      });
+
+      const measuredWidth = Math.round(gisSlotRef.current.clientWidth || 320);
+      const buttonWidth = Math.min(360, Math.max(240, measuredWidth));
+      gisSlotRef.current.innerHTML = '';
+      gis.renderButton(gisSlotRef.current, {
+        theme: 'outline',
+        size: 'large',
+        shape: 'pill',
+        width: buttonWidth,
+        text: activeMode === 'signup' ? 'signup_with' : 'continue_with',
+        locale: activeLang === 'gu' ? 'gu' : activeLang === 'hi' ? 'hi' : 'en',
+      });
+    },
+    [clearAuthError, navigate, nextPath, signInWithGoogleIdToken]
+  );
+
+  useEffect(() => {
+    gisMountedRef.current = true;
+    return () => {
+      gisMountedRef.current = false;
+      nonceRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!shouldUseGis || gisFailed || isAuthenticated) return undefined;
+
+    let cancelled = false;
+
+    loadGoogleIdentityScript()
+      .then((gis) => {
+        if (cancelled || !gisMountedRef.current) return undefined;
+        return initAndRenderGis(gis, mode, lang, () => cancelled);
+      })
+      .catch(() => {
+        if (cancelled || !gisMountedRef.current) return;
+        nonceRef.current = null;
+        setGisFailed(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [gisFailed, initAndRenderGis, isAuthenticated, lang, mode, shouldUseGis]);
 
   if (!isLoading && isAuthenticated) {
     return <Navigate to={nextPath} replace />;
@@ -328,21 +454,38 @@ export default function AuthPage() {
 
               {mode !== 'forgot' && (
                 <>
-                  <button
-                    type="button"
-                    className="google-auth-btn"
-                    onClick={handleGoogleAuth}
-                    disabled={busy || !isConfigured}
-                  >
-                    <GoogleMark />
-                    <span>
-                      {isGoogleLoading
-                        ? t('auth.redirectingGoogle')
-                        : mode === 'login'
-                        ? t('auth.continueGoogle')
-                        : t('auth.signUpGoogle')}
-                    </span>
-                  </button>
+                  {shouldUseGis && !gisFailed ? (
+                    <div
+                      className="google-gis-slot"
+                      ref={gisSlotRef}
+                      aria-busy={isGoogleLoading}
+                    />
+                  ) : (
+                    <>
+                      {shouldUseGis && gisFailed && (
+                        <p className="auth-gis-fallback-note" role="status">
+                          {t('auth.gisBlockedNote')}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        className="google-auth-btn"
+                        onClick={handleGoogleAuth}
+                        disabled={busy || !isConfigured}
+                      >
+                        <GoogleMark />
+                        <span>
+                          {isGoogleLoading
+                            ? t('auth.redirectingGoogle')
+                            : shouldUseGis && gisFailed
+                            ? t('auth.gisFallbackBtn')
+                            : mode === 'login'
+                            ? t('auth.continueGoogle')
+                            : t('auth.signUpGoogle')}
+                        </span>
+                      </button>
+                    </>
+                  )}
 
                   <div className="auth-divider" aria-hidden="true">
                     <span>{t('auth.orEmail')}</span>

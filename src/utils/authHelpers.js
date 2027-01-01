@@ -66,6 +66,34 @@ export function getResetPasswordUrl() {
 }
 
 /**
+ * Generates a fresh cryptographic OIDC nonce pair strictly in memory using Web Crypto:
+ * - `hashedNonce` (SHA-256 lowercase hex) is passed to Google Identity Services.
+ * - `rawNonce` (URL-safe base64 from 32 random bytes) is passed to Supabase `signInWithIdToken`.
+ * Never stored in localStorage or sessionStorage.
+ */
+export async function createOidcNoncePair() {
+  const cryptoObj = globalThis.crypto;
+  if (!cryptoObj?.getRandomValues || !cryptoObj?.subtle) {
+    throw new Error('Secure cryptography is unavailable in this browser.');
+  }
+
+  const bytes = new Uint8Array(32);
+  cryptoObj.getRandomValues(bytes);
+  const rawNonce = btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+  const encoded = new TextEncoder().encode(rawNonce);
+  const hashBuffer = await cryptoObj.subtle.digest('SHA-256', encoded);
+  const hashedNonce = Array.from(new Uint8Array(hashBuffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+
+  return { rawNonce, hashedNonce };
+}
+
+/**
  * Validates email + password for the login form.
  */
 export function validateLoginForm({ email, password }) {

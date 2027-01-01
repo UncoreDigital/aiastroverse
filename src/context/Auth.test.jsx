@@ -8,6 +8,7 @@ const authMock = vi.hoisted(() => ({
   onAuthStateChange: vi.fn(),
   signInWithPassword: vi.fn(),
   signInWithOAuth: vi.fn(),
+  signInWithIdToken: vi.fn(),
   signUp: vi.fn(),
   resetPasswordForEmail: vi.fn(),
   updateUser: vi.fn(),
@@ -26,6 +27,7 @@ vi.mock('../lib/supabase.js', () => ({
       onAuthStateChange: authMock.onAuthStateChange,
       signInWithPassword: authMock.signInWithPassword,
       signInWithOAuth: authMock.signInWithOAuth,
+      signInWithIdToken: authMock.signInWithIdToken,
       signUp: authMock.signUp,
       resetPasswordForEmail: authMock.resetPasswordForEmail,
       updateUser: authMock.updateUser,
@@ -160,6 +162,8 @@ describe('Supabase Authentication flows', () => {
 
   it('restores an existing session on refresh, lets the user sign out to /auth, and blocks re-entry to /', async () => {
     const user = userEvent.setup();
+    const disableAutoSelect = vi.fn();
+    window.google = { accounts: { id: { disableAutoSelect } } };
     authMock.getSession.mockResolvedValue({ data: { session: fakeSession }, error: null });
     authMock.signOut.mockResolvedValue({ error: null });
 
@@ -181,6 +185,8 @@ describe('Supabase Authentication flows', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
 
     expect(authMock.signOut).toHaveBeenCalledTimes(1);
+    expect(disableAutoSelect).toHaveBeenCalledTimes(1);
+    delete window.google;
     expect(
       await screen.findByRole('heading', { name: 'Sign in to your account' })
     ).toBeInTheDocument();

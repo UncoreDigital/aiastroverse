@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageMeta from '../components/PageMeta.jsx';
 import VedicChartSvg from '../components/vedic/VedicChartSvg.jsx';
+import StructuredReadingSection from '../components/StructuredReadingSection.jsx';
 import {
   WORLD_COUNTRIES,
   findCityEntry,
@@ -597,23 +598,18 @@ export default function VedicChartPage() {
           {activeTab === 'insights' && displayInterp && (
             <section className="vedic-panel vedic-insights-grid" aria-label="Vedic Reading">
               {displayInterp.sections.map((sec) => (
-                <article key={sec.id} className="insight-card">
-                  <h2 className="insight-title">{sec.title}</h2>
-                  <p>{sec.meaning}</p>
-                  {sec.watchFor && (
-                    <p className="space-muted-note" style={{ marginTop: '0.55rem' }}>
-                      <strong>{t('common.watchFor')}:</strong> {sec.watchFor}
-                    </p>
-                  )}
-                  {sec.fact && (
-                    <details className="horoscope-factors-drawer" style={{ marginTop: '0.75rem' }}>
-                      <summary>{t('common.chartDetails')}</summary>
-                      <div className="horoscope-factors-body">
-                        <p className="vedic-fact-line">{sec.fact}</p>
-                      </div>
-                    </details>
-                  )}
-                </article>
+                <StructuredReadingSection
+                  key={sec.id}
+                  title={sec.title}
+                  meaning={sec.meaning}
+                  examples={sec.examples}
+                  strengths={sec.strengths}
+                  workOn={sec.workOn || sec.watchFor}
+                  action={sec.action}
+                  why={sec.why}
+                  fact={sec.fact}
+                  facts={sec.facts}
+                />
               ))}
             </section>
           )}

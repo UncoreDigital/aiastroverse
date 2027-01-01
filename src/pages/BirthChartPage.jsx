@@ -24,6 +24,7 @@ import PageMeta from '../components/PageMeta.jsx';
 import NatalChartWheel from '../components/NatalChartWheel.jsx';
 import PersonalDailyReading from '../components/PersonalDailyReading.jsx';
 import ZodiacGlyph from '../components/ZodiacGlyph.jsx';
+import StructuredReadingSection from '../components/StructuredReadingSection.jsx';
 import { useLanguage } from '../i18n/LanguageContext.jsx';
 import { localizeNatalReport } from '../i18n/readings/westernTranslations.js';
 import {
@@ -944,26 +945,58 @@ export default function BirthChartPage() {
             <h2 id="report-heading" className="sr-only">
               Personalised Natal Report
             </h2>
-            <article className="insight-card">
-              <h3 className="insight-title">{t('birthChart.corePersonality')}</h3>
-              <p>{report.corePersonality}</p>
-            </article>
-            <article className="insight-card">
-              <h3 className="insight-title">{t('birthChart.emotionalTendencies')}</h3>
-              <p>{report.emotionalTendencies}</p>
-            </article>
-            <article className="insight-card">
-              <h3 className="insight-title">{t('birthChart.communicationStyle')}</h3>
-              <p>{report.communicationStyle}</p>
-            </article>
-            <article className="insight-card">
-              <h3 className="insight-title">{t('birthChart.loveAndRelationships')}</h3>
-              <p>{report.loveAndRelationships}</p>
-            </article>
-            <article className="insight-card">
-              <h3 className="insight-title">{t('birthChart.careerAndAmbition')}</h3>
-              <p>{report.careerAndAmbition}</p>
-            </article>
+            {(() => {
+              const findById = (id) => (report.findings || []).find((f) => f.id === id);
+              const coreF = findById('core_identity');
+              const emoF = findById('emotional_world');
+              const commF = findById('communication_style');
+              const loveF = findById('love_relationships');
+              const careerF = findById('career_ambition');
+              return (
+                <>
+                  <StructuredReadingSection
+                    headingLevel="h3"
+                    title={t('birthChart.corePersonality')}
+                    meaning={report.corePersonality}
+                    why={coreF?.observation || ''}
+                    facts={coreF?.supportingFactors || []}
+                    limitation={coreF?.limitations || ''}
+                  />
+                  <StructuredReadingSection
+                    headingLevel="h3"
+                    title={t('birthChart.emotionalTendencies')}
+                    meaning={report.emotionalTendencies}
+                    why={emoF?.observation || ''}
+                    facts={emoF?.supportingFactors || []}
+                    limitation={emoF?.limitations || ''}
+                  />
+                  <StructuredReadingSection
+                    headingLevel="h3"
+                    title={t('birthChart.communicationStyle')}
+                    meaning={report.communicationStyle}
+                    why={commF?.observation || ''}
+                    facts={commF?.supportingFactors || []}
+                    limitation={commF?.limitations || ''}
+                  />
+                  <StructuredReadingSection
+                    headingLevel="h3"
+                    title={t('birthChart.loveAndRelationships')}
+                    meaning={report.loveAndRelationships}
+                    why={loveF?.observation || ''}
+                    facts={loveF?.supportingFactors || []}
+                    limitation={loveF?.limitations || ''}
+                  />
+                  <StructuredReadingSection
+                    headingLevel="h3"
+                    title={t('birthChart.careerAndAmbition')}
+                    meaning={report.careerAndAmbition}
+                    why={careerF?.observation || ''}
+                    facts={careerF?.supportingFactors || []}
+                    limitation={careerF?.limitations || ''}
+                  />
+                </>
+              );
+            })()}
             <article className="insight-card">
               <h3 className="insight-title">{t('birthChart.strengths')}</h3>
               <ul className="insight-list">

@@ -32,6 +32,14 @@
   --shadow-card: 0 14px 36px rgba(2, 5, 16, 0.42);
   --shadow-card-hover: 0 20px 44px rgba(2, 5, 16, 0.54);
   --container-max: 1200px;
+
+  /* Language-aware Indic typography tokens (applied only for gu / hi) */
+  --indic-body-size: 17px;
+  --indic-small-size: 14px;
+  --indic-h1-size: clamp(1.75rem, 4.2vw, 2.125rem); /* 28px–34px */
+  --indic-h2-size: clamp(1.375rem, 3vw, 1.625rem); /* 22px–26px */
+  --indic-h3-size: 1.25rem; /* 20px */
+  --indic-line-height: 1.78;
 }
 
 *,
@@ -47,7 +55,8 @@ html {
 
 html[lang='gu'] body {
   font-family: 'Noto Sans Gujarati', 'Plus Jakarta Sans', system-ui, sans-serif;
-  line-height: 1.72;
+  font-size: var(--indic-body-size);
+  line-height: var(--indic-line-height);
 }
 
 html[lang='gu'] h1,
@@ -59,7 +68,8 @@ html[lang='gu'] h4 {
 
 html[lang='hi'] body {
   font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', system-ui, sans-serif;
-  line-height: 1.72;
+  font-size: var(--indic-body-size);
+  line-height: var(--indic-line-height);
 }
 
 html[lang='hi'] h1,
@@ -67,6 +77,112 @@ html[lang='hi'] h2,
 html[lang='hi'] h3,
 html[lang='hi'] h4 {
   font-family: 'Noto Sans Devanagari', 'Cormorant Garamond', Georgia, serif;
+}
+
+/* Consistent readable scale & spacing for Gujarati & Hindi without bloating English or icons */
+:is(html[lang='gu'], html[lang='hi']) h1,
+:is(html[lang='gu'], html[lang='hi']) .app-page-title,
+:is(html[lang='gu'], html[lang='hi']) .page-title {
+  font-size: var(--indic-h1-size);
+  line-height: 1.38;
+}
+
+:is(html[lang='gu'], html[lang='hi']) h2,
+:is(html[lang='gu'], html[lang='hi']) .section-title,
+:is(html[lang='gu'], html[lang='hi']) .insight-title {
+  font-size: var(--indic-h2-size);
+  line-height: 1.42;
+}
+
+:is(html[lang='gu'], html[lang='hi']) h3 {
+  font-size: var(--indic-h3-size);
+  line-height: 1.45;
+}
+
+:is(html[lang='gu'], html[lang='hi']) p {
+  line-height: var(--indic-line-height);
+  overflow-wrap: break-word;
+}
+
+:is(html[lang='gu'], html[lang='hi']) p + p {
+  margin-top: 0.78em;
+}
+
+:is(html[lang='gu'], html[lang='hi']) :is(
+  small,
+  .sign-dates,
+  .meta-pill,
+  .record-badge,
+  .feature-highlight-eyebrow,
+  .page-eyebrow,
+  .section-eyebrow,
+  .space-muted-note,
+  .space-record-meta,
+  .feature-disclaimer,
+  .app-footer-copy,
+  .dropdown-item-desc,
+  .dash-tile-label,
+  .dash-quick-tile small,
+  .dash-list-body small,
+  .vedic-footnote,
+  .horoscope-factors-drawer summary
+) {
+  font-size: max(var(--indic-small-size), 0.875rem);
+  line-height: 1.62;
+}
+
+:is(html[lang='gu'], html[lang='hi']) :is(
+  button:not(.palm-shutter-btn):not(.modal-close-btn):not(.mobile-menu-toggle):not(.mobile-back-btn),
+  input,
+  select,
+  textarea,
+  label,
+  .field-label
+) {
+  font-size: 0.96rem;
+  line-height: 1.5;
+}
+
+:is(html[lang='gu'], html[lang='hi']) :is(
+  .vedic-table th,
+  .vedic-table td,
+  .placements-table th,
+  .placements-table td,
+  .synastry-aspects-table th,
+  .synastry-aspects-table td
+) {
+  font-size: 0.94rem;
+  line-height: 1.6;
+  padding-block: 0.72rem;
+}
+
+:is(html[lang='gu'], html[lang='hi']) :is(
+  .nav-dropdown-menu,
+  .account-dropdown,
+  .lang-selector-menu
+) {
+  min-width: 14.5rem;
+  max-width: min(92vw, 22rem);
+}
+
+:is(html[lang='gu'], html[lang='hi']) .dropdown-item-link {
+  white-space: normal;
+}
+
+:is(html[lang='gu'], html[lang='hi']) .bottom-nav-item span {
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
+:is(html[lang='gu'], html[lang='hi']) .app-bottom-nav {
+  min-height: calc(4.45rem + env(safe-area-inset-bottom, 0px));
+}
+
+:is(html[lang='gu'], html[lang='hi']) .feature-card,
+:is(html[lang='gu'], html[lang='hi']) .insight-card,
+:is(html[lang='gu'], html[lang='hi']) .palm-line-card,
+:is(html[lang='gu'], html[lang='hi']) .zodiac-card {
+  overflow-wrap: break-word;
 }
 
 body {
