@@ -155,6 +155,26 @@ create table if not exists public.birth_profiles (
   updated_at timestamptz not null default now()
 );
 
+-- Ensure existing databases created before 20261231000100 receive location metadata columns
+alter table public.birth_profiles
+  add column if not exists state text not null default '';
+
+alter table public.birth_profiles
+  add column if not exists district text not null default '';
+
+alter table public.birth_profiles
+  add column if not exists taluka text not null default '';
+
+alter table public.birth_profiles
+  add column if not exists coord_quality text not null default '';
+
+alter table public.birth_profiles
+  drop constraint if exists birth_profiles_coord_quality_check;
+
+alter table public.birth_profiles
+  add constraint birth_profiles_coord_quality_check
+  check (coord_quality in ('', 'settlement', 'admin_center', 'area_center'));
+
 create index if not exists idx_birth_profiles_dob on public.birth_profiles (date_of_birth);
 
 drop trigger if exists trg_birth_profiles_updated_at on public.birth_profiles;
@@ -493,6 +513,9 @@ create policy "Users can delete their own palm images"
   );
 
 commit;
+
+-- Refresh PostgREST schema cache so newly added columns are visible immediately.
+notify pgrst, 'reload schema';
 
 -- ----------------------------------------------------------------------------
 -- Optional: Backfill profiles for any auth.users created BEFORE this script

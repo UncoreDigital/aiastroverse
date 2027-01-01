@@ -105,39 +105,108 @@ describe('cosmicDataService', () => {
     });
     expect(updated.data.displayName).toBe('Aria Nova');
 
-    mockState.from.mockImplementationOnce(() =>
-      createQueryBuilder({
-        data: {
-          user_id: 'u-1',
-          display_name: '',
-          date_of_birth: '1996-08-14',
-          time_of_birth: '09:30:00',
-          time_unknown: false,
-          city: 'Mumbai',
-          country: 'India',
-          latitude: 19.076,
-          longitude: 72.8777,
-          timezone: 'Asia/Kolkata',
-          custom_coords: false,
-        },
-        error: null,
-      })
-    );
+    const birthBuilder = createQueryBuilder({
+      data: {
+        user_id: 'u-1',
+        display_name: '',
+        date_of_birth: '1996-08-14',
+        time_of_birth: '09:30:00',
+        time_unknown: false,
+        city: 'Ranavav',
+        state: 'Gujarat',
+        district: 'Porbandar',
+        taluka: 'Ranavav',
+        country: 'India',
+        latitude: 21.68,
+        longitude: 69.75,
+        timezone: 'Asia/Kolkata',
+        coord_quality: 'settlement',
+        custom_coords: false,
+      },
+      error: null,
+    });
+    mockState.from.mockImplementationOnce(() => birthBuilder);
     const birth = await upsertBirthProfile({
       userId: 'u-1',
       birthInput: {
         dateOfBirth: '1996-08-14',
         timeOfBirth: '09:30',
         timeUnknown: false,
+        city: 'Ranavav',
+        state: 'Gujarat',
+        district: 'Porbandar',
+        taluka: 'Ranavav',
+        country: 'India',
+        lat: 21.68,
+        lon: 69.75,
+        timeZone: 'Asia/Kolkata',
+        coordQuality: 'settlement',
+      },
+    });
+    expect(birthBuilder.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        city: 'Ranavav',
+        state: 'Gujarat',
+        district: 'Porbandar',
+        taluka: 'Ranavav',
+        coord_quality: 'settlement',
+      }),
+      { onConflict: 'user_id' }
+    );
+    expect(birth.data.city).toBe('Ranavav');
+    expect(birth.data.state).toBe('Gujarat');
+    expect(birth.data.district).toBe('Porbandar');
+    expect(birth.data.taluka).toBe('Ranavav');
+    expect(birth.data.coordQuality).toBe('settlement');
+    expect(birth.data.timeOfBirth).toBe('09:30');
+
+    // Invalid or omitted coordQuality is safely coerced to '' for DB check constraint
+    const customBirthBuilder = createQueryBuilder({
+      data: {
+        user_id: 'u-1',
+        display_name: '',
+        date_of_birth: '1996-08-14',
+        time_of_birth: null,
+        time_unknown: true,
+        city: 'Mumbai',
+        state: '',
+        district: '',
+        taluka: '',
+        country: 'India',
+        latitude: 19.076,
+        longitude: 72.8777,
+        timezone: 'Asia/Kolkata',
+        coord_quality: '',
+        custom_coords: true,
+      },
+      error: null,
+    });
+    mockState.from.mockImplementationOnce(() => customBirthBuilder);
+    const customBirth = await upsertBirthProfile({
+      userId: 'u-1',
+      birthInput: {
+        dateOfBirth: '1996-08-14',
+        timeUnknown: true,
         city: 'Mumbai',
         country: 'India',
         lat: 19.076,
         lon: 72.8777,
         timeZone: 'Asia/Kolkata',
+        coordQuality: 'invalid_value',
+        customCoords: true,
       },
     });
-    expect(birth.data.city).toBe('Mumbai');
-    expect(birth.data.timeOfBirth).toBe('09:30');
+    expect(customBirthBuilder.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        state: '',
+        district: '',
+        taluka: '',
+        coord_quality: '',
+        custom_coords: true,
+      }),
+      { onConflict: 'user_id' }
+    );
+    expect(customBirth.data.coordQuality).toBe('');
 
     mockState.from.mockImplementationOnce(() => createQueryBuilder({ error: null }));
     const del = await deleteBirthProfile('u-1');
