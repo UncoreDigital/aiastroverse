@@ -24,10 +24,9 @@ const MAJOR_ARCANA = [
     element: 'Air',
     keywords: ['Beginnings', 'Curiosity', 'Trust'],
     uprightMeaning:
-      'An invitation to greet the unfamiliar with an open heart, light luggage, and playful curiosity.',
-    reflection:
-      'Where could a small, mindful leap open space for something refreshing today?',
-    affirmation: 'I welcome new chapters with curiosity and steady awareness.',
+      'Start before everything feels nailed down. A small honest experiment beats waiting for ideal certainty.',
+    reflection: 'What small step can you try today without over-preparing?',
+    affirmation: 'I can learn as I go.',
     motif: 'sun-compass',
   },
   {
@@ -40,10 +39,9 @@ const MAJOR_ARCANA = [
     element: 'Air',
     keywords: ['Focus', 'Resourcefulness', 'Intention'],
     uprightMeaning:
-      'The tools and insight you need are already within reach; focused intention turns ideas into reality.',
-    reflection:
-      'Which single creative effort deserves your undivided attention right now?',
-    affirmation: 'I channel my energy with clarity and resourceful grace.',
+      'You already have what you need to start. Narrow your focus to one effort and follow it through.',
+    reflection: 'Which single task deserves your full attention today?',
+    affirmation: 'Focused effort turns ideas into real progress.',
     motif: 'infinity-wand',
   },
   {
@@ -56,10 +54,9 @@ const MAJOR_ARCANA = [
     element: 'Water',
     keywords: ['Intuition', 'Stillness', 'Inner Wisdom'],
     uprightMeaning:
-      'Quiet observation reveals nuances that busy noise can easily hide. Trust your calm inner knowing.',
-    reflection:
-      'What subtle feeling becomes clearer when you pause before responding?',
-    affirmation: 'I honour the quiet wisdom living beneath the surface.',
+      'Slow down and watch before jumping in. Quiet observation shows details loud advice tends to miss.',
+    reflection: 'What becomes clearer when you wait before replying?',
+    affirmation: 'I trust quiet observation.',
     motif: 'crescent-pillars',
   },
   {
@@ -184,10 +181,9 @@ const MAJOR_ARCANA = [
     element: 'Fire',
     keywords: ['Cycles', 'Timing', 'Adaptability'],
     uprightMeaning:
-      'Life moves in turning seasons; meeting change with grace opens doors hidden in the moment.',
-    reflection:
-      'How can you stay centred while a chapter around you gently shifts?',
-    affirmation: 'I flow with life’s turning cycles with openness and poise.',
+      'Life is turning a corner. Stay adaptable instead of gripping plans that already shifted.',
+    reflection: 'What gets easier if you adjust to the change right in front of you?',
+    affirmation: 'I stay steady when timing shifts.',
     motif: 'celestial-wheel',
   },
   {
@@ -232,10 +228,9 @@ const MAJOR_ARCANA = [
     element: 'Water',
     keywords: ['Renewal', 'Release', 'Transition'],
     uprightMeaning:
-      'Symbolic of natural endings that clear fertile ground for renewal, growth, and honest transformation.',
-    reflection:
-      'Which outdated habit or expectation are you gently ready to set down?',
-    affirmation: 'I release what has run its course and welcome gentle renewal.',
+      'A chapter is closing out cleanly. Stop pouring energy into something that already ran its course.',
+    reflection: 'Which habit or commitment are you finally ready to drop?',
+    affirmation: 'Letting go clears room for what fits now.',
     motif: 'eclipse-rose',
   },
   {
@@ -264,10 +259,9 @@ const MAJOR_ARCANA = [
     element: 'Earth',
     keywords: ['Awareness', 'Attachments', 'Freedom'],
     uprightMeaning:
-      'Illuminating unhelpful loops or distractions reminds you that small conscious choices restore freedom.',
-    reflection:
-      'Is there a comforting habit that quietly drains more energy than it gives?',
-    affirmation: 'Awareness empowers me to choose freedom and balance.',
+      'A comforting habit may be costing more energy than it gives back. Notice the loop before changing it.',
+    reflection: 'Which reflex habit quietly drains you every week?',
+    affirmation: 'Noticing a pattern gives me room to change it.',
     motif: 'broken-chain',
   },
   {
@@ -280,10 +274,9 @@ const MAJOR_ARCANA = [
     element: 'Fire',
     keywords: ['Breakthrough', 'Truth', 'Rebuilding'],
     uprightMeaning:
-      'Sudden clarity can shake loose fragile assumptions, creating space to rebuild on honest ground.',
-    reflection:
-      'What truth has become easier to embrace now that illusion has cleared?',
-    affirmation: 'I meet unexpected shifts with resilience and grounded courage.',
+      'Something shaky finally cracked—uncomfortable, yes, but now you know what is actually real.',
+    reflection: 'What truth is easier to deal with now that guesswork is gone?',
+    affirmation: 'I can rebuild on honest ground.',
     motif: 'lightning-spire',
   },
   {
@@ -296,10 +289,9 @@ const MAJOR_ARCANA = [
     element: 'Air',
     keywords: ['Hope', 'Renewal', 'Inspiration'],
     uprightMeaning:
-      'Quiet optimism returns like steady starlight—inviting healing, creative wonder, and calm faith.',
-    reflection:
-      'What small sign of hope or beauty stands out in your life today?',
-    affirmation: 'I trust my quiet light and allow hope to guide my steps.',
+      'Hope feels quiet rather than dramatic right now. Keep taking small steady steps instead of forcing speed.',
+    reflection: 'What small sign tells you things are steadier than they felt last month?',
+    affirmation: 'Steady steps are enough.',
     motif: 'eight-point-star',
   },
   {
@@ -312,10 +304,9 @@ const MAJOR_ARCANA = [
     element: 'Water',
     keywords: ['Dreams', 'Mystery', 'Intuition'],
     uprightMeaning:
-      'Not every answer arrives in sharp daylight; move gently with uncertainty and listen to subtle cues.',
-    reflection:
-      'Can you separate today’s real facts from late-night imagination?',
-    affirmation: 'I walk patiently through mystery, guided by steady breath.',
+      'Not everything is clear yet—do not turn guesswork into a final conclusion tonight.',
+    reflection: 'What is a real fact here, and what is just late-night worry?',
+    affirmation: 'I can wait for facts before deciding.',
     motif: 'full-crescent-moon',
   },
   {

@@ -6,6 +6,7 @@ import DailyHoroscopePage from './DailyHoroscopePage.jsx';
 import { buildPersonalisedDailyReading } from '../engine/transits/personalDailyReading.js';
 import { useCosmic } from '../context/CosmicContext.jsx';
 import { useUserData } from '../context/UserDataContext.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 const ROUTE_TO_PATH = {
   daily: '/horoscope',
@@ -17,6 +18,7 @@ const ROUTE_TO_PATH = {
 
 export default function HoroscopePage() {
   const navigate = useNavigate();
+  const { lang, t } = useLanguage();
   const {
     localDateDisplay,
     localDateKey,
@@ -93,12 +95,26 @@ export default function HoroscopePage() {
         ) : (
           <div className="personal-promo-strip">
             <p>
-              <strong>Want a reading based on your own birth chart?</strong>{' '}
-              Enter your birth details to unlock personalised daily transits
-              distinct from the general Sun-sign horoscopes below.
+              {lang === 'gu' ? (
+                <>
+                  <strong>તમારી પોતાની જન્મકુંડળી પરથી રીડિંગ જોઈએ છે?</strong>{' '}
+                  તમારી જન્મ વિગતો દાખલ કરો અને સામાન્ય રાશિફળથી અલગ વ્યક્તિગત દૈનિક અસરો જુઓ.
+                </>
+              ) : lang === 'hi' ? (
+                <>
+                  <strong>अपनी जन्मकुंडली के आधार पर रीडिंग चाहिए?</strong>{' '}
+                  अपना जन्म विवरण डालें और सामान्य राशिफल से अलग व्यक्तिगत दैनिक प्रभाव देखें।
+                </>
+              ) : (
+                <>
+                  <strong>Want a reading based on your own birth chart?</strong>{' '}
+                  Enter your birth details to unlock personalised daily transits
+                  distinct from the general Sun-sign horoscopes below.
+                </>
+              )}
             </p>
             <Link to="/birth-chart" className="secondary-cosmic-btn">
-              Open My Cosmic Profile →
+              {t('nav.birthChart')} →
             </Link>
           </div>
         )}

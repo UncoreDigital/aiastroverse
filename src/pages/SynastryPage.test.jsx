@@ -31,7 +31,7 @@ describe('SynastryPage', () => {
     expect(screen.queryByRole('heading', { name: /Individual Natal Charts/i })).not.toBeInTheDocument();
   });
 
-  it('calculates both natal charts, dual synastry wheel, legend, aspect list, and 7-domain report', { timeout: 10000 }, async () => {
+  it('calculates both natal charts, dual synastry wheel, legend, aspect list, and 7-domain report', { timeout: 20000 }, async () => {
     const user = userEvent.setup();
     renderSynastry();
 

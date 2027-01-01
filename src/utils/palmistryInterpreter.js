@@ -257,20 +257,16 @@ export function buildPalmistryInterpretation({
       )} ${leadLine.name.toLowerCase()}.`,
       traditionalInterpretation:
         profile.shapeId === 'earth' || profile.shapeId === 'fire'
-          ? `Action-oriented ${shapeInfo.name} geometry paired with a ${humanize(
-              leadLine.metrics.curvature
-            )} ${leadLine.name.toLowerCase()} reflects blending practical immediacy with ${
+          ? `You tend to act first and refine later—${
               leadLine.metrics.curvature === 'straight'
-                ? 'direct, uncluttered choices'
-                : 'adaptable reflection'
-            }.`
-          : `Reflective ${shapeInfo.name} geometry paired with a ${humanize(
-              leadLine.metrics.curvature
-            )} ${leadLine.name.toLowerCase()} highlights pairing nuance and observation with ${
+                ? 'keeping choices simple and direct rather than circling back.'
+                : 'leaving enough room to change course if the facts shift.'
+            }`
+          : `You read the room before moving—${
               leadLine.metrics.curvature === 'straight'
-                ? 'grounded structure'
-                : 'intuitive flexibility'
-            }.`,
+                ? 'pairing quiet observation with surprisingly clear, structured decisions.'
+                : 'trusting instinct and nuance more than rigid formulas.'
+            }`,
       confidence: leadLine.confidenceLabel || 'low',
     });
   }
@@ -339,30 +335,28 @@ export function buildPalmistryInterpretation({
   const overallSummary = (() => {
     const pieces = [handTraditionNote];
     if (profile?.available && shapeInfo) {
-      pieces.push(
-        `Landmark geometry shows a ${shapeInfo.name} (${profile.ratios.palmLengthToWidthRatio} palm ratio, ${profile.anglesDeg.thumbSpread ?? '—'}° thumb spread, ${profile.fingerSpreadClass} finger spacing).`
-      );
+      pieces.push(shapeInfo.traditionalMeaning);
     }
     if (detectedSolidCount === 0 && uncertainCount === 0) {
       pieces.push(
-        'No principal palm creases crossed the detection threshold, so no line meanings were generated.'
+        'No main palm lines stood out clearly enough in this photo, so no line readings were guessed.'
       );
     } else {
       const parts = [];
       if (detectedSolidCount > 0) {
         parts.push(
-          `${detectedSolidCount} principal crease${detectedSolidCount === 1 ? '' : 's'} detected`
+          `${detectedSolidCount} clear line${detectedSolidCount === 1 ? '' : 's'}`
         );
       }
       if (uncertainCount > 0) {
-        parts.push(`${uncertainCount} marked uncertain`);
+        parts.push(`${uncertainCount} faint`);
       }
-      pieces.push(`${parts.join(' and ')} via experimental ridge tracing.`);
+      pieces.push(`Found ${parts.join(' and ')} to work with.`);
     }
     if (headHeart) {
-      pieces.push(`Key pairing: ${headHeart.title}.`);
+      pieces.push(headHeart.traditionalInterpretation);
     }
-    return pieces.join(' ');
+    return pieces.filter(Boolean).join(' ');
   })();
 
   const futureScope = buildPalmFutureScope({

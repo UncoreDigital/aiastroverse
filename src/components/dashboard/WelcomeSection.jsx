@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import ZodiacGlyph from '../ZodiacGlyph.jsx';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 export default function WelcomeSection({
   displayName,
@@ -8,6 +9,7 @@ export default function WelcomeSection({
   counts,
   isPersistenceConfigured,
 }) {
+  const { t } = useLanguage();
   return (
     <section className="space-welcome-card" aria-labelledby="cosmic-space-heading">
       <div className="space-welcome-top">
@@ -17,13 +19,13 @@ export default function WelcomeSection({
             <span className="ornament-star">✦</span>
             <span className="ornament-line" />
           </div>
-          <p className="page-eyebrow">My Cosmic Space</p>
+          <p className="page-eyebrow">{t('space.eyebrow')}</p>
           <h1 id="cosmic-space-heading" className="page-title space-title">
-            Welcome back{displayName ? `, ${displayName}` : ''}
+            {t('space.welcomeBack')}{displayName ? `, ${displayName}` : ''}
           </h1>
           <p className="space-welcome-email">{email}</p>
           <p className="space-welcome-message">
-            Your personal archive of saved charts, horoscopes, tarot draws, and readings.
+            {t('space.message')}
           </p>
         </div>
 
@@ -36,10 +38,10 @@ export default function WelcomeSection({
                 className="zodiac-glyph"
               />
             </div>
-            <span className="space-sign-label">Sun Sign</span>
+            <span className="space-sign-label">{t('dashExtra.sunSignLabel')}</span>
             <strong>{savedSunSign.sign.signName}</strong>
             <span className="space-sign-source">
-              {savedSunSign.fromAccount ? 'From saved profile' : 'From local browser'}
+              {savedSunSign.fromAccount ? t('dashExtra.fromAccount') : t('dashExtra.fromLocal')}
             </span>
           </div>
         )}
@@ -47,50 +49,47 @@ export default function WelcomeSection({
 
       {!isPersistenceConfigured && (
         <div className="space-notice-banner" role="status">
-          <strong>Database connection pending:</strong> Supabase credentials are
-          not configured in this environment, so cloud saving and retrieval are
-          currently disabled. Your existing local birth chart remains safe in
-          your browser.
+          {t('dash.pendingBanner')}
         </div>
       )}
 
       <div className="space-stats-row space-stats-four">
         <div className="space-stat-tile">
           <span className="space-stat-value">{counts.horoscopes}</span>
-          <span className="space-stat-label">Saved Horoscopes</span>
+          <span className="space-stat-label">{t('dash.savedHoroscopes')}</span>
         </div>
         <div className="space-stat-tile">
           <span className="space-stat-value">{counts.tarot}</span>
-          <span className="space-stat-label">Tarot Readings</span>
+          <span className="space-stat-label">{t('dash.tarotReadings')}</span>
         </div>
         <div className="space-stat-tile">
           <span className="space-stat-value">{counts.compatibility}</span>
-          <span className="space-stat-label">Compatibility Reports</span>
+          <span className="space-stat-label">{t('dash.compatReports')}</span>
         </div>
         <div className="space-stat-tile">
           <span className="space-stat-value">{counts.palm ?? 0}</span>
-          <span className="space-stat-label">Palm Readings</span>
+          <span className="space-stat-label">{t('dash.palmReadings')}</span>
         </div>
       </div>
 
       <div className="space-shortcuts" aria-label="Quick astrology shortcuts">
         <Link to="/horoscope" className="secondary-cosmic-btn">
-          Daily Horoscope
+          {t('nav.horoscope')}
         </Link>
         <Link to="/birth-chart" className="secondary-cosmic-btn">
-          My Birth Chart
+          {t('nav.birthChart')}
         </Link>
         <Link to="/palm-reading" className="secondary-cosmic-btn">
-          Palm Reading
+          {t('nav.palmReader')}
         </Link>
         <Link to="/tarot" className="secondary-cosmic-btn">
-          Tarot Draw
+          {t('nav.tarot')}
         </Link>
         <Link to="/compatibility" className="secondary-cosmic-btn">
-          Compatibility
+          {t('nav.compatibility')}
         </Link>
         <Link to="/moon" className="secondary-cosmic-btn">
-          Moon Calendar
+          {t('nav.moonCalendar')}
         </Link>
       </div>
     </section>

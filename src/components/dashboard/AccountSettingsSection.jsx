@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase.js';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 export default function AccountSettingsSection({ email, onSignOut }) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [signingOut, setSigningOut] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [confirmText, setConfirmText] = useState('');
@@ -68,37 +70,33 @@ export default function AccountSettingsSection({ email, onSignOut }) {
     <article className="space-card" id="section-settings" aria-labelledby="settings-heading">
       <div className="space-card-header">
         <div>
-          <p className="feature-highlight-eyebrow">Privacy &amp; Security</p>
+          <p className="feature-highlight-eyebrow">{t('dashExtra.privacyEyebrow')}</p>
           <h2 id="settings-heading" className="space-card-title">
-            Account Settings
+            {t('space.settingsTitle')}
           </h2>
         </div>
       </div>
 
       <p className="space-settings-copy">
-        Signed in as <strong>{email}</strong>. Your saved readings are private
-        to your account.
+        {t('dashExtra.signedInAs')} <strong>{email}</strong>. {t('dashExtra.privateNote')}
       </p>
 
       <div className="space-settings-block">
-        <h3>Session</h3>
+        <h3>{t('dashExtra.sessionTitle')}</h3>
         <button
           type="button"
           className="secondary-cosmic-btn"
           onClick={handleSignOut}
           disabled={signingOut || deletingAccount}
         >
-          {signingOut ? 'Signing out…' : 'Sign out of this device'}
+          {signingOut ? 'Signing out…' : t('dash.signOutDevice')}
         </button>
       </div>
 
       <div className="space-settings-block space-deletion-box">
-        <h3>Delete Account</h3>
+        <h3>{t('space.deleteAccount')}</h3>
         <p>
-          Permanently deletes your login identity, profile, saved birth details,
-          horoscopes, tarot history, compatibility reports, palm readings, and
-          any uploaded palm photographs from private storage. This action cannot
-          be undone.
+          {t('dash.deleteWarning')}
         </p>
 
         {!showDeleteConfirm ? (
@@ -112,18 +110,18 @@ export default function AccountSettingsSection({ email, onSignOut }) {
               }}
               disabled={!isSupabaseConfigured}
             >
-              Request Permanent Account Deletion
+              {t('dash.deleteAccountBtn')}
             </button>
             {!isSupabaseConfigured && (
               <p className="space-muted-note">
-                Self-service account deletion is available once cloud sync is connected.
+                {t('dashExtra.selfServiceNote')}
               </p>
             )}
           </div>
         ) : (
           <form onSubmit={handleDeleteAccount} style={{ marginTop: '0.85rem' }}>
             <label htmlFor="delete-confirm-input" className="field-label">
-              Type <strong>DELETE</strong> to confirm
+              {t('dash.typeDelete')}
             </label>
             <div className="space-input-action-row" style={{ marginTop: '0.35rem' }}>
               <input
@@ -141,7 +139,7 @@ export default function AccountSettingsSection({ email, onSignOut }) {
                 className="secondary-cosmic-btn danger-btn"
                 disabled={deletingAccount || confirmText.trim() !== 'DELETE'}
               >
-                {deletingAccount ? 'Deleting…' : 'Permanently Delete'}
+                {deletingAccount ? t('common.deleting') : t('dash.permDelete')}
               </button>
               <button
                 type="button"
@@ -153,7 +151,7 @@ export default function AccountSettingsSection({ email, onSignOut }) {
                 }}
                 disabled={deletingAccount}
               >
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </form>

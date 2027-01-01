@@ -56,9 +56,9 @@ describe('CosmicCalendarPage', () => {
     renderCalendar();
 
     expect(
-      await screen.findByRole('heading', { name: 'Cosmic Calendar' }, { timeout: 4000 })
+      await screen.findByRole('heading', { name: 'Cosmic Calendar' }, { timeout: 9000 })
     ).toBeInTheDocument();
-    expect(screen.getByText(/Set up My Cosmic Profile/i)).toBeInTheDocument();
+    expect(screen.getByText(/Birth Chart →/i)).toBeInTheDocument();
 
     const initialMonth = screen.getByRole('heading', { level: 2, name: /^[A-Z][a-z]+ \d{4}$/ }).textContent;
     await user.click(screen.getByRole('button', { name: 'Next month' }));

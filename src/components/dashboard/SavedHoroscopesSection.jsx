@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatApiReadingDate } from '../../utils/dateUtils.js';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 export default function SavedHoroscopesSection({
   items,
   isPersistenceConfigured,
   onDelete,
 }) {
+  const { t } = useLanguage();
   const [expandedId, setExpandedId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [feedback, setFeedback] = useState(null);
@@ -30,13 +32,13 @@ export default function SavedHoroscopesSection({
     <article className="space-card" id="section-horoscopes" aria-labelledby="saved-horoscopes-heading">
       <div className="space-card-header">
         <div>
-          <p className="feature-highlight-eyebrow">Daily Archive</p>
+          <p className="feature-highlight-eyebrow">{t('dashExtra.dailyArchiveEyebrow')}</p>
           <h2 id="saved-horoscopes-heading" className="space-card-title">
-            Saved Horoscopes
+            {t('space.horoscopesTitle')}
           </h2>
         </div>
         <Link to="/horoscope" className="text-arrow-link">
-          Browse today →
+          {t('dashExtra.browseToday')}
         </Link>
       </div>
 
@@ -53,10 +55,10 @@ export default function SavedHoroscopesSection({
       {items.length === 0 ? (
         <div className="space-empty-state">
           <span className="space-empty-star" aria-hidden="true">✧</span>
-          <h3>No saved horoscopes yet</h3>
-          <p>Save any daily reading from the horoscope page to revisit it later.</p>
+          <h3>{t('dash.noHoroscopes')}</h3>
+          <p>{t('dashExtra.emptyHoroscopesCopy')}</p>
           <Link to="/horoscope" className="secondary-cosmic-btn">
-            Read Daily Horoscopes
+            {t('nav.horoscope')}
           </Link>
         </div>
       ) : (
@@ -79,7 +81,7 @@ export default function SavedHoroscopesSection({
                       onClick={() => setExpandedId(isExpanded ? null : item.id)}
                       aria-expanded={isExpanded}
                     >
-                      {isExpanded ? 'Hide' : 'Open'}
+                      {isExpanded ? t('common.close') : t('dash.openReport')}
                     </button>
                     <button
                       type="button"
@@ -88,7 +90,7 @@ export default function SavedHoroscopesSection({
                       disabled={deletingId === item.id || !isPersistenceConfigured}
                       aria-label={`Delete saved ${item.signName} horoscope for ${item.readingDate}`}
                     >
-                      {deletingId === item.id ? 'Removing…' : 'Delete'}
+                      {deletingId === item.id ? t('common.deleting') : t('common.delete')}
                     </button>
                   </div>
                 </div>

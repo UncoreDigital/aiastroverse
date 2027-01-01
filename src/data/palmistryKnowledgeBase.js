@@ -1,261 +1,235 @@
 /**
- * Structured traditional palmistry knowledge base (Stage C upgrade).
- *
- * Every entry maps strictly to an observed/measured geometric feature or
- * detected crease characteristic. Framed strictly for self-reflection and
- * entertainment — zero medical, financial, lifespan, marriage, or career guarantees.
+ * Plain-language palmistry knowledge base.
+ * Every entry maps strictly to an observed geometric proportion or detected crease
+ * metric — written in short, direct, everyday English with zero filler.
+ * Strictly for self-reflection; zero medical, financial, lifespan, or event guarantees.
  */
 
 export const LINE_INTERPRETATIONS = Object.freeze({
   heart: {
     name: 'Heart Line',
-    theme: 'Emotional expression, warmth & relational style',
+    theme: 'Closeness, trust & emotional habits',
     length: {
-      long: 'A longer heart line is traditionally associated with expansive emotional attentiveness and investing deeply in close bonds.',
-      medium: 'A medium-length heart line traditionally reflects balancing warm engagement with steady personal boundaries.',
-      short: 'A shorter heart line is symbolically linked with direct, uncluttered affection and valuing personal simplicity.',
+      long: 'You take close bonds seriously and remember small acts of care long after they happen.',
+      medium: 'You stay warm with people you trust without losing track of your own limits.',
+      short: 'You prefer straightforward affection over big emotional displays.',
     },
     curvature: {
-      curved: 'A pronounced curve is traditionally read as expressive emotional warmth and comfort sharing feelings openly.',
-      gently_curved: 'A gentle arc reflects adaptable warmth—receptive to connection while staying composed.',
-      straight: 'A straighter trajectory is traditionally linked with steady, pragmatic loyalty and measured emotional decisions.',
+      curved: 'When someone matters to you, it tends to show clearly in your voice and effort.',
+      gently_curved: 'You adjust your warmth to the room—open with trusted people, measured with strangers.',
+      straight: 'You show care through steady reliability rather than loud speeches.',
     },
     slope: {
-      rising: 'An upward slope toward the fingers is traditionally read as optimistic, outward-reaching affection.',
-      level: 'A level path reflects even-tempered emotional pacing and thoughtful consistency.',
-      sloping: 'A downward drift suggests blending heartfelt feeling with grounded, reflective realism.',
+      rising: 'You usually reach out first instead of waiting passively for someone else to check in.',
+      level: 'You prefer calm, predictable emotional pacing.',
+      sloping: 'You keep practical reality in mind even when feelings run strong.',
     },
     depth: {
-      clear: 'High local crease contrast is classically associated with consistent emotional focus.',
-      moderate: 'Moderate local contrast suggests balanced sensitivity that adapts to context.',
-      faint: 'Lower crease contrast traditionally invites reflection on keeping emotional energy flexible (or checking photo lighting).',
+      clear: 'Your feelings about loyalty and fairness tend to stay consistent over time.',
+      moderate: 'You adapt smoothly when a relationship shifts pace.',
+      faint: 'This line reads softly—lighting can affect visibility, and feelings may stay fairly private.',
     },
-    gaps:
-      'Interior pauses in the traced ridge can reflect skin texture or lighting shifts; symbolically, palmistry links them with evolving chapters in how care is expressed.',
-    forks:
-      'A genuine diverging secondary ridge beside the heart line is traditionally read as holding both warmth and analytical perspective at once.',
+    gaps: 'You may notice your approach to closeness changing sharply after key experiences.',
+    forks: 'You often hold warmth and cool logic side by side—caring deeply while still noticing red flags.',
   },
   head: {
     name: 'Head Line',
-    theme: 'Thinking style, curiosity & focus',
+    theme: 'Decision-making & thinking habits',
     length: {
-      long: 'A longer head line is traditionally linked with thorough deliberation and broad intellectual curiosity.',
-      medium: 'A medium head line suggests balancing brisk practicality with thoughtful reflection.',
-      short: 'A shorter head line is symbolically associated with decisive, focused problem-solving.',
+      long: 'You think decisions through thoroughly before speaking—occasionally circling back once too often.',
+      medium: 'You balance quick practicality with enough pause to avoid obvious mistakes.',
+      short: 'You decide fast and would rather fix a small error later than stall over endless options.',
     },
     curvature: {
-      curved: 'A noticeable sweeping curve is traditionally read as imaginative, associative thinking.',
-      gently_curved: 'A mild curve blends practical reasoning with creative flexibility.',
-      straight: 'A straighter head line is classically associated with structured, linear analysis.',
+      curved: 'Your mind connects dots sideways—great for creative angles, less patient with rigid checklists.',
+      gently_curved: 'You mix clear logic with flexible instincts when rules run thin.',
+      straight: 'You trust concrete evidence and clear steps over vague guesswork.',
     },
     slope: {
-      rising: 'A slight upward tilt suggests pragmatic, goal-oriented mental framing.',
-      level: 'A level path is traditionally linked with steady, methodical reasoning.',
-      sloping: 'A downward slope toward the lower palm is traditionally associated with vivid imagination and reflective storytelling.',
+      rising: 'You stay focused on practical outcomes that actually work in real life.',
+      level: 'You break big problems down steadily into manageable pieces.',
+      sloping: 'You daydream and test ideas mentally well before saying anything out loud.',
     },
     depth: {
-      clear: 'Clear ridge definition is classically linked with sustained concentration.',
-      moderate: 'Moderate definition reflects adaptable mental pacing.',
-      faint: 'A lighter ridge trace suggests wide-ranging curiosity—or soft lighting across the central palm.',
+      clear: 'When a topic genuinely holds your interest, it is hard to pull your focus away.',
+      moderate: 'You switch gears easily between different kinds of tasks.',
+      faint: 'Softer visibility here can reflect photo lighting or wide-ranging, restless curiosity.',
     },
-    gaps:
-      'Interrupted contrast along the head line can come from photography shadows or, symbolically, fresh pivots in interests and focus.',
-    forks:
-      'A diverging secondary ridge near the head line is traditionally associated with weighing two viewpoints comfortably at the same time.',
+    gaps: 'Your interests tend to pivot cleanly from one chapter to the next.',
+    forks: 'You are good at arguing both sides of a choice—sometimes delaying your own pick.',
   },
   life: {
     name: 'Life Line',
-    theme: 'Vitality themes, daily energy & grounding',
+    theme: 'Energy, stamina & daily pace',
     length: {
-      long: 'Line length never indicates lifespan. In reflective palmistry, a longer visible arc symbolizes enthusiastic engagement with routines and experiences.',
-      medium: 'Line length never indicates lifespan. A moderate visible arc symbolically highlights mindful pacing between effort and rest.',
-      short: 'Line length never predicts lifespan. A shorter traced arc simply reflects partial visibility or valuing focused bursts of energy.',
+      long: 'This never predicts lifespan. It points toward steady stamina for full, active routines.',
+      medium: 'This never predicts lifespan. You do best balancing hard pushes with real downtime.',
+      short: 'This never predicts lifespan. Partial visibility is common; your energy often runs in focused bursts.',
     },
     curvature: {
-      curved: 'A wider, rounded sweep around the thumb base is traditionally associated with curiosity and openness to new environments.',
-      gently_curved: 'A gentle arc suggests adaptable balance between familiar comfort and exploration.',
-      straight: 'A tighter, straighter arc traditionally reflects valuing calm structure and restorative home routines.',
+      curved: 'Restlessness creeps in when days start looking identical—variety keeps you energized.',
+      gently_curved: 'You enjoy new places as long as you have a comfortable home base to return to.',
+      straight: 'Predictable routines and quiet evenings recharge you far faster than nonstop social plans.',
     },
     slope: {
-      curving_arc: 'The curving radial arc frames how palmistry symbolically connects grounded routine with outward momentum.',
+      curving_arc: 'Your pace responds directly to how steady your everyday routine feels.',
     },
     depth: {
-      clear: 'Strong ridge clarity is traditionally linked with steady everyday grounding.',
-      moderate: 'Moderate clarity suggests responsive pacing attuned to shifting priorities.',
-      faint: 'A fainter trace is common under diffuse lighting and symbolically invites restorative habits.',
+      clear: 'Once you find a workable rhythm, you stick with it consistently.',
+      moderate: 'Your energy adjusts flexibly depending on what the week demands.',
+      faint: 'Lighter visibility is common in soft photos; simple sleep and rest habits pay off quickly.',
     },
-    gaps:
-      'Apparent pauses along the life-line trace carry no medical meaning; in traditional lore they symbolize changing routines or new chapters.',
-    forks:
-      'A secondary ridge branching outward from the life arc is traditionally read as curiosity toward travel, novelty, or expanding routines.',
+    gaps: 'Big shifts in routine often mark fresh starts rather than setbacks.',
+    forks: 'Travel, novelty, or a change of scene refreshes your drive faster than pushing through fatigue.',
   },
   fate: {
     name: 'Fate Line',
-    theme: 'Direction, craft & evolving purpose',
+    theme: 'Direction, work & turning points',
     length: {
-      long: 'A longer central vertical line is traditionally associated with a steady sense of craft and continuity over time.',
-      medium: 'A mid-palm vertical segment suggests evolving direction clarified through experience.',
-      short: 'A shorter vertical segment reflects flexible exploration across interests and roles.',
+      long: 'You like seeing steady effort build up toward something durable over years.',
+      medium: 'Your sense of direction sharpens through hands-on experience rather than early plans.',
+      short: 'You resist locking into one narrow track forever.',
     },
     curvature: {
-      curved: 'Subtle curve along the vertical path traditionally mirrors an organic, non-linear journey.',
-      gently_curved: 'Gentle variation blends structure with openness to redirection.',
-      straight: 'A straighter central line is symbolically linked with focused commitment.',
+      curved: 'Your path rarely looks straight on paper—it adjusts as your priorities mature.',
+      gently_curved: 'You keep structure intact while staying open to smart detours.',
+      straight: 'Once you pick a lane, you stay stubbornly focused on mastering it.',
     },
     slope: {
-      vertical: 'Its upward orientation anchors palmistry themes around purpose, effort, and timing.',
+      vertical: 'Work and personal direction tend to shape a big part of how you measure progress.',
     },
     depth: {
-      clear: 'Strong definition is traditionally linked with distinct motivation around meaningful craft.',
-      moderate: 'Moderate visibility reflects adaptable priorities across seasons.',
-      faint: 'A softer Fate line is common on many hands and traditionally suggests freedom to chart an unconventional path.',
+      clear: 'Clear goals keep you motivated far better than drifting.',
+      moderate: 'Your focus shifts smoothly across different seasons of work.',
+      faint: 'A light line is very common and simply fits a flexible, self-directed path.',
     },
-    gaps:
-      'Breaks in the vertical ridge are classically read as learning pivots or shifts in creative focus.',
-    forks:
-      'Diverging vertical branches are traditionally associated with balancing multiple roles or creative pursuits.',
+    gaps: 'Career or priority shifts tend to come in distinct chapters rather than one straight climb.',
+    forks: 'You handle juggling two interests or roles better than doing one identical task all week.',
   },
   sun: {
     name: 'Sun Line',
-    theme: 'Creative expression, joy & craftsmanship',
+    theme: 'Craft, expression & pride in work',
     length: {
-      long: 'A clearly traced Sun line is traditionally associated with pride in creative craft and joyful self-expression.',
-      medium: 'A moderate Sun line highlights steady moments of artistic flow.',
-      short: 'Even a brief visible crease beneath the ring finger is celebrated in palmistry lore as a spark of expressive curiosity.',
+      long: 'Doing work you genuinely respect matters to you more than just collecting a paycheck.',
+      medium: 'Creative or personal projects lift your mood quickly when routine gets dull.',
+      short: 'A distinct creative streak shows up best in small, focused bursts.',
     },
     curvature: {
-      curved: 'Subtle curve symbolically reflects intuitive, expressive artistry.',
-      gently_curved: 'A gentle arc blends originality with thoughtful refinement.',
-      straight: 'A straighter vertical trace is traditionally linked with disciplined craftsmanship.',
+      curved: 'You trust personal taste over rigid formulas.',
+      gently_curved: 'You blend originality with polished execution.',
+      straight: 'Clean, disciplined craft gives you real satisfaction.',
     },
     slope: {
-      vertical: 'Rising toward the ring finger ties this crease to Apollo symbolism around play and creativity.',
+      vertical: 'Visible pride in what you build keeps motivation strong.',
     },
     depth: {
-      clear: 'Clear definition reflects visible enthusiasm for sharing creative work.',
-      moderate: 'Moderate visibility suggests quiet, grounded appreciation for artistic craft.',
-      faint: 'A faint trace is very common and simply indicates subtle, understated creative expression.',
+      clear: 'You feel energized when people notice real quality in your work.',
+      moderate: 'Quiet satisfaction matters more to you than loud applause.',
+      faint: 'A faint mark is completely normal—your best work often speaks softly.',
     },
-    gaps:
-      'Interruptions may come from camera angle or, symbolically, seasonal waves of inspiration.',
-    forks:
-      'Branching marks symbolize finding satisfaction across varied creative outlets.',
+    gaps: 'Inspiration tends to arrive in waves rather than on a fixed schedule.',
+    forks: 'Multiple creative outlets keep you from burning out on just one.',
   },
   mercury: {
     name: 'Mercury Line',
-    theme: 'Communication, curiosity & adaptability',
+    theme: 'Communication & practical agility',
     length: {
-      long: 'A longer Mercury trace is linked with lively curiosity, clear expression, and practical problem-solving.',
-      medium: 'A moderate Mercury crease points to balanced communication habits and adaptable thinking.',
-      short: 'A shorter Mercury segment highlights focused, situational attention to detail and dialogue.',
+      long: 'You explain messy ideas clearly and pick up practical skills quickly.',
+      medium: 'You adapt your tone smoothly depending on who you are speaking with.',
+      short: 'You prefer brief, purposeful talks over rambling conversations.',
     },
     curvature: {
-      curved: 'A curved path reflects expressive, intuitive communication.',
-      gently_curved: 'A gentle curve pairs thoughtful tone with flexibility.',
-      straight: 'A straighter trace is associated with concise, direct communication.',
+      curved: 'Stories and examples come more naturally to you than dry scripts.',
+      gently_curved: 'You balance warmth with crisp phrasing.',
+      straight: 'You get straight to the point without unnecessary padding.',
     },
     slope: {
-      vertical: 'Rising along the outer pinky side ties this line to communication and commercial insight.',
+      vertical: 'Spotting practical trade-offs quickly helps in negotiations and planning.',
     },
     depth: {
-      clear: 'Clear definition points to confident, engaged articulation.',
-      moderate: 'Moderate visibility reflects calm, steady communication style.',
-      faint: 'A faint Mercury trace is common—often absent entirely on clear palms.',
+      clear: 'Clear communication tends to be one of your steadier everyday tools.',
+      moderate: 'You choose your words carefully rather than talking just to fill silence.',
+      faint: 'Many palms show a faint or absent Mercury line—it simply means less emphasis here.',
     },
-    gaps:
-      'Segmented marks often reflect shifting routines or evolving communication priorities.',
-    forks:
-      'Branching traces are associated with juggling varied ideas, projects, or conversations.',
+    gaps: 'Communication habits shift noticeably across busy vs. quiet weeks.',
+    forks: 'You bounce comfortably between varied topics and side conversations.',
   },
 });
 
 export const HAND_SHAPE_INTERPRETATIONS = Object.freeze({
   earth: {
     name: 'Earth Hand',
-    traits: 'Squarer palm with shorter fingers',
+    traits: 'Squarer palm, shorter fingers',
     traditionalMeaning:
-      'Traditionally associated with grounded practicality, patience, reliability, and comfort with tangible craft.',
+      'You trust practical proof over hype, and prefer building things you can actually see work.',
   },
   air: {
     name: 'Air Hand',
-    traits: 'Squarer palm with longer fingers',
+    traits: 'Squarer palm, longer fingers',
     traditionalMeaning:
-      'Traditionally linked with lively curiosity, communication, analytical perspective, and enthusiasm for ideas.',
+      'You stay mentally restless—curious about how things work, quick to spot flaws in sloppy logic.',
   },
   fire: {
     name: 'Fire Hand',
-    traits: 'Longer palm with shorter fingers',
+    traits: 'Longer palm, shorter fingers',
     traditionalMeaning:
-      'Traditionally associated with spontaneity, warm initiative, enthusiasm, and kinetic energy.',
+      'You move on instinct and lose patience fast when plans get stuck in endless discussion.',
   },
   water: {
     name: 'Water Hand',
-    traits: 'Longer palm with longer fingers',
+    traits: 'Longer palm, longer fingers',
     traditionalMeaning:
-      'Traditionally linked with empathy, imagination, aesthetic sensitivity, and reflective depth.',
+      'You pick up subtle moods effortlessly and need quiet space to keep other people’s stress off you.',
   },
 });
 
 export const PALM_ASPECT_NOTES = Object.freeze({
-  square: 'A broader, squarer palm silhouette traditionally emphasizes steadiness, hands-on focus, and tangible grounding.',
-  balanced: 'A balanced palm length-to-width proportion traditionally suggests versatility between practical action and reflection.',
-  elongated: 'An elongated palm silhouette traditionally highlights emotional responsiveness, imagination, and expressive pacing.',
+  square: 'You prefer concrete, hands-on footing over abstract promises.',
+  balanced: 'You shift smoothly between practical action and quiet thinking.',
+  elongated: 'You respond strongly to tone, mood, and creative breathing room.',
 });
 
 export const FINGER_LENGTH_NOTES = Object.freeze({
-  short: 'Relatively shorter fingers are classically associated with big-picture instinct and decisive momentum.',
-  balanced: 'Balanced finger-to-palm proportions traditionally reflect shifting smoothly between quick action and careful review.',
-  long: 'Relatively longer fingers are classically linked with patience for nuance, detail orientation, and thoughtful craftsmanship.',
+  short: 'You trust fast big-picture instinct over obsessing over tiny steps.',
+  balanced: 'You alternate comfortably between moving briskly and double-checking.',
+  long: 'You notice small details fast—great for quality, easy to over-analyse.',
 });
 
 export const FINGER_BALANCE_NOTES = Object.freeze({
-  index_dominant:
-    'Index finger extends noticeably farther than the ring finger—traditionally associated with initiative, guiding roles, and self-direction.',
-  ring_dominant:
-    'Ring finger extends noticeably farther than the index finger—traditionally linked with creative expression, curiosity, and daring flair.',
-  balanced:
-    'Index and ring fingers sit closely in length—traditionally associated with equilibrium between ambition and artistic expression.',
+  index_dominant: 'You naturally step up to steer a plan rather than waiting to be told what to do.',
+  ring_dominant: 'You lean toward originality, flair, and calculated leaps over safe routine.',
+  balanced: 'You split smoothly between taking charge and letting someone else lead.',
 });
 
 export const PINKY_REACH_NOTES = Object.freeze({
-  above_ring_crease:
-    'Pinky tip reaches above the ring finger’s upper crease—traditionally associated with articulate phrasing and ease navigating social dialogue.',
-  near_ring_crease:
-    'Pinky tip meets close to the ring finger’s upper crease—traditionally linked with balanced listening and straightforward expression.',
-  below_ring_crease:
-    'Pinky tip sits below the ring finger’s upper crease—traditionally reflecting thoughtful pacing before speaking and valuing quiet authenticity.',
+  above_ring_crease: 'You think quickly in conversation and put awkward points into clear words.',
+  near_ring_crease: 'You listen properly before speaking and keep dialogue straightforward.',
+  below_ring_crease: 'You prefer knowing someone well before sharing your real opinion.',
 });
 
 export const THUMB_SET_NOTES = Object.freeze({
-  wide: 'A wide thumb spread angle traditionally reflects openness, independence, and willingness to explore unfamiliar territory.',
-  moderate: 'A moderate thumb spread angle traditionally balances self-reliance with steady consideration of others.',
-  close: 'A closer thumb angle suggests deliberate caution, measured trust, and thoughtful energy conservation.',
+  wide: 'You guard your freedom closely and dislike being micromanaged.',
+  moderate: 'You balance self-reliance with listening to trusted advice.',
+  close: 'You trust slowly and prefer testing the ground before opening up.',
 });
 
 export const THUMB_REACH_NOTES = Object.freeze({
-  high_reach:
-    'A longer thumb reach relative to the index base is classically linked with strong follow-through and intentional decision-making.',
-  mid_reach:
-    'A mid-range thumb reach traditionally reflects adaptable willpower paired with openness to compromise.',
-  low_reach:
-    'A shorter thumb reach relative to the index base is symbolically linked with leading through intuition and collaboration.',
+  high_reach: 'Once committed, you push through stubbornly rather than quitting halfway.',
+  mid_reach: 'You stay flexible—firm on priorities, open to smarter routes.',
+  low_reach: 'You persuade through timing and rapport rather than sheer force.',
 });
 
 export const FINGER_SPREAD_NOTES = Object.freeze({
-  wide: 'Wide spacing across the fingers is traditionally read as curiosity, spontaneity, and enjoying room to think freely.',
-  moderate: 'Moderate finger spacing traditionally suggests comfortable adaptability between independence and collaboration.',
-  close: 'Closer finger alignment is classically linked with careful focus, discretion, and structured thinking.',
+  wide: 'You like space to think for yourself and chafe under rigid oversight.',
+  moderate: 'You work cleanly alone or alongside a team.',
+  close: 'You keep thoughts close until you are sure they hold up.',
 });
 
 export const WIDEST_GAP_NOTES = Object.freeze({
-  index_middle:
-    'The widest visible gap lies between the index and middle fingers—traditionally associated with independent judgment.',
-  middle_ring:
-    'The widest visible gap lies between the middle and ring fingers—traditionally reflecting unconventional curiosity and creative spirit.',
-  ring_pinky:
-    'The widest visible gap lies between the ring and pinky fingers—traditionally linked with valuing freedom of expression in conversation.',
-  even:
-    'Spacing between adjacent fingers appears fairly even, reflecting measured consistency across ideas and expression.',
+  index_middle: 'You form opinions independently instead of echoing the loudest voice.',
+  middle_ring: 'You enjoy bending stale conventions when a smarter path makes sense.',
+  ring_pinky: 'You dislike being censored in conversation and prize honest phrasing.',
+  even: 'Your pace across work, ideas, and speech stays unusually consistent.',
 });
 
 export const MOUNT_LABELS = Object.freeze({
@@ -268,8 +242,7 @@ export const MOUNT_LABELS = Object.freeze({
 });
 
 /**
- * Deterministic compositional insights for Head × Heart line pairings so
- * distinct combinations yield meaningfully distinct reflective narratives.
+ * Compositional Head × Heart pairings yielding sharp, distinctive summaries.
  */
 export function getHeadHeartSynthesis(headLine, heartLine) {
   if (
@@ -288,71 +261,53 @@ export function getHeadHeartSynthesis(headLine, heartLine) {
 
   if (headCurved && heartStraight) {
     return {
-      title: 'Imaginative Mind · Steady Heart',
-      observation: `Your Head line shows ${headLine.metrics.lengthCategory} ${headLine.metrics.curvature.replace(
-        '_',
-        ' '
-      )} motion (${headLine.metrics.slope}) while your Heart line runs comparatively ${heartLine.metrics.curvature.replace(
-        '_',
-        ' '
-      )} (${heartLine.metrics.slope}).`,
+      title: 'Imaginative Head · Steady Heart',
+      observation: `Head line: ${headLine.metrics.lengthCategory}, ${headLine.metrics.curvature.replace('_', ' ')} (${headLine.metrics.slope}). Heart line: ${heartLine.metrics.curvature.replace('_', ' ')} (${heartLine.metrics.slope}).`,
       traditionalInterpretation:
-        'Traditional palmistry reads this contrast as vivid, intuitive thinking anchored by calm, pragmatic steadiness in close relationships—dreaming broadly while expressing care reliably.',
+        'Your ideas wander wide, yet you stay calm and dependable in close bonds—dreaming freely while showing up reliably.',
     };
   }
 
   if (headStraight && heartCurved) {
     return {
-      title: 'Structured Mind · Expressive Heart',
-      observation: `Your Head line runs relatively ${headLine.metrics.curvature.replace(
-        '_',
-        ' '
-      )} (${headLine.metrics.lengthCategory}) alongside a more ${heartLine.metrics.curvature.replace(
-        '_',
-        ' '
-      )}, ${heartLine.metrics.slope} Heart line.`,
+      title: 'Practical Head · Warm Heart',
+      observation: `Head line: ${headLine.metrics.curvature.replace('_', ' ')} (${headLine.metrics.lengthCategory}). Heart line: ${heartLine.metrics.curvature.replace('_', ' ')}, ${heartLine.metrics.slope}.`,
       traditionalInterpretation:
-        'In classical palmistry, this pairing highlights crisp analytical clarity paired with warm, demonstrative affection—thinking carefully before deciding, yet caring openly once trust is built.',
+        'You weigh choices logically before jumping in, yet care openly and warmly once you decide someone belongs in your circle.',
     };
   }
 
   if (headCurved && heartCurved) {
     return {
-      title: 'Intuitive Mind · Warm Heart',
-      observation: `Both Head (${headLine.metrics.lengthCategory}) and Heart (${heartLine.metrics.lengthCategory}) lines trace noticeable curving paths across the palm.`,
+      title: 'Intuitive Head · Expressive Heart',
+      observation: `Both Head (${headLine.metrics.lengthCategory}) and Heart (${headLine.metrics.lengthCategory}) lines curve clearly.`,
       traditionalInterpretation:
-        'Traditional readings associate paired curves with empathy, creative intuition, and making choices that resonate emotionally as much as mentally.',
+        'Instinct guides both your choices and your relationships—logic matters, yet something has to feel right before you commit.',
     };
   }
 
   if (headStraight && heartStraight) {
     return {
-      title: 'Direct Mind · Pragmatic Heart',
-      observation: `Both Head (${headLine.metrics.lengthCategory}) and Heart (${heartLine.metrics.lengthCategory}) lines appear comparatively straight.`,
+      title: 'Direct Head · Pragmatic Heart',
+      observation: `Both Head (${headLine.metrics.lengthCategory}) and Heart (${headLine.metrics.lengthCategory}) lines run comparatively straight.`,
       traditionalInterpretation:
-        'Palmistry lore links dual straight lines with clear communication, steadiness under pressure, and preferring honest actions over dramatic gestures.',
+        'You stay remarkably level-headed under pressure and trust plain actions over dramatic promises.',
     };
   }
 
   const lenContrast =
     headLine.metrics.lengthCategory === 'long' && heartLine.metrics.lengthCategory === 'short'
-      ? 'With a longer Head line than Heart line, traditional readings highlight thoughtful reflection alongside concise, straightforward affection.'
+      ? 'You analyse choices thoroughly, while keeping affection simple and direct.'
       : headLine.metrics.lengthCategory === 'short' && heartLine.metrics.lengthCategory === 'long'
-      ? 'With a longer Heart line than Head line, traditional readings point toward expansive warmth paired with swift, decisive thinking.'
-      : 'Both lines show moderate balance between analysis and feeling, adapting style based on context.';
+      ? 'You invest deeply in people while making everyday decisions briskly.'
+      : 'You shift smoothly between logic and feeling depending on what the moment calls for.';
 
   return {
-    title: 'Balanced Head & Heart Dialogue',
-    observation: `Head line traced as ${headLine.metrics.lengthCategory}, ${headLine.metrics.curvature.replace(
-      '_',
-      ' '
-    )}; Heart line traced as ${heartLine.metrics.lengthCategory}, ${heartLine.metrics.curvature.replace(
-      '_',
-      ' '
-    )}.`,
+    title: 'Balanced Head & Heart',
+    observation: `Head line: ${headLine.metrics.lengthCategory}, ${headLine.metrics.curvature.replace('_', ' ')}. Heart line: ${heartLine.metrics.lengthCategory}, ${heartLine.metrics.curvature.replace('_', ' ')}.`,
     traditionalInterpretation: lenContrast,
   };
 }
 
 export const PALMISTRY_DISCLAIMER =
-  'Palmistry is a traditional interpretive practice presented strictly for self-reflection and entertainment. Line tracing uses an experimental client-side classical computer-vision algorithm (multi-scale Hessian ridge filter + dynamic programming) and is not a trained segmentation model. This reading makes no scientific, medical, financial, lifespan, marriage, or career predictions.';
+  'Traditional palmistry for personal reflection and entertainment. Makes no scientific, medical, financial, lifespan, or guaranteed future claims.';

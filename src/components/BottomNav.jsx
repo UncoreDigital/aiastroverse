@@ -1,4 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 function HomeIcon() {
   return (
@@ -62,6 +63,7 @@ const EXPLORE_CHILD_PATHS = [
 
 export default function BottomNav() {
   const { pathname } = useLocation();
+  const { t } = useLanguage();
   const isExploreActive = EXPLORE_CHILD_PATHS.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`)
   );
@@ -76,7 +78,7 @@ export default function BottomNav() {
         }
       >
         <HomeIcon />
-        <span>Home</span>
+        <span>{t('nav.home')}</span>
       </NavLink>
 
       <NavLink
@@ -84,7 +86,7 @@ export default function BottomNav() {
         className={`bottom-nav-item ${isExploreActive ? 'is-active' : ''}`}
       >
         <ExploreIcon />
-        <span>Explore</span>
+        <span>{t('common.explore')}</span>
       </NavLink>
 
       <NavLink
@@ -92,12 +94,12 @@ export default function BottomNav() {
         className={({ isActive }) =>
           `bottom-nav-item bottom-nav-palm ${isActive ? 'is-active' : ''}`
         }
-        aria-label="Palm Reader"
+        aria-label={t('nav.palmReader')}
       >
         <span className="bottom-nav-palm-circle">
           <PalmIcon />
         </span>
-        <span>Palm</span>
+        <span>{t('nav.palmShort')}</span>
       </NavLink>
 
       <NavLink
@@ -107,7 +109,7 @@ export default function BottomNav() {
         }
       >
         <SpaceIcon />
-        <span>My Space</span>
+        <span>{t('nav.mySpaceShort')}</span>
       </NavLink>
 
       <NavLink
@@ -117,7 +119,7 @@ export default function BottomNav() {
         }
       >
         <ProfileIcon />
-        <span>Vedic</span>
+        <span>{t('nav.vedic')}</span>
       </NavLink>
     </nav>
   );

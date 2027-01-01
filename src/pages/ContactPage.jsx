@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
 import PageMeta from '../components/PageMeta.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export const OWNER_CONTACT_EMAIL = '[OWNER_CONTACT_EMAIL]';
 export const OWNER_SUPPORT_URL = '[OWNER_SUPPORT_URL]';
 
 export default function ContactPage() {
+  const { t } = useLanguage();
   const emailConfigured = !OWNER_CONTACT_EMAIL.startsWith('[');
   const supportUrlConfigured = !OWNER_SUPPORT_URL.startsWith('[');
 
@@ -17,18 +19,16 @@ export default function ContactPage() {
       />
 
       <section className="app-page-head" aria-labelledby="contact-heading">
-        <p className="page-eyebrow">Support</p>
+        <p className="page-eyebrow">{t('contact.eyebrow')}</p>
         <h1 id="contact-heading" className="app-page-title">
-          Contact The Cosmic Daily
+          {t('contact.title')}
         </h1>
-        <p className="app-page-sub">
-          Questions about your account, privacy, a bug, or a missing birthplace? Reach us directly—we do not embed third-party tracking contact forms.
-        </p>
+        <p className="app-page-sub">{t('contact.subtitle')}</p>
       </section>
 
       <div className="editorial-article-grid">
         <article className="insight-card">
-          <h2 className="insight-title">Email Support &amp; Privacy Requests</h2>
+          <h2 className="insight-title">{t('contact.emailTitle')}</h2>
           {emailConfigured ? (
             <p>
               Email us at{' '}
@@ -51,7 +51,7 @@ export default function ContactPage() {
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">Bug Reports &amp; Missing Places</h2>
+          <h2 className="insight-title">{t('contact.bugsTitle')}</h2>
           <p>
             When reporting a chart discrepancy, timezone issue, or missing village/locality, include
             the date, approximate time zone, and place name (avoid sharing private birth data you
@@ -79,10 +79,10 @@ export default function ContactPage() {
       </div>
 
       <div className="explore-meta-links" style={{ marginTop: '1.25rem' }}>
-        <Link to="/privacy">Privacy Policy</Link>
-        <Link to="/terms">Terms of Use</Link>
-        <Link to="/about">About</Link>
-        <Link to="/">Home</Link>
+        <Link to="/privacy">{t('common.privacy')}</Link>
+        <Link to="/terms">{t('common.terms')}</Link>
+        <Link to="/about">{t('common.about')}</Link>
+        <Link to="/">{t('nav.home')}</Link>
       </div>
     </div>
   );

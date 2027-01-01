@@ -1,6 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import PalmAnnotatedCanvas from './PalmAnnotatedCanvas.jsx';
 import PalmImprintView from './PalmImprintView.jsx';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import {
+  localizeConfidence,
+  localizePalmInterpretation,
+  localizePalmLineNames,
+  localizeQualityStatus,
+} from '../../i18n/readings/palmTranslations.js';
 
 export default function PalmReportView({
   analysis,
@@ -9,7 +16,8 @@ export default function PalmReportView({
   onSave,
   onReset,
 }) {
-  const [viewMode, setViewMode] = useState('imprint'); // 'imprint' | 'annotated' | 'original'
+  // Annotated actual palm photograph is ALWAYS the primary visual output.
+  const [viewMode, setViewMode] = useState('annotated'); // 'annotated' | 'original' | 'imprint'
   const [showLandmarks, setShowLandmarks] = useState(true);
   const [showMounts, setShowMounts] = useState(true);
 
@@ -19,7 +27,13 @@ export default function PalmReportView({
   const [savedDone, setSavedDone] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState(null);
 
-  const { interpretation, qualityReport } = analysis;
+  const { qualityReport } = analysis;
+  const { lang, t } = useLanguage();
+  const interpretation = useMemo(
+    () => localizePalmInterpretation(analysis.interpretation, lang),
+    [analysis.interpretation, lang]
+  );
+  const lineLabels = useMemo(() => localizePalmLineNames(lang), [lang]);
   const geoProfile = interpretation.shapeAnalysis?.geometryProfile || null;
 
   const handleSaveClick = async () => {
@@ -42,8 +56,8 @@ export default function PalmReportView({
     setSaveFeedback({
       type: 'success',
       text: savePhotoConsent
-        ? 'Reading and private photograph saved to My Cosmic Space.'
-        : 'Reading saved to My Cosmic Space (photograph was not uploaded).',
+        ? t('palmExtra.savedWithPhoto')
+        : t('palmExtra.savedReadingOnly'),
     });
   };
 
@@ -51,30 +65,21 @@ export default function PalmReportView({
     <section className="palm-report" aria-labelledby="palm-report-heading">
       <div className="palm-report-header">
         <div>
-          <p className="page-eyebrow">Palm Reading</p>
+          <p className="page-eyebrow">{t('palm.title')}</p>
           <h2 id="palm-report-heading" className="section-title">
-            Your Reading
+            {t('palm.yourReading')}
           </h2>
         </div>
 
         <button type="button" className="secondary-cosmic-btn" onClick={onReset}>
-          Read Another Photo
+          {t('palm.readAnother')}
         </button>
       </div>
 
-      {/* Primary Hand Imprint & Image Comparison */}
+      {/* Primary Annotated Palm Photograph & Summary */}
       <div className="palm-visual-grid">
         <div className="palm-image-card palm-imprint-card">
-          <div className="palm-image-toolbar" role="tablist" aria-label="Palm visualization mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'imprint'}
-              className={`filter-tab ${viewMode === 'imprint' ? 'is-active' : ''}`}
-              onClick={() => setViewMode('imprint')}
-            >
-              Hand Imprint
-            </button>
+          <div className="palm-image-toolbar" role="tablist" aria-label={t('palm.title')}>
             <button
               type="button"
               role="tab"
@@ -82,7 +87,7 @@ export default function PalmReportView({
               className={`filter-tab ${viewMode === 'annotated' ? 'is-active' : ''}`}
               onClick={() => setViewMode('annotated')}
             >
-              Annotated Photo
+              {t('palm.annotatedTab')}
             </button>
             <button
               type="button"
@@ -91,32 +96,77 @@ export default function PalmReportView({
               className={`filter-tab ${viewMode === 'original' ? 'is-active' : ''}`}
               onClick={() => setViewMode('original')}
             >
-              Original
+              {t('palm.originalTab')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'imprint'}
+              className={`filter-tab ${viewMode === 'imprint' ? 'is-active' : ''}`}
+              onClick={() => setViewMode('imprint')}
+            >
+              {t('palm.imprintTab')}
             </button>
           </div>
 
-          {viewMode === 'imprint' ? (
+          {viewMode === 'annotated' && (
+            <>
+              <span className="palm-primary-badge">
+                {t('palmExtra.annotatedPrimaryBadge')}
+              </span>
+              <PalmAnnotatedCanvas
+                imageUrl={imageUrl}
+                analysis={analysis}
+                lineLabels={lineLabels}
+                showLandmarks={showLandmarks}
+                showMounts={showMounts}
+              />
+              {imageUrl && (
+                <div className="palm-secondary-compare">
+                  <img
+                    src={imageUrl}
+                    alt={t('palmExtra.originalPreviewTitle')}
+                    className="palm-secondary-thumb"
+                  />
+                  <div className="palm-secondary-meta">
+                    <strong>{t('palmExtra.originalPreviewTitle')}</strong>
+                    <span>{t('palmExtra.originalPreviewHint')}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="inline-link-btn"
+                    onClick={() => setViewMode('original')}
+                    style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}
+                  >
+                    {t('palmExtra.viewOriginalBtn')}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          {viewMode === 'original' &&
+            (imageUrl ? (
+              <img
+                src={imageUrl}
+                alt={t('palmExtra.originalPreviewTitle')}
+                className="palm-annotated-canvas"
+              />
+            ) : (
+              <div className="palm-annotated-fallback" role="status">
+                <p>{t('palmExtra.annotatedUnavailable')}</p>
+              </div>
+            ))}
+
+          {viewMode === 'imprint' && (
             <PalmImprintView
               analysis={analysis}
               showLandmarks={showLandmarks}
               showMounts={showMounts}
             />
-          ) : viewMode === 'annotated' ? (
-            <PalmAnnotatedCanvas
-              imageUrl={imageUrl}
-              analysis={analysis}
-              showLandmarks={showLandmarks}
-              showMounts={showMounts}
-            />
-          ) : (
-            <img
-              src={imageUrl}
-              alt="Original captured palm photograph"
-              className="palm-annotated-canvas"
-            />
           )}
 
-          {(viewMode === 'imprint' || viewMode === 'annotated') && (
+          {(viewMode === 'annotated' || viewMode === 'imprint') && (
             <div className="palm-overlay-toggles">
               <label className="checkbox-row">
                 <input
@@ -124,7 +174,7 @@ export default function PalmReportView({
                   checked={showLandmarks}
                   onChange={(e) => setShowLandmarks(e.target.checked)}
                 />
-                <span>Show hand landmarks</span>
+                <span>{t('palmExtra.landmarksToggle')}</span>
               </label>
               <label className="checkbox-row">
                 <input
@@ -132,55 +182,55 @@ export default function PalmReportView({
                   checked={showMounts}
                   onChange={(e) => setShowMounts(e.target.checked)}
                 />
-                <span>Show mount markers</span>
+                <span>{t('palmExtra.mountsToggle')}</span>
               </label>
             </div>
           )}
         </div>
 
         <div className="palm-summary-card">
-          <h3 className="insight-title">Summary</h3>
+          <h3 className="insight-title">{t('palm.summary')}</h3>
           <dl className="palm-meta-grid">
             <div>
-              <dt>Hand Type</dt>
-              <dd>{interpretation.shapeAnalysis?.name || 'Evaluated'}</dd>
+              <dt>{t('palmExtra.handTypeLabel')}</dt>
+              <dd>{interpretation.shapeAnalysis?.name || '—'}</dd>
             </div>
             <div>
-              <dt>Dominance</dt>
+              <dt>{t('palmExtra.dominanceLabel')}</dt>
               <dd>
                 {analysis.dominantAnswer === 'yes'
-                  ? 'Dominant hand'
+                  ? t('palmExtra.dominantHand')
                   : analysis.dominantAnswer === 'no'
-                  ? 'Non-dominant hand'
+                  ? t('palmExtra.nonDominantHand')
                   : analysis.dominantHand === 'ambidextrous'
-                  ? 'Ambidextrous'
-                  : 'Not specified'}
+                  ? t('palmExtra.ambidextrous')
+                  : t('palmExtra.notSpecified')}
               </dd>
             </div>
             <div>
-              <dt>Lines Found</dt>
+              <dt>{t('palmExtra.linesFoundLabel')}</dt>
               <dd>
-                {interpretation.detectedCount} clear
+                {interpretation.detectedCount} {t('palmExtra.clearWord')}
                 {interpretation.uncertainCount > 0
-                  ? `, ${interpretation.uncertainCount} faint`
+                  ? `, ${interpretation.uncertainCount} ${t('palmExtra.faintWord')}`
                   : ''}
               </dd>
             </div>
             <div>
-              <dt>Photo Quality</dt>
+              <dt>{t('palmExtra.photoQualityLabel')}</dt>
               <dd>
                 {qualityReport.lightingStatus === 'good' && qualityReport.sharpnessStatus === 'good'
-                  ? 'Clear'
-                  : `${qualityReport.lightingStatus.replace(/_/g, ' ')} / ${qualityReport.sharpnessStatus}`}
+                  ? t('palmExtra.qualityClear')
+                  : `${localizeQualityStatus(qualityReport.lightingStatus, lang)} / ${localizeQualityStatus(qualityReport.sharpnessStatus, lang)}`}
               </dd>
             </div>
           </dl>
 
           {(qualityReport.issues?.length > 0 || interpretation.qualityDowngrade) && (
             <div className="partial-warning" role="status">
-              {qualityReport.issues?.length > 0
+              {lang === 'en' && qualityReport.issues?.length > 0
                 ? qualityReport.issues.join(' ')
-                : 'Lighting or focus was slightly soft; line confidence was adjusted conservatively.'}
+                : t('palmExtra.qualitySoftWarning')}
             </div>
           )}
 
@@ -188,19 +238,23 @@ export default function PalmReportView({
         </div>
       </div>
 
-      {/* Future Scope — forward-looking feature-grounded themes */}
+      {/* Future Scope */}
       {interpretation.futureScope?.length > 0 && (
         <section className="palm-lines-section palm-future-scope" aria-labelledby="palm-future-heading">
-          <h3 id="palm-future-heading" className="insight-title">Future Scope</h3>
+          <h3 id="palm-future-heading" className="insight-title">{t('palm.futureScope')}</h3>
           <div className="palm-lines-grid">
             {interpretation.futureScope.map((item) => (
               <article key={item.id} className="palm-line-card palm-future-card">
                 <div className="palm-line-top">
                   <h4>{item.title}</h4>
-                  <span className="record-badge">{item.confidence} confidence</span>
+                  <span className="record-badge">
+                    {localizeConfidence(item.confidence, lang)} {t('palmExtra.confidenceWord')}
+                  </span>
                 </div>
                 <p className="palm-future-text">{item.text}</p>
-                <p className="palm-future-basis">Based on: {item.basedOn}</p>
+                <p className="palm-future-basis">
+                  {t('palmExtra.basedOn')}: {item.basedOn}
+                </p>
               </article>
             ))}
           </div>
@@ -210,22 +264,23 @@ export default function PalmReportView({
       {/* Compositional Multi-Feature Insights */}
       {interpretation.compositionInsights?.length > 0 && (
         <div className="palm-lines-section">
-          <h3 className="insight-title">Feature Synthesis</h3>
+          <h3 className="insight-title">{t('palm.featureSynthesis')}</h3>
           <div className="palm-lines-grid">
             {interpretation.compositionInsights.map((item) => (
               <article key={item.id} className="palm-line-card palm-synthesis-card">
                 <div className="palm-line-top">
                   <h4>{item.title}</h4>
-                  <span className="record-badge">{item.confidence} confidence</span>
+                  <span className="record-badge">
+                    {localizeConfidence(item.confidence, lang)} {t('palmExtra.confidenceWord')}
+                  </span>
                 </div>
-                <div className="palm-layer-block">
-                  <span className="palm-layer-label">Observation</span>
-                  <p>{item.observation}</p>
-                </div>
-                <div className="palm-layer-block">
-                  <span className="palm-layer-label">Meaning</span>
-                  <p>{item.traditionalInterpretation}</p>
-                </div>
+                <p>{item.traditionalInterpretation}</p>
+                <details className="horoscope-factors-drawer" style={{ marginTop: '0.5rem' }}>
+                  <summary>{t('palm.whatWeSpotted')}</summary>
+                  <div className="horoscope-factors-body">
+                    <p>{item.observation}</p>
+                  </div>
+                </details>
               </article>
             ))}
           </div>
@@ -236,7 +291,7 @@ export default function PalmReportView({
       {interpretation.geometryObservations?.length > 0 && (
         <div className="palm-lines-section">
           <h3 className="insight-title">
-            Hand Proportions
+            {t('palm.handProportions')}
             {interpretation.shapeAnalysis ? ` · ${interpretation.shapeAnalysis.name}` : ''}
           </h3>
           <div className="palm-lines-grid">
@@ -244,16 +299,17 @@ export default function PalmReportView({
               <article key={item.id} className="palm-line-card">
                 <div className="palm-line-top">
                   <h4>{item.label}</h4>
-                  <span className="record-badge">{item.confidence} confidence</span>
+                  <span className="record-badge">
+                    {localizeConfidence(item.confidence, lang)} {t('palmExtra.confidenceWord')}
+                  </span>
                 </div>
-                <div className="palm-layer-block">
-                  <span className="palm-layer-label">Observed</span>
-                  <p>{item.observation}</p>
-                </div>
-                <div className="palm-layer-block">
-                  <span className="palm-layer-label">Meaning</span>
-                  <p>{item.traditionalInterpretation}</p>
-                </div>
+                <p>{item.traditionalInterpretation}</p>
+                <details className="horoscope-factors-drawer" style={{ marginTop: '0.5rem' }}>
+                  <summary>{t('palm.measurement')}</summary>
+                  <div className="horoscope-factors-body">
+                    <p>{item.observation}</p>
+                  </div>
+                </details>
               </article>
             ))}
           </div>
@@ -263,7 +319,7 @@ export default function PalmReportView({
       {/* Detected & Uncertain Principal Lines */}
       {interpretation.interpretedLines.length > 0 && (
         <div className="palm-lines-section">
-          <h3 className="insight-title">Major Palm Lines</h3>
+          <h3 className="insight-title">{t('palm.majorLines')}</h3>
           <div className="palm-lines-grid">
             {interpretation.interpretedLines.map((line) => (
               <article
@@ -275,24 +331,24 @@ export default function PalmReportView({
                 <div className="palm-line-top">
                   <h4>
                     {line.name}
-                    {line.status === 'uncertain' ? ' (Uncertain)' : ''}
+                    {line.status === 'uncertain' ? ` (${t('palmExtra.uncertainTag')})` : ''}
                   </h4>
                   <span className="record-badge">
-                    {line.confidenceLabel
-                      ? `${line.confidenceLabel[0].toUpperCase()}${line.confidenceLabel.slice(1)} Confidence`
-                      : 'Low Confidence'}
+                    {localizeConfidence(line.confidenceLabel || 'low', lang)}{' '}
+                    {t('palmExtra.confidenceWord')}
                   </span>
                 </div>
                 <p className="palm-line-theme">{line.theme}</p>
-                <div className="palm-layer-block">
-                  <span className="palm-layer-label">Observed</span>
-                  <p>{line.observation || line.physicalObservation}</p>
-                </div>
-                <div className="palm-layer-block">
-                  <span className="palm-layer-label">Meaning</span>
-                  <p>{line.traditionalInterpretation}</p>
-                </div>
-                <p className="palm-uncertainty-note">{line.uncertaintyNote}</p>
+                <p>{line.traditionalInterpretation}</p>
+                <details className="horoscope-factors-drawer" style={{ marginTop: '0.5rem' }}>
+                  <summary>{t('palm.lineDetails')}</summary>
+                  <div className="horoscope-factors-body">
+                    <p>{line.observation || line.physicalObservation}</p>
+                    {line.uncertaintyNote && (
+                      <p className="palm-uncertainty-note">{line.uncertaintyNote}</p>
+                    )}
+                  </div>
+                </details>
               </article>
             ))}
           </div>
@@ -301,17 +357,17 @@ export default function PalmReportView({
 
       {analysis.palmSide?.side === 'uncertain' && (
         <div className="space-notice-banner" role="status" style={{ marginBottom: '1rem' }}>
-          <strong>Palm-side notice:</strong> {analysis.palmSide.reason}
+          <strong>{t('palmExtra.palmSideNotice')}</strong>{' '}
+          {lang === 'en' ? analysis.palmSide.reason : t('palmExtra.orientationUncertain')}
         </div>
       )}
 
-      {/* Undetected / Not Clearly Visible Features (Never fabricated!) */}
+      {/* Undetected / Not Clearly Visible Features */}
       {interpretation.undetectedLines.length > 0 && (
         <div className="palm-undetected-card">
-          <h3 className="insight-title">Not Clearly Visible</h3>
+          <h3 className="insight-title">{t('palm.notVisible')}</h3>
           <p className="space-muted-note" style={{ marginBottom: '0.75rem' }}>
-            These creases were hidden, faint, or below continuity thresholds, so no
-            interpretation was generated for them.
+            {t('palmExtra.undetectedIntro')}
           </p>
           <ul className="insight-list">
             {interpretation.undetectedLines.map((item) => (
@@ -326,85 +382,43 @@ export default function PalmReportView({
       {/* Optional Detailed Measurements Panel */}
       {geoProfile?.available && (
         <details className="palm-details-drawer">
-          <summary>View Detailed Dimensionless Measurements</summary>
+          <summary>{t('palmExtra.detailedMeasurements')}</summary>
           <div className="palm-details-content">
             <p className="space-muted-note" style={{ marginBottom: '0.75rem' }}>
               {geoProfile.limitationsNote}
             </p>
             <div className="palm-measure-grid">
-              <div>
-                <strong>Palm length / width:</strong>{' '}
-                {geoProfile.ratios.palmLengthToWidthRatio}
-              </div>
-              <div>
-                <strong>Middle / palm:</strong>{' '}
-                {geoProfile.ratios.middleFingerToPalmRatio}
-              </div>
-              <div>
-                <strong>Index / middle:</strong>{' '}
-                {geoProfile.ratios.indexToMiddleRatio}
-              </div>
-              <div>
-                <strong>Ring / middle:</strong>{' '}
-                {geoProfile.ratios.ringToMiddleRatio}
-              </div>
-              <div>
-                <strong>Pinky / middle:</strong>{' '}
-                {geoProfile.ratios.pinkyToMiddleRatio}
-              </div>
-              <div>
-                <strong>Thumb / palm:</strong>{' '}
-                {geoProfile.ratios.thumbToPalmRatio}
-              </div>
-              <div>
-                <strong>Thumb spread angle:</strong>{' '}
-                {geoProfile.anglesDeg.thumbSpread ?? '—'}°
-              </div>
-              <div>
-                <strong>Total finger splay:</strong>{' '}
-                {geoProfile.anglesDeg.totalSpread ?? '—'}°
-              </div>
-              <div>
-                <strong>Index–middle gap:</strong>{' '}
-                {geoProfile.adjacentFingerSpacing.indexMiddle}× width ({geoProfile.anglesDeg.indexMiddle ?? '—'}°)
-              </div>
-              <div>
-                <strong>Middle–ring gap:</strong>{' '}
-                {geoProfile.adjacentFingerSpacing.middleRing}× width ({geoProfile.anglesDeg.middleRing ?? '—'}°)
-              </div>
-              <div>
-                <strong>Ring–pinky gap:</strong>{' '}
-                {geoProfile.adjacentFingerSpacing.ringPinky}× width ({geoProfile.anglesDeg.ringPinky ?? '—'}°)
-              </div>
-              <div>
-                <strong>Profile signature:</strong>{' '}
-                <code>{geoProfile.profileSignature}</code>
-              </div>
+              <div><strong>{t('palmExtra.mPalmRatio')}:</strong> {geoProfile.ratios.palmLengthToWidthRatio}</div>
+              <div><strong>{t('palmExtra.mMiddlePalm')}:</strong> {geoProfile.ratios.middleFingerToPalmRatio}</div>
+              <div><strong>{t('palmExtra.mIndexMiddle')}:</strong> {geoProfile.ratios.indexToMiddleRatio}</div>
+              <div><strong>{t('palmExtra.mRingMiddle')}:</strong> {geoProfile.ratios.ringToMiddleRatio}</div>
+              <div><strong>{t('palmExtra.mPinkyMiddle')}:</strong> {geoProfile.ratios.pinkyToMiddleRatio}</div>
+              <div><strong>{t('palmExtra.mThumbPalm')}:</strong> {geoProfile.ratios.thumbToPalmRatio}</div>
+              <div><strong>{t('palmExtra.mThumbSpread')}:</strong> {geoProfile.anglesDeg.thumbSpread ?? '—'}°</div>
+              <div><strong>{t('palmExtra.mTotalSplay')}:</strong> {geoProfile.anglesDeg.totalSpread ?? '—'}°</div>
+              <div><strong>{t('palmExtra.mGapIM')}:</strong> {geoProfile.adjacentFingerSpacing.indexMiddle}× ({geoProfile.anglesDeg.indexMiddle ?? '—'}°)</div>
+              <div><strong>{t('palmExtra.mGapMR')}:</strong> {geoProfile.adjacentFingerSpacing.middleRing}× ({geoProfile.anglesDeg.middleRing ?? '—'}°)</div>
+              <div><strong>{t('palmExtra.mGapRP')}:</strong> {geoProfile.adjacentFingerSpacing.ringPinky}× ({geoProfile.anglesDeg.ringPinky ?? '—'}°)</div>
+              <div><strong>{t('palmExtra.mSignature')}:</strong> <code>{geoProfile.profileSignature}</code></div>
             </div>
           </div>
         </details>
       )}
 
-      {/* Honest Mount Anchor Reference (replaces static 6-paragraph boilerplate) */}
+      {/* Honest Mount Anchor Reference */}
       {interpretation.mountNotes?.length > 0 && (
         <article className="insight-card palm-mounts-card">
-          <h3 className="insight-title">Mount Anchor Locations</h3>
+          <h3 className="insight-title">{t('palmExtra.mountsTitle')}</h3>
           <p className="space-muted-note" style={{ marginBottom: '0.6rem' }}>
-            2D landmark markers show the traditional positions of the six major
-            mounts ({interpretation.mountNotes.map((m) => m.name.replace('Mount of ', '')).join(', ')}).
-            Because a flat photograph lacks depth data, mount fullness is not
-            interpreted or assumed.
+            {t('palmExtra.mountsNote')} ({interpretation.mountNotes.map((m) => m.name.replace('Mount of ', '')).join(', ')})
           </p>
         </article>
       )}
 
       {/* Explicit Separate Consents for Saving Results & Photograph */}
       <div className="palm-consent-card">
-        <h3 className="insight-title">Optional Private Saving</h3>
-        <p className="palm-consent-desc">
-          Your photograph and analysis were processed strictly on this device.
-          Nothing is uploaded unless you explicitly opt in below.
-        </p>
+        <h3 className="insight-title">{t('palmExtra.optionalSavingTitle')}</h3>
+        <p className="palm-consent-desc">{t('palmExtra.optionalSavingDesc')}</p>
 
         <div className="palm-consent-checks">
           <label className="checkbox-row">
@@ -417,10 +431,7 @@ export default function PalmReportView({
                 if (!e.target.checked) setSavePhotoConsent(false);
               }}
             />
-            <span>
-              I consent to saving my <strong>palm reading results</strong> to my
-              private account.
-            </span>
+            <span>{t('palmExtra.consentReading')}</span>
           </label>
 
           <label className="checkbox-row">
@@ -430,18 +441,13 @@ export default function PalmReportView({
               disabled={savedDone || !saveReadingConsent || !isPersistenceConfigured}
               onChange={(e) => setSavePhotoConsent(e.target.checked)}
             />
-            <span>
-              Separately, I consent to saving my <strong>palm photograph</strong>{' '}
-              in private per-user storage (never public).
-            </span>
+            <span>{t('palmExtra.consentPhoto')}</span>
           </label>
         </div>
 
         {!isPersistenceConfigured && (
           <p className="space-notice-banner" role="status">
-            Supabase is not configured in this environment, so cloud saving and
-            private photo storage are currently unavailable. Nothing has been
-            saved to localStorage.
+            {t('palmExtra.persistenceUnavailable')}
           </p>
         )}
 
@@ -458,10 +464,10 @@ export default function PalmReportView({
             }
           >
             {savedDone
-              ? 'Saved to My Cosmic Space ✓'
+              ? t('palmExtra.savedToSpace')
               : saving
-              ? 'Saving securely…'
-              : 'Save Consented Data'}
+              ? t('common.saving')
+              : t('palmExtra.saveConsentedBtn')}
           </button>
         </div>
 
@@ -478,7 +484,9 @@ export default function PalmReportView({
         )}
       </div>
 
-      <p className="feature-disclaimer">{interpretation.disclaimer}</p>
+      <p className="feature-disclaimer">
+        {lang === 'en' ? interpretation.disclaimer : t('palm.disclaimer')}
+      </p>
     </section>
   );
 }

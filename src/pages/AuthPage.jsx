@@ -3,6 +3,8 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import PageMeta from '../components/PageMeta.jsx';
 import PasswordField from '../components/PasswordField.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
+import LanguageSwitcher from '../i18n/LanguageSwitcher.jsx';
 import {
   sanitizeNextPath,
   validateEmailOnly,
@@ -48,6 +50,7 @@ export default function AuthPage() {
 
   const location = useLocation();
   const navigate = useNavigate();
+  const { lang, t } = useLanguage();
 
   const rawFrom = location.state?.from
     ? `${location.state.from.pathname || '/'}${location.state.from.search || ''}${
@@ -179,16 +182,20 @@ export default function AuthPage() {
   const visibleError = localError || authError;
 
   return (
-    <div className="auth-shell">
+    <div className="auth-shell auth-shell-with-lang">
       <PageMeta
-        title={mode === 'signup' ? 'Create Account' : mode === 'forgot' ? 'Reset Password' : 'Sign In'}
-        description="Sign in or create an account to access The Cosmic Daily's horoscopes, natal charts, tarot reflections, and lunar calendar."
+        title={mode === 'signup' ? t('auth.createAccountBtn') : mode === 'forgot' ? t('auth.resetTitle') : t('auth.signInBtn')}
+        description="Sign in or create an account to access The Cosmic Daily."
         path="/auth"
       />
 
       <div className="starfield starfield-far" aria-hidden="true" />
       <div className="starfield starfield-near" aria-hidden="true" />
       <div className="cosmic-nebula" aria-hidden="true" />
+
+      <div className="auth-lang-bar">
+        <LanguageSwitcher variant="inline" />
+      </div>
 
       <div className="auth-layout container">
         <aside className="auth-editorial-panel" aria-label="About The Cosmic Daily">
@@ -210,28 +217,48 @@ export default function AuthPage() {
           </div>
 
           <h1 className="auth-hero-title">
-            Enter your quiet celestial space.
+            {t('auth.heroTitle')}
           </h1>
           <p className="auth-hero-copy">
-            Sign in to explore daily horoscopes for all 12 signs, calculate your
-            tropical natal chart, draw your daily Tarot reflection, and track the
-            astronomical lunar cycle.
+            {t('auth.heroCopy')}
           </p>
 
           <ul className="auth-feature-list">
-            <li>Daily readings synced to India (IST)</li>
-            <li>On-device birth charts &amp; lunar calculations</li>
-            <li>78-card Tarot deck &amp; Sun-sign compatibility</li>
+            <li>{t('auth.bullet1')}</li>
+            <li>{t('auth.bullet2')}</li>
+            <li>{t('auth.bullet3')}</li>
           </ul>
         </aside>
 
         <section className="auth-card" aria-labelledby="auth-card-heading">
           {!isConfigured && (
             <div className="auth-config-warning" role="alert">
-              <strong>Supabase setup required:</strong> Add{' '}
-              <code>VITE_SUPABASE_URL</code> and{' '}
-              <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to your local{' '}
-              <code>.env</code> file to enable sign-in and account creation.
+              <strong>
+                {lang === 'gu'
+                  ? 'Supabase સેટઅપ જરૂરી:'
+                  : lang === 'hi'
+                  ? 'Supabase सेटअप ज़रूरी:'
+                  : 'Supabase setup required:'}
+              </strong>{' '}
+              {lang === 'gu' ? (
+                <>
+                  સાઇન-ઇન ચાલુ કરવા તમારી <code>.env</code> ફાઇલમાં{' '}
+                  <code>VITE_SUPABASE_URL</code> અને{' '}
+                  <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> ઉમેરો.
+                </>
+              ) : lang === 'hi' ? (
+                <>
+                  साइन-इन चालू करने के लिए अपनी <code>.env</code> फ़ाइल में{' '}
+                  <code>VITE_SUPABASE_URL</code> और{' '}
+                  <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> जोड़ें।
+                </>
+              ) : (
+                <>
+                  Add <code>VITE_SUPABASE_URL</code> and{' '}
+                  <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to your local{' '}
+                  <code>.env</code> file to enable sign-in and account creation.
+                </>
+              )}
             </div>
           )}
 
@@ -278,24 +305,24 @@ export default function AuthPage() {
               <div className="auth-card-header">
                 <p className="page-eyebrow">
                   {mode === 'login'
-                    ? 'Welcome Back'
+                    ? t('auth.welcomeBack')
                     : mode === 'signup'
-                    ? 'Begin Your Journey'
-                    : 'Account Recovery'}
+                    ? t('auth.beginJourney')
+                    : t('auth.accountRecovery')}
                 </p>
                 <h2 id="auth-card-heading" className="auth-card-title">
                   {mode === 'login'
-                    ? 'Sign in to your account'
+                    ? t('auth.signInTitle')
                     : mode === 'signup'
-                    ? 'Create your account'
-                    : 'Reset your password'}
+                    ? t('auth.signUpTitle')
+                    : t('auth.resetTitle')}
                 </h2>
                 <p className="auth-card-subtitle">
                   {mode === 'login'
-                    ? 'Sign in with Google or email.'
+                    ? t('auth.signInSub')
                     : mode === 'signup'
-                    ? 'Create an account to get started.'
-                    : 'Enter your account email to receive a reset link.'}
+                    ? t('auth.signUpSub')
+                    : t('auth.resetSub')}
                 </p>
               </div>
 
@@ -310,15 +337,15 @@ export default function AuthPage() {
                     <GoogleMark />
                     <span>
                       {isGoogleLoading
-                        ? 'Redirecting to Google…'
+                        ? t('auth.redirectingGoogle')
                         : mode === 'login'
-                        ? 'Continue with Google'
-                        : 'Sign up with Google'}
+                        ? t('auth.continueGoogle')
+                        : t('auth.signUpGoogle')}
                     </span>
                   </button>
 
                   <div className="auth-divider" aria-hidden="true">
-                    <span>or continue with email</span>
+                    <span>{t('auth.orEmail')}</span>
                   </div>
                 </>
               )}
@@ -381,7 +408,7 @@ export default function AuthPage() {
                     className="primary-cosmic-btn auth-submit-btn"
                     disabled={busy || !isConfigured}
                   >
-                    {isSubmitting ? 'Signing in…' : 'Sign In'}
+                    {isSubmitting ? t('auth.signingInBtn') : t('auth.signInBtn')}
                   </button>
                 </form>
               )}
@@ -497,35 +524,35 @@ export default function AuthPage() {
               <div className="auth-switch-row">
                 {mode === 'login' ? (
                   <p>
-                    New to The Cosmic Daily?{' '}
+                    {t('auth.newHere')}{' '}
                     <button
                       type="button"
                       className="auth-text-link"
                       onClick={() => switchMode('signup')}
                       disabled={busy}
                     >
-                      Create an account
+                      {t('auth.createOne')}
                     </button>
                   </p>
                 ) : (
                   <p>
-                    Already have an account?{' '}
+                    {t('auth.alreadyHave')}{' '}
                     <button
                       type="button"
                       className="auth-text-link"
                       onClick={() => switchMode('login')}
                       disabled={busy}
                     >
-                      Sign in
+                      {t('auth.signInBtn')}
                     </button>
                   </p>
                 )}
               </div>
 
               <p className="auth-legal-links">
-                By continuing, you agree to our{' '}
-                <Link to="/terms">Terms of Use</Link> and{' '}
-                <Link to="/privacy">Privacy Policy</Link>.
+                {t('auth.legalAgree')}{' '}
+                <Link to="/terms">{t('common.terms')}</Link> {t('auth.andWord')}{' '}
+                <Link to="/privacy">{t('common.privacy')}</Link>.
               </p>
             </>
           )}

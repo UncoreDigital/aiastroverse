@@ -10,6 +10,8 @@ import { formatApiReadingDate, getKolkataDateKey } from '../utils/dateUtils.js';
 import { useCosmic } from '../context/CosmicContext.jsx';
 import PageMeta from '../components/PageMeta.jsx';
 import MoonVisual from '../components/MoonVisual.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
+import { localizeMoonPhase } from '../i18n/readings/calendarTranslations.js';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -23,6 +25,7 @@ function formatMonthTitle(year, monthIndex) {
 
 export default function MoonCalendarPage() {
   const { now } = useCosmic();
+  const { lang, t } = useLanguage();
   const initialYM = useMemo(() => getKolkataYearMonth(now), [now]);
   const todayKey = useMemo(() => getKolkataDateKey(now), [now]);
 
@@ -74,12 +77,12 @@ export default function MoonCalendarPage() {
           <span className="ornament-star">✦</span>
           <span className="ornament-line" />
         </div>
-        <p className="page-eyebrow">Lunar Ephemeris · IST</p>
+        <p className="page-eyebrow">{t('moon.eyebrow')}</p>
         <h1 id="moon-heading" className="page-title">
-          Moon Phase Calendar
+          {t('moon.title')}
         </h1>
         <p className="page-subtitle">
-          Current lunar phase, illumination, moon age, and upcoming New and Full Moons.
+          {t('moon.subtitle')}
         </p>
       </section>
 
@@ -100,44 +103,44 @@ export default function MoonCalendarPage() {
           <p className="moon-selected-date">
             {formatApiReadingDate(selectedDateKey)}
           </p>
-          <h2 className="moon-phase-title">{activeDetails.phaseName}</h2>
+          <h2 className="moon-phase-title">{localizeMoonPhase(activeDetails.phaseInfo, lang).name}</h2>
 
           <div className="moon-stats-grid">
             <div className="moon-stat">
-              <span className="moon-stat-label">Illumination</span>
+              <span className="moon-stat-label">{t('moon.illumination')}</span>
               <span className="moon-stat-value">
                 {activeDetails.illuminationPercent.toFixed(1)}%
               </span>
             </div>
             <div className="moon-stat">
-              <span className="moon-stat-label">Moon Age</span>
+              <span className="moon-stat-label">{t('moon.moonAge')}</span>
               <span className="moon-stat-value">
-                {activeDetails.ageDays.toFixed(1)} days
+                {activeDetails.ageDays.toFixed(1)} d
               </span>
             </div>
             <div className="moon-stat">
-              <span className="moon-stat-label">Elongation</span>
+              <span className="moon-stat-label">{t('moon.elongation')}</span>
               <span className="moon-stat-value">
                 {activeDetails.elongationDeg.toFixed(1)}°
               </span>
             </div>
             <div className="moon-stat">
-              <span className="moon-stat-label">Cycle</span>
+              <span className="moon-stat-label">{t('moon.cycle')}</span>
               <span className="moon-stat-value">
-                {activeDetails.waxing ? 'Waxing' : 'Waning'}
+                {activeDetails.waxing ? t('moon.waxing') : t('moon.waning')}
               </span>
             </div>
           </div>
 
           <div className="moon-upcoming-row">
             <div className="upcoming-event-box">
-              <span className="upcoming-label">Next Full Moon (IST)</span>
+              <span className="upcoming-label">{t('moon.nextFull')}</span>
               <span className="upcoming-date">
                 {formatIstDateTime(activeDetails.nextFullMoon)}
               </span>
             </div>
             <div className="upcoming-event-box">
-              <span className="upcoming-label">Next New Moon (IST)</span>
+              <span className="upcoming-label">{t('moon.nextNew')}</span>
               <span className="upcoming-date">
                 {formatIstDateTime(activeDetails.nextNewMoon)}
               </span>
@@ -146,12 +149,12 @@ export default function MoonCalendarPage() {
 
           <div className="moon-dual-context">
             <div className="context-box context-astronomy">
-              <span className="context-badge">Astronomical Calculation</span>
-              <p>{activeDetails.phaseInfo.astronomy}</p>
+              <span className="context-badge">{t('moon.astronomyLabel')}</span>
+              <p>{localizeMoonPhase(activeDetails.phaseInfo, lang).astronomy}</p>
             </div>
             <div className="context-box context-astrology">
-              <span className="context-badge">Traditional Astrological Reflection</span>
-              <p>{activeDetails.phaseInfo.astrologyNote}</p>
+              <span className="context-badge">{t('moon.traditionLabel')}</span>
+              <p>{localizeMoonPhase(activeDetails.phaseInfo, lang).astrologyNote}</p>
             </div>
           </div>
         </div>
@@ -160,7 +163,7 @@ export default function MoonCalendarPage() {
       <section className="moon-calendar-section" aria-labelledby="calendar-grid-heading">
         <div className="calendar-toolbar">
           <div>
-            <p className="section-eyebrow">Monthly Visual Ephemeris</p>
+            <p className="section-eyebrow">{t('moonExtra.ephemerisEyebrow')}</p>
             <h2 id="calendar-grid-heading" className="section-title">
               {formatMonthTitle(viewYear, viewMonth)}
             </h2>
@@ -173,14 +176,14 @@ export default function MoonCalendarPage() {
               onClick={() => shiftMonth(-1)}
               aria-label="Previous month"
             >
-              ← Prev
+              {t('common.prev')}
             </button>
             <button
               type="button"
               className="secondary-cosmic-btn"
               onClick={handleJumpToday}
             >
-              Today
+              {t('common.today')}
             </button>
             <button
               type="button"
@@ -188,7 +191,7 @@ export default function MoonCalendarPage() {
               onClick={() => shiftMonth(1)}
               aria-label="Next month"
             >
-              Next →
+              {t('common.next')}
             </button>
           </div>
         </div>
@@ -238,12 +241,12 @@ export default function MoonCalendarPage() {
                   {cell.exactEvent && (
                     <span className="day-event-dot" title={cell.exactEvent.name}>
                       {cell.exactEvent.id === 'full-moon'
-                        ? 'Full'
+                        ? t('moonExtra.fullShort')
                         : cell.exactEvent.id === 'new-moon'
-                        ? 'New'
+                        ? t('moonExtra.newShort')
                         : cell.exactEvent.id === 'first-quarter'
-                        ? '1st Q'
-                        : '3rd Q'}
+                        ? t('moonExtra.firstQShort')
+                        : t('moonExtra.thirdQShort')}
                     </span>
                   )}
                 </button>
@@ -254,7 +257,7 @@ export default function MoonCalendarPage() {
 
         {monthEvents.length > 0 && (
           <div className="month-events-strip">
-            <h3>Key Lunar Dates in {formatMonthTitle(viewYear, viewMonth)} (IST)</h3>
+            <h3>{t('moonExtra.keyDatesPrefix')} {formatMonthTitle(viewYear, viewMonth)} ({t('common.ist')})</h3>
             <div className="month-events-list">
               {monthEvents.map((cell) => (
                 <div key={`ev-${cell.key}`} className="month-event-pill">
@@ -270,42 +273,42 @@ export default function MoonCalendarPage() {
       <section className="moon-guide-section" aria-labelledby="moon-guide-heading">
         <div className="section-heading-row">
           <div>
-            <p className="section-eyebrow">Understanding the Cycle</p>
+            <p className="section-eyebrow">{t('moonExtra.guideEyebrow')}</p>
             <h2 id="moon-guide-heading" className="section-title">
-              The Eight Lunar Phases
+              {t('moonExtra.guideTitle')}
             </h2>
           </div>
         </div>
 
         <div className="moon-guide-grid">
-          {MOON_PHASE_GUIDE.map((phase) => (
-            <article key={phase.id} className="moon-guide-card">
-              <div className="guide-card-top">
-                <MoonVisual
-                  illumination={phase.previewFraction}
-                  waxing={phase.waxing}
-                  size={44}
-                />
-                <div>
-                  <h3>{phase.name}</h3>
-                  <span className="guide-angle">{phase.elongationRange}</span>
+          {MOON_PHASE_GUIDE.map((rawPhase) => {
+            const phase = localizeMoonPhase(rawPhase, lang);
+            return (
+              <article key={rawPhase.id} className="moon-guide-card">
+                <div className="guide-card-top">
+                  <MoonVisual
+                    illumination={rawPhase.previewFraction}
+                    waxing={rawPhase.waxing}
+                    size={44}
+                  />
+                  <div>
+                    <h3>{phase.name}</h3>
+                    <span className="guide-angle">{rawPhase.elongationRange}</span>
+                  </div>
                 </div>
-              </div>
-              <p className="guide-astro">
-                <strong>Astronomy:</strong> {phase.astronomy}
-              </p>
-              <p className="guide-reflection">
-                <strong>Tradition:</strong> {phase.astrologyNote}
-              </p>
-            </article>
-          ))}
+                <p className="guide-astro">
+                  <strong>{t('moonExtra.astronomyLabel')}:</strong> {phase.astronomy}
+                </p>
+                <p className="guide-reflection">
+                  <strong>{t('moonExtra.traditionLabel')}:</strong> {phase.astrologyNote}
+                </p>
+              </article>
+            );
+          })}
         </div>
       </section>
 
-      <p className="feature-disclaimer">
-        Lunar phases and exact dates are calculated locally in India Standard
-        Time (IST). Traditional notes are offered separately for reflection.
-      </p>
+      <p className="feature-disclaimer">{t('moon.disclaimer')}</p>
     </div>
   );
 }

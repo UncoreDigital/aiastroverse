@@ -24,9 +24,18 @@ import PageMeta from '../components/PageMeta.jsx';
 import NatalChartWheel from '../components/NatalChartWheel.jsx';
 import PersonalDailyReading from '../components/PersonalDailyReading.jsx';
 import ZodiacGlyph from '../components/ZodiacGlyph.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
+import { localizeNatalReport } from '../i18n/readings/westernTranslations.js';
+import {
+  getElementLabel,
+  getModalityLabel,
+  getPlanetLabel,
+  getSignLabel,
+} from '../i18n/readings/zodiacLabels.js';
 
 export default function BirthChartPage() {
   const navigate = useNavigate();
+  const { lang, t } = useLanguage();
   const {
     localDateKey,
     horoscopeData,
@@ -73,9 +82,13 @@ export default function BirthChartPage() {
   const [statusMessage, setStatusMessage] = useState('');
   const [lastSubmittedInput, setLastSubmittedInput] = useState(null);
 
-  const report = useMemo(
+  const rawReport = useMemo(
     () => (activeChart ? buildPersonalizedReport(activeChart) : null),
     [activeChart]
+  );
+  const report = useMemo(
+    () => (activeChart && rawReport ? localizeNatalReport(activeChart, rawReport, lang) : null),
+    [activeChart, rawReport, lang]
   );
 
   const personalDailyReading = useMemo(
@@ -300,14 +313,12 @@ export default function BirthChartPage() {
           <span className="ornament-star">✦</span>
           <span className="ornament-line" />
         </div>
-        <p className="page-eyebrow">My Astrology · Tropical Natal Chart</p>
+        <p className="page-eyebrow">{t('birthChart.eyebrow')}</p>
         <h1 id="profile-heading" className="page-title">
-          My Cosmic Profile
+          {t('birthChart.title')}
         </h1>
         <p className="page-subtitle">
-          Your birth holds a unique celestial blueprint. Discover the planetary
-          placements, patterns and energies associated with the moment you were
-          born.
+          {t('birthChart.subtitle')}
         </p>
       </section>
 
@@ -315,11 +326,10 @@ export default function BirthChartPage() {
         <div className="profile-form-header">
           <div>
             <h2 id="birth-form-title" className="section-title">
-              Birth Details
+              {t('birthChart.birthDetails')}
             </h2>
             <p className="profile-privacy-note">
-              <strong>Private by default:</strong> All calculations run locally
-              on your device. Nothing is sent or saved unless you choose to save.
+              {t('birthChart.privacyNote')}
             </p>
           </div>
 
@@ -338,7 +348,7 @@ export default function BirthChartPage() {
           <div className="birth-form-grid">
             <div className="form-group">
               <label htmlFor="birth-name" className="field-label">
-                Name (Optional)
+                {t('forms.nameOptional')}
               </label>
               <input
                 id="birth-name"
@@ -353,7 +363,7 @@ export default function BirthChartPage() {
 
             <div className="form-group">
               <label htmlFor="birth-date" className="field-label">
-                Date of Birth *
+                {t('forms.dobRequired')}
               </label>
               <input
                 id="birth-date"
@@ -374,7 +384,7 @@ export default function BirthChartPage() {
 
             <div className="form-group">
               <label htmlFor="birth-time" className="field-label">
-                Time of Birth (Recommended)
+                {t('forms.tob')}
               </label>
               <input
                 id="birth-time"
@@ -395,7 +405,7 @@ export default function BirthChartPage() {
                     }
                   }}
                 />
-                <span>I don&rsquo;t know my birth time</span>
+                <span>{t('forms.timeUnknownFull')}</span>
               </label>
               {formErrors.timeOfBirth && (
                 <p className="field-error" role="alert">
@@ -406,8 +416,11 @@ export default function BirthChartPage() {
           </div>
 
           <div className="accuracy-explainer">
-            Exact birth time &amp; place determine your Rising sign and houses.
-            Without a birth time, Rising and houses are omitted rather than guessed.
+            {lang === 'gu'
+              ? 'ચોક્કસ જન્મ સમય અને સ્થળ પરથી લગ્ન રાશિ અને ભાવ નક્કી થાય છે. સમય વગર અંદાજ લગાવ્યા વિના તે ભાગ છોડી દેવામાં આવે છે.'
+              : lang === 'hi'
+              ? 'सटीक जन्म समय और स्थान से लग्न और भाव तय होते हैं। समय न होने पर अंदाज़ा लगाए बिना उन्हें छोड़ दिया जाता है।'
+              : 'Exact birth time & place determine your Rising sign and houses. Without a birth time, Rising and houses are omitted rather than guessed.'}
           </div>
 
           <div className="location-mode-toggle">
@@ -419,7 +432,7 @@ export default function BirthChartPage() {
                 setFormErrors((prev) => ({ ...prev, location: undefined }));
               }}
             >
-              Search Built-in Cities (Offline)
+              {lang === 'gu' ? 'શહેર શોધો (ઓફલાઇન)' : lang === 'hi' ? 'शहर खोजें (ऑफ़लाइन)' : 'Search Built-in Cities (Offline)'}
             </button>
             <button
               type="button"
@@ -429,7 +442,7 @@ export default function BirthChartPage() {
                 setFormErrors((prev) => ({ ...prev, location: undefined }));
               }}
             >
-              My City Isn&rsquo;t Listed (Exact Coordinates)
+              {t('forms.manualCoordsToggle')}
             </button>
           </div>
 
@@ -437,7 +450,7 @@ export default function BirthChartPage() {
             <div className="birth-form-grid location-grid">
               <div className="form-group">
                 <label htmlFor="birth-country" className="field-label">
-                  Country of Birth *
+                  {t('forms.countryRequired')}
                 </label>
                 <select
                   id="birth-country"
@@ -465,7 +478,7 @@ export default function BirthChartPage() {
               <div className="form-group city-search-group">
                 <LocationPicker
                   inputId="birth-city"
-                  label="Birthplace *"
+                  label={t('forms.birthplaceRequired')}
                   country={country}
                   query={cityQuery}
                   selectedLocation={selectedCity}
@@ -484,7 +497,7 @@ export default function BirthChartPage() {
             <div className="birth-form-grid">
               <div className="form-group">
                 <label htmlFor="custom-city" className="field-label">
-                  City Name *
+                  {t('forms.city')}
                 </label>
                 <input
                   id="custom-city"
@@ -497,7 +510,7 @@ export default function BirthChartPage() {
               </div>
               <div className="form-group">
                 <label htmlFor="custom-country" className="field-label">
-                  Country *
+                  {t('forms.countryRequired')}
                 </label>
                 <input
                   id="custom-country"
@@ -510,7 +523,7 @@ export default function BirthChartPage() {
               </div>
               <div className="form-group">
                 <label htmlFor="custom-lat" className="field-label">
-                  Latitude (°N, −90 to 90) *
+                  {t('forms.lat')}
                 </label>
                 <input
                   id="custom-lat"
@@ -564,7 +577,7 @@ export default function BirthChartPage() {
 
           <div className="form-submit-row">
             <button type="submit" className="primary-cosmic-btn">
-              Calculate My Cosmic Profile
+              {t('birthChart.calculateBtn')}
             </button>
             {accountBirthProfile && (
               <button
@@ -617,7 +630,7 @@ export default function BirthChartPage() {
         <div className="chart-results" aria-live="polite">
           <div className="chart-meta-banner">
             <div>
-              <p className="page-eyebrow">Calculated Natal Blueprint</p>
+              <p className="page-eyebrow">{t('birthExtra.calcBlueprint')}</p>
               <h2 className="chart-owner-title">
                 {activeChart.meta.name
                   ? `${activeChart.meta.name}'s Cosmic Profile`
@@ -632,10 +645,10 @@ export default function BirthChartPage() {
                 {activeChart.meta.timeZone} ({activeChart.meta.utcOffsetLabel})
               </p>
               <p className="chart-tech-note">
-                {activeChart.meta.zodiacSystem}
+                {t('birthExtra.tropicalLabel')}
                 {activeChart.meta.houseSystem
                   ? ` · ${activeChart.meta.houseSystem}`
-                  : ' · Houses & Rising unavailable (no birth time)'}{' '}
+                  : ` · ${t('birthExtra.housesUnavailable')}`}{' '}
                 · Ephemeris: {activeChart.meta.ephemerisSource}
               </p>
               {activeChart.meta.dstAmbiguous && (
@@ -685,7 +698,7 @@ export default function BirthChartPage() {
                   name={activeChart.bigThree.sun.signName}
                   className="zodiac-glyph"
                 />
-                <span className="meta-pill">Sun Sign</span>
+                <span className="meta-pill">{t('birthExtra.sunSign')}</span>
               </div>
               <h3>{activeChart.bigThree.sun.signName}</h3>
               <p className="big-three-deg">
@@ -696,7 +709,7 @@ export default function BirthChartPage() {
                   ? ` · House ${activeChart.bigThree.sun.house}`
                   : ''}
               </p>
-              <p className="big-three-desc">Core identity &amp; vitality</p>
+              <p className="big-three-desc">{t('birthExtra.coreIdentityDesc')}</p>
             </article>
 
             <article className="big-three-card">
@@ -706,7 +719,7 @@ export default function BirthChartPage() {
                   name={activeChart.bigThree.moon.signName}
                   className="zodiac-glyph"
                 />
-                <span className="meta-pill">Moon Sign</span>
+                <span className="meta-pill">{t('birthExtra.moonSign')}</span>
               </div>
               <h3>
                 {activeChart.bigThree.moon.signUncertain
@@ -715,7 +728,7 @@ export default function BirthChartPage() {
               </h3>
               <p className="big-three-deg">
                 {activeChart.bigThree.moon.signUncertain
-                  ? 'Exact sign depends on birth time'
+                  ? t('birthExtra.exactSignNeedsTime')
                   : `${activeChart.bigThree.moon.formattedDegree} · ${
                       activeChart.bigThree.moon.sign.element
                     }${
@@ -724,7 +737,7 @@ export default function BirthChartPage() {
                         : ''
                     }`}
               </p>
-              <p className="big-three-desc">Inner feelings &amp; emotional needs</p>
+              <p className="big-three-desc">{t('birthExtra.innerFeelingsDesc')}</p>
             </article>
 
             <article className="big-three-card">
@@ -740,33 +753,33 @@ export default function BirthChartPage() {
                     ?
                   </span>
                 )}
-                <span className="meta-pill">Rising / Ascendant</span>
+                <span className="meta-pill">{t('birthExtra.risingSign')}</span>
               </div>
               <h3>
                 {activeChart.bigThree.ascendant
                   ? activeChart.bigThree.ascendant.signName
-                  : 'Time Required'}
+                  : t('birthExtra.timeRequired')}
               </h3>
               <p className="big-three-deg">
                 {activeChart.bigThree.ascendant
                   ? `${activeChart.bigThree.ascendant.formattedDegree} · ${activeChart.bigThree.ascendant.sign.element} · House 1`
-                  : 'Add birth time to calculate accurately'}
+                  : t('birthExtra.addBirthTimeHint')}
               </p>
-              <p className="big-three-desc">Outward presence &amp; first impressions</p>
+              <p className="big-three-desc">{t('birthExtra.outwardPresenceDesc')}</p>
             </article>
           </section>
 
           {/* Interactive Natal Wheel + Element/Modality Balance */}
           <section className="wheel-balance-grid">
             <div className="wheel-card">
-              <h3 className="insight-title">Interactive Natal Chart Wheel</h3>
+              <h3 className="insight-title">{t('birthExtra.wheelTitle')}</h3>
               <NatalChartWheel chart={activeChart} />
             </div>
 
             <div className="balance-card">
-              <h3 className="insight-title">Elements &amp; Modalities</h3>
+              <h3 className="insight-title">{t('birthExtra.elementsModalities')}</h3>
               <div className="balance-group">
-                <h4>Elements</h4>
+                <h4>{t('birthExtra.elements')}</h4>
                 {Object.entries(activeChart.balance.elements).map(([el, count]) => (
                   <div key={el} className="balance-row">
                     <span>{el}</span>
@@ -781,7 +794,7 @@ export default function BirthChartPage() {
                 ))}
               </div>
               <div className="balance-group">
-                <h4>Modalities</h4>
+                <h4>{t('birthExtra.modalities')}</h4>
                 {Object.entries(activeChart.balance.modalities).map(([mod, count]) => (
                   <div key={mod} className="balance-row">
                     <span>{mod}</span>
@@ -798,7 +811,7 @@ export default function BirthChartPage() {
 
               {activeChart.houses && (
                 <div className="houses-mini-list">
-                  <h4>Whole Sign Houses</h4>
+                  <h4>{t('birthExtra.wholeSignHouses')}</h4>
                   <div className="houses-grid-compact">
                     {activeChart.houses.map((h) => (
                       <div key={h.house} className="house-pill" title={HOUSE_THEMES[h.house]}>
@@ -815,20 +828,20 @@ export default function BirthChartPage() {
           {/* Planetary Placement Table */}
           <section className="table-card" aria-labelledby="placements-table-title">
             <h3 id="placements-table-title" className="insight-title">
-              Planetary Placements
+              {t('birthExtra.placementsTitle')}
             </h3>
             <div className="table-scroll">
               <table className="placements-table">
                 <thead>
                   <tr>
-                    <th>Planet</th>
-                    <th>Sign</th>
-                    <th>Degree</th>
-                    <th>Element</th>
-                    <th>Modality</th>
-                    <th>House</th>
-                    <th>Motion</th>
-                    <th>Dignity</th>
+                    <th>{lang === 'gu' ? 'ગ્રહ' : lang === 'hi' ? 'ग्रह' : 'Planet'}</th>
+                    <th>{lang === 'gu' ? 'રાશિ' : lang === 'hi' ? 'राशि' : 'Sign'}</th>
+                    <th>{lang === 'gu' ? 'અંશ' : lang === 'hi' ? 'अंश' : 'Degree'}</th>
+                    <th>{lang === 'gu' ? 'તત્ત્વ' : lang === 'hi' ? 'तत्त्व' : 'Element'}</th>
+                    <th>{lang === 'gu' ? 'સ્વભાવ' : lang === 'hi' ? 'स्वभाव' : 'Modality'}</th>
+                    <th>{lang === 'gu' ? 'ભાવ' : lang === 'hi' ? 'भाव' : 'House'}</th>
+                    <th>{lang === 'gu' ? 'ગતિ' : lang === 'hi' ? 'गति' : 'Motion'}</th>
+                    <th>{lang === 'gu' ? 'સ્થિતિ' : lang === 'hi' ? 'स्थिति' : 'Dignity'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -838,41 +851,53 @@ export default function BirthChartPage() {
                         <span className="planet-cell-symbol" aria-hidden="true">
                           {p.symbol}
                         </span>{' '}
-                        {p.name}
+                        {getPlanetLabel(p.id, p.name, lang)}
                       </td>
                       <td>
                         {p.signUncertain
-                          ? `${p.possibleSigns.join(' or ')} (uncertain)`
-                          : p.signName}
+                          ? `${p.possibleSigns.map((s) => getSignLabel(String(s).toLowerCase(), lang)).join(' / ')} (${t('vedicExtra.uncertain')})`
+                          : getSignLabel(p.signId, lang)}
                       </td>
                       <td>{p.signUncertain ? '—' : p.formattedDegree}</td>
-                      <td>{p.signUncertain ? '—' : p.sign.element}</td>
-                      <td>{p.signUncertain ? '—' : p.sign.modality}</td>
-                      <td>{p.house ? `House ${p.house}` : '—'}</td>
-                      <td>{p.retrograde ? 'Retrograde ℞' : 'Direct'}</td>
+                      <td>{p.signUncertain ? '—' : getElementLabel(p.sign.element, lang)}</td>
+                      <td>{p.signUncertain ? '—' : getModalityLabel(p.sign.modality, lang)}</td>
+                      <td>{p.house ? `${t('vedicExtra.houseWord')} ${p.house}` : '—'}</td>
+                      <td>
+                        {p.retrograde
+                          ? lang === 'gu'
+                            ? 'વક્રી ℞'
+                            : lang === 'hi'
+                            ? 'वक्री ℞'
+                            : 'Retrograde ℞'
+                          : lang === 'gu'
+                          ? 'માર્ગી'
+                          : lang === 'hi'
+                          ? 'मार्गी'
+                          : 'Direct'}
+                      </td>
                       <td>{p.essentialDignity ? p.essentialDignity.label : '—'}</td>
                     </tr>
                   ))}
                   {activeChart.angles && (
                     <>
                       <tr className="angle-row">
-                        <td>ASC (Ascendant)</td>
-                        <td>{activeChart.angles.ascendant.signName}</td>
+                        <td>{lang === 'gu' ? 'લગ્ન (ASC)' : lang === 'hi' ? 'लग्न (ASC)' : 'ASC (Ascendant)'}</td>
+                        <td>{getSignLabel(activeChart.angles.ascendant.signId, lang)}</td>
                         <td>{activeChart.angles.ascendant.formattedDegree}</td>
-                        <td>{activeChart.angles.ascendant.sign.element}</td>
-                        <td>{activeChart.angles.ascendant.sign.modality}</td>
-                        <td>House 1</td>
-                        <td>Angle</td>
+                        <td>{getElementLabel(activeChart.angles.ascendant.sign.element, lang)}</td>
+                        <td>{getModalityLabel(activeChart.angles.ascendant.sign.modality, lang)}</td>
+                        <td>{t('vedicExtra.houseWord')} 1</td>
+                        <td>{lang === 'gu' ? 'બિંદુ' : lang === 'hi' ? 'बिंदु' : 'Angle'}</td>
                         <td>—</td>
                       </tr>
                       <tr className="angle-row">
-                        <td>MC (Midheaven)</td>
-                        <td>{activeChart.angles.midheaven.signName}</td>
+                        <td>{lang === 'gu' ? 'મધ્ય આકાશ (MC)' : lang === 'hi' ? 'मध्य आकाश (MC)' : 'MC (Midheaven)'}</td>
+                        <td>{getSignLabel(activeChart.angles.midheaven.signId, lang)}</td>
                         <td>{activeChart.angles.midheaven.formattedDegree}</td>
-                        <td>{activeChart.angles.midheaven.sign.element}</td>
-                        <td>{activeChart.angles.midheaven.sign.modality}</td>
+                        <td>{getElementLabel(activeChart.angles.midheaven.sign.element, lang)}</td>
+                        <td>{getModalityLabel(activeChart.angles.midheaven.sign.modality, lang)}</td>
                         <td>—</td>
-                        <td>Angle</td>
+                        <td>{lang === 'gu' ? 'બિંદુ' : lang === 'hi' ? 'बिंदु' : 'Angle'}</td>
                         <td>—</td>
                       </tr>
                     </>
@@ -886,7 +911,11 @@ export default function BirthChartPage() {
           {activeChart.aspects.length > 0 && (
             <section className="table-card" aria-labelledby="aspects-heading">
               <h3 id="aspects-heading" className="insight-title">
-                Major Planetary Aspects
+                {lang === 'gu'
+                  ? 'મુખ્ય ગ્રહ યોગ'
+                  : lang === 'hi'
+                  ? 'प्रमुख ग्रह योग'
+                  : 'Major Planetary Aspects'}
               </h3>
               <div className="aspects-grid">
                 {activeChart.aspects.slice(0, 14).map((asp) => (
@@ -916,27 +945,27 @@ export default function BirthChartPage() {
               Personalised Natal Report
             </h2>
             <article className="insight-card">
-              <h3 className="insight-title">Core Personality</h3>
+              <h3 className="insight-title">{t('birthChart.corePersonality')}</h3>
               <p>{report.corePersonality}</p>
             </article>
             <article className="insight-card">
-              <h3 className="insight-title">Emotional Tendencies</h3>
+              <h3 className="insight-title">{t('birthChart.emotionalTendencies')}</h3>
               <p>{report.emotionalTendencies}</p>
             </article>
             <article className="insight-card">
-              <h3 className="insight-title">Communication Style</h3>
+              <h3 className="insight-title">{t('birthChart.communicationStyle')}</h3>
               <p>{report.communicationStyle}</p>
             </article>
             <article className="insight-card">
-              <h3 className="insight-title">Love &amp; Relationships</h3>
+              <h3 className="insight-title">{t('birthChart.loveAndRelationships')}</h3>
               <p>{report.loveAndRelationships}</p>
             </article>
             <article className="insight-card">
-              <h3 className="insight-title">Career &amp; Ambition Themes</h3>
+              <h3 className="insight-title">{t('birthChart.careerAndAmbition')}</h3>
               <p>{report.careerAndAmbition}</p>
             </article>
             <article className="insight-card">
-              <h3 className="insight-title">Strengths</h3>
+              <h3 className="insight-title">{t('birthChart.strengths')}</h3>
               <ul className="insight-list">
                 {report.strengths.map((s, i) => (
                   <li key={`st-${i}`}>{s}</li>
@@ -944,7 +973,7 @@ export default function BirthChartPage() {
               </ul>
             </article>
             <article className="insight-card">
-              <h3 className="insight-title">Potential Challenges</h3>
+              <h3 className="insight-title">{t('birthChart.challenges')}</h3>
               <ul className="insight-list">
                 {report.challenges.map((c, i) => (
                   <li key={`ch-${i}`}>{c}</li>
@@ -952,7 +981,7 @@ export default function BirthChartPage() {
               </ul>
             </article>
             <article className="insight-card">
-              <h3 className="insight-title">Personal Growth Suggestions</h3>
+              <h3 className="insight-title">{t('birthChart.growthSuggestions')}</h3>
               <ul className="insight-list">
                 {report.growthSuggestions.map((g, i) => (
                   <li key={`gr-${i}`}>{g}</li>

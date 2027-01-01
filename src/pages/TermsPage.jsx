@@ -1,115 +1,115 @@
 import { Link } from 'react-router-dom';
 import PageMeta from '../components/PageMeta.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function TermsPage() {
+  const { lang, t } = useLanguage();
+  const isGu = lang === 'gu';
+  const isHi = lang === 'hi';
+
   return (
     <div className="feature-page container legal-page">
       <PageMeta
-        title="Terms of Use"
+        title={t('legal.termsTitle')}
         description="Terms governing the use of The Cosmic Daily, including traditional astrology and palmistry disclaimers, user responsibilities, and liability limits."
         path="/terms"
       />
 
       <section className="app-page-head" aria-labelledby="terms-heading">
-        <p className="page-eyebrow">Legal</p>
+        <p className="page-eyebrow">{t('legal.termsEyebrow')}</p>
         <h1 id="terms-heading" className="app-page-title">
-          Terms of Use
+          {t('legal.termsTitle')}
         </h1>
-        <p className="app-page-sub">
-          Last updated: December 31, 2026 · Please read these terms before using The Cosmic Daily.
-        </p>
+        <p className="app-page-sub">{t('legal.termsSub')}</p>
       </section>
 
       <div className="legal-card-stack">
         <article className="insight-card">
-          <h2 className="insight-title">1. Nature of the Service</h2>
+          <h2 className="insight-title">{t('legal.termsS1Title')}</h2>
           <p>
-            The Cosmic Daily provides astrology charts, daily horoscope reflections, tarot draws,
-            lunar/cosmic calendars, and experimental on-device palm-reading features operated by{' '}
-            <strong>[OWNER_LEGAL_NAME / OPERATOR — confirm before launch]</strong>. By accessing or
-            creating an account, you agree to these Terms and our{' '}
-            <Link to="/privacy">Privacy Policy</Link>.
+            {isGu ? (
+              <>
+                The Cosmic Daily જ્યોતિષ ચાર્ટ, દૈનિક રાશિફળ, ટેરોટ કાર્ડ, ચંદ્ર/કોસ્મિક
+                કેલેન્ડર અને ડિવાઇસ પર ચાલતી હસ્તરેખા સુવિધાઓ આપે છે, જેનું સંચાલન{' '}
+                <strong>[OWNER_LEGAL_NAME / OPERATOR — confirm before launch]</strong>{' '}
+                કરે છે. આ સાઇટનો ઉપયોગ કરીને તમે આ શરતો અને અમારી{' '}
+                <Link to="/privacy">{t('common.privacy')}</Link> સાથે સહમત થાઓ છો.
+              </>
+            ) : isHi ? (
+              <>
+                The Cosmic Daily ज्योतिष चार्ट, दैनिक राशिफल, टैरो कार्ड, चंद्र/कॉस्मिक
+                कैलेंडर और डिवाइस पर चलने वाली हस्तरेखा सुविधाएँ देता है, जिसका संचालन{' '}
+                <strong>[OWNER_LEGAL_NAME / OPERATOR — confirm before launch]</strong>{' '}
+                करता है। इस साइट का उपयोग करके आप इन शर्तों और हमारी{' '}
+                <Link to="/privacy">{t('common.privacy')}</Link> से सहमत होते हैं।
+              </>
+            ) : (
+              <>
+                The Cosmic Daily provides astrology charts, daily horoscope reflections, tarot draws,
+                lunar/cosmic calendars, and experimental on-device palm-reading features operated by{' '}
+                <strong>[OWNER_LEGAL_NAME / OPERATOR — confirm before launch]</strong>. By accessing or
+                creating an account, you agree to these Terms and our{' '}
+                <Link to="/privacy">Privacy Policy</Link>.
+              </>
+            )}
           </p>
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">2. Traditional Interpretations &amp; No Guarantees</h2>
-          <ul className="insight-list">
-            <li>
-              While astronomical positions and lunar phases are computed mathematically via{' '}
-              <code>astronomy-engine</code>, astrological, tarot, and palmistry interpretations are
-              traditional symbolic frameworks offered strictly for personal reflection and
-              entertainment.
-            </li>
-            <li>
-              We make <strong>no guarantee</strong> of predictive accuracy, relationship outcomes,
-              career results, or future events.
-            </li>
-            <li>
-              Nothing in this application constitutes{' '}
-              <strong>medical, psychological, legal, tax, or financial advice</strong>. Always
-              consult qualified professionals for important real-world decisions.
-            </li>
-            <li>
-              Palm-line detection is an experimental classical image-processing method—not a
-              biometric, forensic, or medical diagnostic tool.
-            </li>
-          </ul>
+          <h2 className="insight-title">{t('legal.termsS2Title')}</h2>
+          <p>{t('legal.termsS2Body')}</p>
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">3. Accounts &amp; Security</h2>
-          <p>
-            You are responsible for maintaining the confidentiality of your login credentials and
-            for all activity under your account. Provide accurate email details for account recovery
-            and notify us promptly if you suspect unauthorized access.
-          </p>
+          <h2 className="insight-title">{t('legal.termsS3Title')}</h2>
+          <p>{t('legal.termsS3Body')}</p>
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">4. Acceptable Use</h2>
-          <p>
-            You agree not to misuse the service, upload unlawful or non-consensual images of other
-            people, attempt to bypass authentication or Row Level Security, scrape or disrupt the
-            service, or reverse-engineer infrastructure outside normal browser use.
-          </p>
+          <h2 className="insight-title">{t('legal.termsS4Title')}</h2>
+          <p>{t('legal.termsS4Body')}</p>
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">5. Intellectual Property &amp; Open Data Credits</h2>
-          <p>
-            Original application code, visual design, and editorial copy belong to{' '}
-            <strong>[OWNER_LEGAL_NAME / OPERATOR — confirm before launch]</strong>. Third-party open
-            datasets and libraries remain under their respective licenses, including{' '}
-            <code>astronomy-engine</code> (MIT), <code>tz-lookup</code> (CC0-1.0),{' '}
-            <code>@mediapipe/tasks-vision</code> (Apache-2.0), GeoNames (CC-BY-4.0), and
-            OpenStreetMap (ODbL-1.0).
-          </p>
+          <h2 className="insight-title">{t('legal.termsS5Title')}</h2>
+          <p>{t('legal.termsS5Body')}</p>
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">6. Availability, Suspension &amp; Liability</h2>
-          <p>
-            The service is provided &ldquo;as is&rdquo; and &ldquo;as available&rdquo; without
-            warranties of uninterrupted uptime or error-free output. We may update, suspend, or
-            discontinue features or accounts that violate these Terms. To the fullest extent
-            permitted by applicable law, the operator is not liable for indirect, incidental, or
-            consequential damages arising from reliance on astrology, tarot, or palmistry content.
-          </p>
+          <h2 className="insight-title">{t('legal.termsS6Title')}</h2>
+          <p>{t('legal.termsS6Body')}</p>
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">7. Governing Law &amp; Contact</h2>
+          <h2 className="insight-title">{t('legal.termsS7Title')}</h2>
           <p>
-            Governing law and jurisdiction:{' '}
-            <strong>[OWNER_JURISDICTION — confirm before launch]</strong>. For questions regarding
-            these Terms, contact{' '}
-            <strong>[OWNER_CONTACT_EMAIL — confirm before launch]</strong>.
+            {isGu ? (
+              <>
+                લાગુ કાયદો અને ન્યાયક્ષેત્ર:{' '}
+                <strong>[OWNER_JURISDICTION — confirm before launch]</strong>. આ શરતો
+                વિશે કોઈ પ્રશ્ન હોય તો સંપર્ક કરો:{' '}
+                <strong>[OWNER_CONTACT_EMAIL — confirm before launch]</strong>.
+              </>
+            ) : isHi ? (
+              <>
+                लागू कानून और न्यायक्षेत्र:{' '}
+                <strong>[OWNER_JURISDICTION — confirm before launch]</strong>। इन शर्तों
+                से जुड़ा कोई प्रश्न हो तो संपर्क करें:{' '}
+                <strong>[OWNER_CONTACT_EMAIL — confirm before launch]</strong>.
+              </>
+            ) : (
+              <>
+                Governing law and jurisdiction:{' '}
+                <strong>[OWNER_JURISDICTION — confirm before launch]</strong>. For questions regarding
+                these Terms, contact{' '}
+                <strong>[OWNER_CONTACT_EMAIL — confirm before launch]</strong>.
+              </>
+            )}
           </p>
           <div className="explore-meta-links" style={{ marginTop: '0.85rem' }}>
-            <Link to="/privacy">Privacy Policy</Link>
-            <Link to="/contact">Contact</Link>
-            <Link to="/">Home</Link>
+            <Link to="/privacy">{t('common.privacy')}</Link>
+            <Link to="/contact">{t('common.contact')}</Link>
+            <Link to="/">{t('nav.home')}</Link>
           </div>
         </article>
       </div>

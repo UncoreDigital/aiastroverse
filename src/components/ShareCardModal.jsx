@@ -8,6 +8,7 @@ import {
   shareHoroscopeCard,
 } from '../utils/shareCardGenerator.js';
 import { formatApiReadingDate } from '../utils/dateUtils.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function ShareCardModal({
   isOpen,
@@ -16,6 +17,7 @@ export default function ShareCardModal({
   initialSignId,
   onClose,
 }) {
+  const { t } = useLanguage();
   const validReadings = useMemo(
     () => (readings ?? []).filter((item) => Boolean(item.reading?.horoscope)),
     [readings]
@@ -80,7 +82,7 @@ export default function ShareCardModal({
     try {
       const blob = await canvasToPngBlob(canvasRef.current);
       downloadBlobAsPng(blob, fileName);
-      setStatusMessage('Portrait card downloaded (1080 × 1920 PNG).');
+      setStatusMessage(t('share.downloaded'));
     } catch (err) {
       setStatusMessage(err?.message || 'Download failed. Please try again.');
     } finally {
@@ -132,7 +134,7 @@ export default function ShareCardModal({
       const copied = await copyHoroscopeText(caption);
       setStatusMessage(
         copied
-          ? 'Horoscope text copied to clipboard.'
+          ? t('share.copied')
           : 'Clipboard access is unavailable in this browser.'
       );
     } catch {
@@ -153,7 +155,7 @@ export default function ShareCardModal({
           type="button"
           className="modal-close-btn"
           onClick={onClose}
-          aria-label="Close share card dialog"
+          aria-label={t('share.closeAria')}
         >
           ×
         </button>
@@ -174,9 +176,9 @@ export default function ShareCardModal({
           </div>
 
           <div className="share-controls-column">
-            <p className="page-eyebrow">1080 × 1920 Portrait Format</p>
+            <p className="page-eyebrow">{t('share.eyebrow')}</p>
             <h2 id="share-modal-title" className="share-modal-title">
-              Shareable Horoscope Card
+              {t('share.title')}
             </h2>
             <p className="share-modal-desc">
               Ready for Instagram Stories and WhatsApp Status
@@ -186,7 +188,7 @@ export default function ShareCardModal({
             {validReadings.length > 0 && (
               <div className="share-sign-field">
                 <label htmlFor="share-sign-select" className="field-label">
-                  Choose Zodiac Sign
+                  {t('share.chooseSign')}
                 </label>
                 <select
                   id="share-sign-select"
@@ -219,7 +221,7 @@ export default function ShareCardModal({
                 onClick={handleDownload}
                 disabled={!activeSign || isProcessing}
               >
-                Download Image
+                {t('share.download')}
               </button>
               <button
                 type="button"
@@ -227,7 +229,7 @@ export default function ShareCardModal({
                 onClick={handleShare}
                 disabled={!activeSign || isProcessing}
               >
-                Share Card
+                {t('share.shareBtn')}
               </button>
               <button
                 type="button"
@@ -235,7 +237,7 @@ export default function ShareCardModal({
                 onClick={handleCopy}
                 disabled={!activeSign}
               >
-                Copy Text
+                {t('share.copyText')}
               </button>
             </div>
 

@@ -3,6 +3,8 @@ import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { CosmicProvider } from './context/CosmicContext.jsx';
 import { UserDataProvider } from './context/UserDataContext.jsx';
+import { LanguageProvider, useLanguage } from './i18n/LanguageContext.jsx';
+import LanguageSwitcher from './i18n/LanguageSwitcher.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import AuthGate from './components/AuthGate.jsx';
 import SiteLayout from './components/SiteLayout.jsx';
@@ -43,6 +45,7 @@ const TermsPage = lazy(() => import('./pages/TermsPage.jsx'));
 const ComingSoonPage = lazy(() => import('./pages/ComingSoonPage.jsx'));
 
 function RouteLoadingFallback() {
+  const { t } = useLanguage();
   return (
     <div
       className="route-loading-fallback"
@@ -54,7 +57,7 @@ function RouteLoadingFallback() {
         <span className="spinner-ring" />
         <span className="spinner-core">✦</span>
       </span>
-      <p className="auth-loading-title">Loading view…</p>
+      <p className="auth-loading-title">{t('common.loading')}</p>
     </div>
   );
 }
@@ -66,6 +69,7 @@ function RouteLoadingFallback() {
  */
 function PublicOrAppRoute({ children }) {
   const { isAuthenticated, isLoading } = useAuth();
+  const { t } = useLanguage();
 
   if (!isLoading && isAuthenticated) {
     return (
@@ -90,9 +94,12 @@ function PublicOrAppRoute({ children }) {
           <Link to="/auth" className="brand" aria-label="The Cosmic Daily sign in">
             <span className="brand-name">The Cosmic Daily</span>
           </Link>
-          <Link to="/auth" className="secondary-cosmic-btn public-signin-link">
-            Sign In
-          </Link>
+          <div className="header-actions">
+            <LanguageSwitcher />
+            <Link to="/auth" className="secondary-cosmic-btn public-signin-link">
+              {t('common.signIn')}
+            </Link>
+          </div>
         </div>
       </header>
       <main className="main-content" id="main-content">
@@ -118,7 +125,8 @@ function ProtectedAppShell() {
 export function AppRoutes() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
             {/* Public authentication & callback routes */}
@@ -239,6 +247,7 @@ export function AppRoutes() {
           </Routes>
         </Suspense>
       </AuthProvider>
+      </LanguageProvider>
     </ErrorBoundary>
   );
 }

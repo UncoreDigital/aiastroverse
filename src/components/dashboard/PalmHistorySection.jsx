@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createPrivatePalmImageUrl } from '../../services/palmReadingService.js';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 function formatSavedDate(iso) {
   if (!iso) return '';
@@ -18,6 +19,7 @@ export default function PalmHistorySection({
   isPersistenceConfigured,
   onDelete,
 }) {
+  const { t } = useLanguage();
   const [expandedId, setExpandedId] = useState(null);
   const [signedUrls, setSignedUrls] = useState({});
   const [deletingId, setDeletingId] = useState(null);
@@ -67,13 +69,13 @@ export default function PalmHistorySection({
     >
       <div className="space-card-header">
         <div>
-          <p className="feature-highlight-eyebrow">Palmistry Archive</p>
+          <p className="feature-highlight-eyebrow">{t('dashExtra.palmArchiveEyebrow')}</p>
           <h2 id="palm-history-heading" className="space-card-title">
-            Palm Reading History
+            {t('space.palmTitle')}
           </h2>
         </div>
         <Link to="/palm-reading" className="text-arrow-link">
-          New reading →
+          {t('dashExtra.newReading')}
         </Link>
       </div>
 
@@ -90,13 +92,12 @@ export default function PalmHistorySection({
       {items.length === 0 ? (
         <div className="space-empty-state">
           <span className="space-empty-star" aria-hidden="true">✋</span>
-          <h3>No saved palm readings yet</h3>
+          <h3>{t('dash.noPalm')}</h3>
           <p>
-            Capture or upload a palm photograph on the Palm Reading page and opt
-            in to save your results privately.
+            {t('dashExtra.emptyPalmCopy')}
           </p>
           <Link to="/palm-reading" className="secondary-cosmic-btn">
-            Try Live Palm Reading
+            {t('nav.palmReader')}
           </Link>
         </div>
       ) : (
@@ -121,7 +122,7 @@ export default function PalmHistorySection({
                         {detectedLines.length} lines detected
                       </span>
                       {item.imageStoragePath && (
-                        <span className="record-badge">Photo Saved</span>
+                        <span className="record-badge">{t('dashExtra.photoSavedBadge')}</span>
                       )}
                     </strong>
                     <span className="space-record-meta">
@@ -139,7 +140,7 @@ export default function PalmHistorySection({
                       onClick={() => handleToggleOpen(item)}
                       aria-expanded={isExpanded}
                     >
-                      {isExpanded ? 'Hide' : 'Open Report'}
+                      {isExpanded ? t('common.close') : t('dash.openReport')}
                     </button>
                     <button
                       type="button"
@@ -152,7 +153,7 @@ export default function PalmHistorySection({
                           : 'unspecified hand'
                       } palm reading`}
                     >
-                      {deletingId === item.id ? 'Removing…' : 'Delete'}
+                      {deletingId === item.id ? t('common.deleting') : t('common.delete')}
                     </button>
                   </div>
                 </div>
@@ -174,7 +175,7 @@ export default function PalmHistorySection({
                     )}
                     {detectedLines.length > 0 && (
                       <p className="space-record-sub">
-                        <strong>Detected:</strong>{' '}
+                        <strong>{t('dashExtra.detectedLabel')}:</strong>{' '}
                         {detectedLines.map((l) => l.name).join(', ')}
                       </p>
                     )}

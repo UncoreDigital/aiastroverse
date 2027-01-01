@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 export default function CompatibilityReportsSection({
   items,
   isPersistenceConfigured,
   onDelete,
 }) {
+  const { t } = useLanguage();
   const [expandedId, setExpandedId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [feedback, setFeedback] = useState(null);
@@ -33,13 +35,13 @@ export default function CompatibilityReportsSection({
     >
       <div className="space-card-header">
         <div>
-          <p className="feature-highlight-eyebrow">Saved Pairings</p>
+          <p className="feature-highlight-eyebrow">{t('dashExtra.pairingsEyebrow')}</p>
           <h2 id="compat-reports-heading" className="space-card-title">
-            Compatibility Reports
+            {t('space.compatTitle')}
           </h2>
         </div>
         <Link to="/compatibility" className="text-arrow-link">
-          New comparison →
+          {t('dashExtra.newComparison')}
         </Link>
       </div>
 
@@ -56,10 +58,10 @@ export default function CompatibilityReportsSection({
       {items.length === 0 ? (
         <div className="space-empty-state">
           <span className="space-empty-star" aria-hidden="true">◈</span>
-          <h3>No compatibility reports yet</h3>
-          <p>Compare any two Sun signs and save the results to revisit here anytime.</p>
+          <h3>{t('dash.noCompat')}</h3>
+          <p>{t('dashExtra.emptyCompatCopy')}</p>
           <Link to="/compatibility" className="secondary-cosmic-btn">
-            Explore Compatibility
+            {t('nav.compatibility')}
           </Link>
         </div>
       ) : (
@@ -88,7 +90,7 @@ export default function CompatibilityReportsSection({
                       onClick={() => setExpandedId(isExpanded ? null : item.id)}
                       aria-expanded={isExpanded}
                     >
-                      {isExpanded ? 'Hide' : 'Open'}
+                      {isExpanded ? t('common.close') : t('dash.openReport')}
                     </button>
                     <button
                       type="button"
@@ -97,7 +99,7 @@ export default function CompatibilityReportsSection({
                       disabled={deletingId === item.id || !isPersistenceConfigured}
                       aria-label={`Delete compatibility report for ${item.firstSignName} and ${item.secondSignName}`}
                     >
-                      {deletingId === item.id ? 'Removing…' : 'Delete'}
+                      {deletingId === item.id ? t('common.deleting') : t('common.delete')}
                     </button>
                   </div>
                 </div>
@@ -106,7 +108,7 @@ export default function CompatibilityReportsSection({
                     <p>{item.summary}</p>
                     {item.reportDetails?.advice && (
                       <p className="space-record-sub">
-                        <strong>Advice:</strong> {item.reportDetails.advice}
+                        <strong>{t('dashExtra.adviceLabel')}:</strong> {item.reportDetails.advice}
                       </p>
                     )}
                   </div>

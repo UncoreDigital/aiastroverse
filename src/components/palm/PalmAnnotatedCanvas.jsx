@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 const LINE_COLORS = {
   heart: '#e08ca4',
@@ -18,29 +19,42 @@ const HAND_CONNECTIONS = [
 ];
 
 /**
- * Renders the user's palm photograph overlaid with:
+ * Renders the user's actual palm photograph overlaid with:
  * - Subtle MediaPipe 21-landmark skeleton
  * - Palm ROI frame
  * - Mount approximation dots
  * - ONLY genuinely detected experimental ridge paths (never draws fake lines!)
+ * Shows an honest fallback state when no photograph or image load fails.
  */
 export default function PalmAnnotatedCanvas({
   imageUrl,
   analysis,
+  lineLabels = null,
   showLandmarks = true,
   showMounts = true,
 }) {
+  const { t } = useLanguage();
   const canvasRef = useRef(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const hasImage = Boolean(imageUrl && analysis);
+  const hasAnnotations = Boolean(
+    analysis?.detection?.landmarks?.length >= 21 ||
+      (analysis?.lineExtraction?.lines || []).some(
+        (l) => (l.status === 'detected' || l.status === 'uncertain') && l.path?.length >= 2
+      )
+  );
 
   useEffect(() => {
-    if (!imageUrl || !canvasRef.current || !analysis) return;
+    setLoadFailed(false);
+    if (!imageUrl || !canvasRef.current || !analysis) return undefined;
 
     let cancelled = false;
     const img = new Image();
     img.onload = () => {
       if (cancelled || !canvasRef.current) return;
       const canvas = canvasRef.current;
-      const maxW = 720;
+      const maxW = 900;
       const scale = Math.min(1, maxW / Math.max(img.naturalWidth || 1, 1));
       const w = Math.round((img.naturalWidth || 640) * scale);
       const h = Math.round((img.naturalHeight || 480) * scale);
@@ -56,9 +70,9 @@ export default function PalmAnnotatedCanvas({
       const roi = analysis.lineExtraction?.roiCorners || [];
       if (roi.length === 4) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(223, 192, 122, 0.55)';
+        ctx.strokeStyle = 'rgba(223, 192, 122, 0.58)';
         ctx.setLineDash([6, 5]);
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(roi[0].x * w, roi[0].y * h);
         for (let i = 1; i < 4; i += 1) {
@@ -73,8 +87,8 @@ export default function PalmAnnotatedCanvas({
       const landmarks = analysis.detection?.landmarks || [];
       if (showLandmarks && landmarks.length >= 21) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(245, 242, 235, 0.35)';
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = 'rgba(245, 242, 235, 0.36)';
+        ctx.lineWidth = 1.4;
         for (const [a, b] of HAND_CONNECTIONS) {
           ctx.beginPath();
           ctx.moveTo(landmarks[a].x * w, landmarks[a].y * h);
@@ -83,8 +97,8 @@ export default function PalmAnnotatedCanvas({
         }
         for (const pt of landmarks) {
           ctx.beginPath();
-          ctx.arc(pt.x * w, pt.y * h, 2.8, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(240, 223, 168, 0.85)';
+          ctx.arc(pt.x * w, pt.y * h, 3, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(240, 223, 168, 0.9)';
           ctx.fill();
         }
         ctx.restore();
@@ -95,11 +109,11 @@ export default function PalmAnnotatedCanvas({
         ctx.save();
         for (const m of analysis.mounts) {
           ctx.beginPath();
-          ctx.arc(m.point.x * w, m.point.y * h, 5.5, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(183, 169, 230, 0.25)';
+          ctx.arc(m.point.x * w, m.point.y * h, 6, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(183, 169, 230, 0.28)';
           ctx.fill();
-          ctx.strokeStyle = 'rgba(183, 169, 230, 0.78)';
-          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = 'rgba(183, 169, 230, 0.85)';
+          ctx.lineWidth = 1.4;
           ctx.stroke();
         }
         ctx.restore();
@@ -110,6 +124,7 @@ export default function PalmAnnotatedCanvas({
       for (const line of lines) {
         if (
           (line.status !== 'detected' && line.status !== 'uncertain') ||
+          !line.path ||
           line.path.length < 2
         ) {
           continue;
@@ -118,9 +133,9 @@ export default function PalmAnnotatedCanvas({
         const color = LINE_COLORS[line.id] || '#dfc07a';
         ctx.save();
         ctx.strokeStyle = color;
-        ctx.globalAlpha = isUncertain ? 0.65 : 0.95;
-        ctx.lineWidth = isUncertain ? 2 : 3;
-        if (isUncertain) ctx.setLineDash([6, 4]);
+        ctx.globalAlpha = isUncertain ? 0.72 : 0.96;
+        ctx.lineWidth = isUncertain ? 2.4 : 3.4;
+        if (isUncertain) ctx.setLineDash([7, 5]);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.beginPath();
@@ -131,31 +146,52 @@ export default function PalmAnnotatedCanvas({
         ctx.stroke();
 
         const labelPt = line.path[Math.floor(line.path.length / 2)];
+        const displayName = lineLabels?.[line.id] || line.name;
+        const text = isUncertain ? `${displayName} (?)` : displayName;
         ctx.setLineDash([]);
         ctx.globalAlpha = 1;
-        ctx.font = '600 12px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = 'rgba(7, 11, 24, 0.84)';
-        const text = isUncertain ? `${line.name} (?)` : line.name;
+        ctx.font = '600 13px "Plus Jakarta Sans", "Noto Sans Gujarati", "Noto Sans Devanagari", sans-serif';
         const tw = ctx.measureText(text).width;
-        ctx.fillRect(labelPt.x * w - tw / 2 - 5, labelPt.y * h - 22, tw + 10, 18);
+        const boxX = Math.max(6, Math.min(w - tw - 16, labelPt.x * w - tw / 2 - 6));
+        const boxY = Math.max(6, labelPt.y * h - 24);
+        ctx.fillStyle = 'rgba(7, 11, 24, 0.88)';
+        ctx.fillRect(boxX, boxY, tw + 12, 20);
         ctx.fillStyle = color;
-        ctx.textAlign = 'center';
-        ctx.fillText(text, labelPt.x * w, labelPt.y * h - 9);
+        ctx.textAlign = 'left';
+        ctx.fillText(text, boxX + 6, boxY + 14.5);
         ctx.restore();
       }
+    };
+    img.onerror = () => {
+      if (!cancelled) setLoadFailed(true);
     };
     img.src = imageUrl;
 
     return () => {
       cancelled = true;
     };
-  }, [imageUrl, analysis, showLandmarks, showMounts]);
+  }, [imageUrl, analysis, lineLabels, showLandmarks, showMounts]);
+
+  if (!hasImage || loadFailed) {
+    return (
+      <div className="palm-annotated-fallback" role="status">
+        <p>{t('palmExtra.annotatedUnavailable')}</p>
+      </div>
+    );
+  }
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="palm-annotated-canvas"
-      aria-label="Annotated palm photograph showing detected landmarks and experimental ridge traces"
-    />
+    <div className="palm-annotated-wrap">
+      <canvas
+        ref={canvasRef}
+        className="palm-annotated-canvas"
+        aria-label={t('palmExtra.annotatedAria')}
+      />
+      {!hasAnnotations && (
+        <p className="palm-annotated-note" role="status">
+          {t('palmExtra.noAnnotationsFound')}
+        </p>
+      )}
+    </div>
   );
 }

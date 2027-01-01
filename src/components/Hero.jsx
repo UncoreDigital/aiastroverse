@@ -1,10 +1,12 @@
 import { formatApiReadingDate } from '../utils/dateUtils.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function Hero({
   localDateDisplay,
   localDateKey,
   apiReadingDate,
 }) {
+  const { t } = useLanguage();
   const datesDiffer = Boolean(
     apiReadingDate && localDateKey && apiReadingDate !== localDateKey
   );
@@ -61,11 +63,11 @@ export default function Hero({
         </p>
 
         <h1 id="hero-heading" className="hero-title">
-          Your day, written in the stars.
+          {t('horoscope.heroTitle')}
         </h1>
 
         <p className="hero-subtitle">
-          Discover what the universe has in store for you.
+          {t('horoscope.heroSub')}
         </p>
 
         {apiReadingDate && datesDiffer && (

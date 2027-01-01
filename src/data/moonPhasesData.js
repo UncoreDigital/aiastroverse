@@ -1,6 +1,6 @@
 /**
- * Reference guide for the 8 traditional lunar phases.
- * Clearly separates astronomical descriptions from optional astrological reflections.
+ * Reference guide for the 8 lunar phases.
+ * Clearly separates concise astronomical facts from everyday reflections.
  */
 export const MOON_PHASE_GUIDE = Object.freeze([
   {
@@ -8,9 +8,9 @@ export const MOON_PHASE_GUIDE = Object.freeze([
     name: 'New Moon',
     elongationRange: '0° (Sun–Moon conjunction)',
     astronomy:
-      'The Moon sits roughly between the Earth and the Sun, leaving its Earth-facing hemisphere unlit and largely invisible in the night sky.',
+      'The Moon sits between Earth and the Sun, leaving its visible face dark.',
     astrologyNote:
-      'Traditionally viewed as a quiet threshold for setting fresh intentions and beginning new cycles.',
+      'A natural pause for simplifying plans and picking one clear starting point.',
     previewFraction: 0,
     waxing: true,
   },
@@ -19,9 +19,9 @@ export const MOON_PHASE_GUIDE = Object.freeze([
     name: 'Waxing Crescent',
     elongationRange: '1° – 89°',
     astronomy:
-      'A slender crescent appears low in the western sky shortly after sunset, growing slightly wider each evening as illumination increases.',
+      'A thin crescent grows slightly wider low in the western sky each evening.',
     astrologyNote:
-      'Often associated with gentle curiosity, sketching early plans, and nurturing emerging ideas.',
+      'Good for testing small first steps before committing heavily.',
     previewFraction: 0.14,
     waxing: true,
   },
@@ -30,9 +30,9 @@ export const MOON_PHASE_GUIDE = Object.freeze([
     name: 'First Quarter',
     elongationRange: '90° (eastern quadrature)',
     astronomy:
-      'Half of the Moon’s visible disc is illuminated from Earth’s perspective (the right half in the Northern Hemisphere), rising near midday and setting near midnight.',
+      'Half of the visible Moon is lit (right half in the Northern Hemisphere).',
     astrologyNote:
-      'Symbolic of taking decisive steps, refining direction, and meeting early challenges with poise.',
+      'Momentum meets minor friction—tweak your plan and keep going.',
     previewFraction: 0.5,
     waxing: true,
   },
@@ -41,9 +41,9 @@ export const MOON_PHASE_GUIDE = Object.freeze([
     name: 'Waxing Gibbous',
     elongationRange: '91° – 179°',
     astronomy:
-      'More than half of the lunar disc glows brightly as it approaches full opposition, dominating the evening sky.',
+      'More than half the disc is lit as illumination climbs toward full moon.',
     astrologyNote:
-      'A reflective stretch for adjusting details, sustaining momentum, and preparing patiently.',
+      'Focus on tightening details in work already underway.',
     previewFraction: 0.82,
     waxing: true,
   },
@@ -52,9 +52,9 @@ export const MOON_PHASE_GUIDE = Object.freeze([
     name: 'Full Moon',
     elongationRange: '180° (opposition)',
     astronomy:
-      'Earth sits nearly between the Sun and the Moon, illuminating virtually 100% of the lunar nearside. The Moon rises near sunset and shines all night.',
+      'Earth sits nearly between Sun and Moon, lighting ~100% of the visible face.',
     astrologyNote:
-      'Traditionally regarded as a moment of illumination, emotional clarity, and celebrating milestones.',
+      'Emotions and loose ends feel sharper—pause before rushing big calls.',
     previewFraction: 1,
     waxing: false,
   },
@@ -63,9 +63,9 @@ export const MOON_PHASE_GUIDE = Object.freeze([
     name: 'Waning Gibbous',
     elongationRange: '181° – 269°',
     astronomy:
-      'Illumination gradually recedes after full moon as the Moon rises later each evening past dusk.',
+      'Illumination gradually decreases after the full moon each night.',
     astrologyNote:
-      'Often associated with gratitude, sharing insights, and gently unwinding busy intensity.',
+      'Step back, share what worked, and ease off intense schedules.',
     previewFraction: 0.8,
     waxing: false,
   },
@@ -74,9 +74,9 @@ export const MOON_PHASE_GUIDE = Object.freeze([
     name: 'Last Quarter',
     elongationRange: '270° (western quadrature)',
     astronomy:
-      'Half of the visible disc is illuminated again (the left half in the Northern Hemisphere), rising near midnight and visible into the morning sky.',
+      'Half of the visible Moon is lit again (left half in the Northern Hemisphere).',
     astrologyNote:
-      'Symbolic of rebalancing commitments, forgiving loose ends, and clearing space thoughtfully.',
+      'Trim extra commitments and close out lingering unfinished tasks.',
     previewFraction: 0.5,
     waxing: false,
   },
@@ -85,9 +85,9 @@ export const MOON_PHASE_GUIDE = Object.freeze([
     name: 'Waning Crescent',
     elongationRange: '271° – 359°',
     astronomy:
-      'A delicate crescent hangs in the eastern sky before sunrise, thinning each dawn until the next New Moon.',
+      'A slender crescent fades in the eastern pre-dawn sky before the next cycle.',
     astrologyNote:
-      'A restorative window for quiet rest, reflection, and preparing softly for what comes next.',
+      'Prioritise real rest and keep plans uncluttered before starting fresh.',
     previewFraction: 0.14,
     waxing: false,
   },

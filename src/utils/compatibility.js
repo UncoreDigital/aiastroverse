@@ -57,7 +57,7 @@ export function calculateCompatibility(signAId, signBId) {
   const signB = ZODIAC_BY_ID.get(normB);
 
   if (!signA || !signB) {
-    throw new Error('Please select two valid Western zodiac signs.');
+    throw new Error('Please select two valid zodiac signs.');
   }
 
   // Sort canonically so reverse-order selections yield strictly identical results.

@@ -10,6 +10,8 @@ import PageMeta from '../components/PageMeta.jsx';
 import SynastryPersonForm from '../components/synastry/SynastryPersonForm.jsx';
 import SynastryChartSummary from '../components/synastry/SynastryChartSummary.jsx';
 import SynastryWheel from '../components/synastry/SynastryWheel.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
+import { localizeSynastryOverview } from '../i18n/readings/compatTranslations.js';
 
 function makeEmptyPerson(defaultCountry = 'India') {
   return {
@@ -96,6 +98,7 @@ function resolvePersonInput(form, fallbackLabel) {
 
 export default function SynastryPage() {
   const { activeChart, now } = useCosmic();
+  const { lang, t } = useLanguage();
   const [personA, setPersonA] = useState(() => makeEmptyPerson('India'));
   const [personB, setPersonB] = useState(() => makeEmptyPerson('India'));
   const [errorsA, setErrorsA] = useState({});
@@ -184,6 +187,14 @@ export default function SynastryPage() {
     });
   }, [result, aspectFilter, categoryFilter]);
 
+  const displayReport = useMemo(
+    () => (result?.report ? localizeSynastryOverview(result.report, lang) : null),
+    [result, lang]
+  );
+
+  const isGu = lang === 'gu';
+  const isHi = lang === 'hi';
+
   return (
     <div className="feature-page container synastry-page">
       <PageMeta
@@ -198,24 +209,22 @@ export default function SynastryPage() {
           <span className="ornament-star">✦</span>
           <span className="ornament-line" />
         </div>
-        <p className="page-eyebrow">Explore Astrology · Two-Chart Comparison</p>
+        <p className="page-eyebrow">{t('synastry.eyebrow')}</p>
         <h1 id="synastry-heading" className="page-title">
-          Relationship Synastry
+          {t('synastry.title')}
         </h1>
         <p className="page-subtitle">
-          Compare two full birth charts side by side to explore emotional needs,
-          communication, affection, and long-term dynamics.
+          {t('synastry.subtitle')}
         </p>
       </section>
 
       <section className="synastry-form-section" aria-labelledby="synastry-input-title">
         <div className="synastry-section-intro">
           <h2 id="synastry-input-title" className="section-title">
-            Enter Both Birth Charts
+            {t('synastryExtra.enterChartsTitle')}
           </h2>
           <p className="synastry-privacy-note">
-            <strong>Private by default:</strong> Birth details stay on your
-            device and are never saved or uploaded automatically.
+            <strong>{t('synastryExtra.privatePrefix')}</strong> {t('synastryExtra.privateCopy')}
           </p>
         </div>
 
@@ -223,7 +232,7 @@ export default function SynastryPage() {
           <div className="synastry-persons-grid">
             <SynastryPersonForm
               idPrefix="person-a"
-              heading="Person A (Inner Gold Ring)"
+              heading={t('synastryExtra.personAHeading')}
               accent="gold"
               value={personA}
               errors={errorsA}
@@ -246,7 +255,7 @@ export default function SynastryPage() {
 
             <SynastryPersonForm
               idPrefix="person-b"
-              heading="Person B (Outer Lavender Ring)"
+              heading={t('synastryExtra.personBHeading')}
               accent="lavender"
               value={personB}
               errors={errorsB}
@@ -274,17 +283,17 @@ export default function SynastryPage() {
 
           <div className="synastry-form-actions">
             <button type="submit" className="primary-cosmic-btn">
-              Compare Both Charts
+              {t('synastry.compareBtn')}
             </button>
             <button
               type="button"
               className="secondary-cosmic-btn"
               onClick={handleClear}
             >
-              Clear Details
+              {t('common.clearDetails')}
             </button>
             <Link to="/compatibility" className="synastry-alt-link">
-              Looking for quick Sun-sign compatibility instead? →
+              {t('synastryExtra.quickSunLink')}
             </Link>
           </div>
         </form>
@@ -295,7 +304,7 @@ export default function SynastryPage() {
           {/* Precision / Unknown birth-time alerts */}
           {result.report.hasReducedPrecision && (
             <aside className="synastry-precision-banner" aria-label="Precision limitations">
-              <h3>Precision Notes</h3>
+              <h3>{t('synastryExtra.precisionNotes')}</h3>
               <ul>
                 {result.report.precisionWarnings.map((note, idx) => (
                   <li key={idx}>{note}</li>
@@ -307,9 +316,9 @@ export default function SynastryPage() {
           {/* 1. Individual Natal Chart Summaries (shown BEFORE relationship analysis) */}
           <section className="synastry-block" aria-labelledby="individual-charts-heading">
             <div className="synastry-block-header">
-              <p className="page-eyebrow">Calculated Foundations</p>
+              <p className="page-eyebrow">{t('synastryExtra.calculatedFoundations')}</p>
               <h2 id="individual-charts-heading" className="section-title">
-                Individual Natal Charts
+                {t('synastry.individualCharts')}
               </h2>
             </div>
             <div className="synastry-summaries-grid">
@@ -329,9 +338,9 @@ export default function SynastryPage() {
           {/* 2. Dual-Chart Synastry Wheel + Interactive Aspect List */}
           <section className="synastry-block" aria-labelledby="synastry-wheel-heading">
             <div className="synastry-block-header">
-              <p className="page-eyebrow">Geometric Comparison</p>
+              <p className="page-eyebrow">{t('synastryExtra.geometricComparison')}</p>
               <h2 id="synastry-wheel-heading" className="section-title">
-                Dual-Chart Synastry Wheel &amp; Aspect Map
+                {t('synastryExtra.wheelHeading')}
               </h2>
             </div>
 
@@ -341,7 +350,7 @@ export default function SynastryPage() {
                 className={`synastry-filter-pill${aspectFilter === 'all' ? ' is-active' : ''}`}
                 onClick={() => setAspectFilter('all')}
               >
-                All Aspects ({result.aspects.length})
+                {t('synastryExtra.allAspects')} ({result.aspects.length})
               </button>
               {SYNASTRY_ASPECTS.map((asp) => {
                 const count = result.aspects.filter((a) => a.aspectId === asp.id).length;
@@ -370,7 +379,7 @@ export default function SynastryPage() {
 
               <div className="synastry-aspect-list-card">
                 <div className="synastry-aspect-list-header">
-                  <h3>Cross-Chart Aspect List</h3>
+                  <h3>{t('synastryExtra.aspectListTitle')}</h3>
                   <label className="sr-only" htmlFor="synastry-category-filter">
                     Filter aspects by theme
                   </label>
@@ -380,10 +389,10 @@ export default function SynastryPage() {
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
                   >
-                    <option value="all">All Themes</option>
-                    {result.report.categories.map((cat) => (
+                    <option value="all">{t('synastryExtra.allThemes')}</option>
+                    {displayReport.categories.map((cat) => (
                       <option key={cat.id} value={cat.id}>
-                        {cat.shortLabel} ({cat.aspectCount})
+                        {cat.title} ({cat.aspectCount})
                       </option>
                     ))}
                   </select>
@@ -391,7 +400,7 @@ export default function SynastryPage() {
 
                 {filteredTableAspects.length === 0 ? (
                   <p className="synastry-empty-copy">
-                    No calculated aspects match the selected filter.
+                    {t('synastryExtra.noAspectsFilter')}
                   </p>
                 ) : (
                   <div className="synastry-table-scroll">
@@ -399,10 +408,10 @@ export default function SynastryPage() {
                       <thead>
                         <tr>
                           <th scope="col">{result.report.personALabel}</th>
-                          <th scope="col">Aspect</th>
+                          <th scope="col">{t('synastryExtra.aspectCol')}</th>
                           <th scope="col">{result.report.personBLabel}</th>
-                          <th scope="col">Sep / Orb</th>
-                          <th scope="col">Theme</th>
+                          <th scope="col">{t('synastryExtra.sepOrbCol')}</th>
+                          <th scope="col">{t('synastryExtra.themeCol')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -440,8 +449,7 @@ export default function SynastryPage() {
                   </div>
                 )}
                 <p className="synastry-static-note">
-                  Note: Applying/separating motion is not applicable to static natal-to-natal
-                  synastry because both birth instants are fixed.
+                  {t('synastryExtra.staticNote')}
                 </p>
               </div>
             </div>
@@ -450,24 +458,24 @@ export default function SynastryPage() {
           {/* 3. Relationship Overview */}
           <section className="synastry-block" aria-labelledby="synastry-overview-heading">
             <div className="synastry-overview-card">
-              <p className="page-eyebrow">Interpretive Synthesis</p>
+              <p className="page-eyebrow">{isGu ? 'સારાંશ' : isHi ? 'सारांश' : 'Interpretive Synthesis'}</p>
               <h2 id="synastry-overview-heading" className="section-title">
-                Relationship Overview
+                {t('synastry.overview')}
               </h2>
-              <p className="synastry-overview-text">{result.report.overview}</p>
+              <p className="synastry-overview-text">{displayReport.overview}</p>
 
               <div className="synastry-tone-metrics">
                 <div className="synastry-metric">
                   <span className="synastry-metric-num">{result.report.toneCounts.harmonious}</span>
-                  <span className="synastry-metric-label">Flowing / Supportive</span>
+                  <span className="synastry-metric-label">{isGu ? 'સરળ / સહાયક' : isHi ? 'सहज / सहायक' : 'Flowing / Supportive'}</span>
                 </div>
                 <div className="synastry-metric">
                   <span className="synastry-metric-num">{result.report.toneCounts.blended}</span>
-                  <span className="synastry-metric-label">Blended / Conjunctions</span>
+                  <span className="synastry-metric-label">{isGu ? 'મળતા / યુતિ' : isHi ? 'जुड़े / युति' : 'Blended / Conjunctions'}</span>
                 </div>
                 <div className="synastry-metric">
                   <span className="synastry-metric-num">{result.report.toneCounts.dynamic}</span>
-                  <span className="synastry-metric-label">Dynamic / Mirroring</span>
+                  <span className="synastry-metric-label">{isGu ? 'પડકારજનક / અરીસા સમાન' : isHi ? 'गतिशील / चुनौतीपूर्ण' : 'Dynamic / Mirroring'}</span>
                 </div>
               </div>
             </div>
@@ -476,14 +484,14 @@ export default function SynastryPage() {
           {/* 4. Seven Core Relationship Domains */}
           <section className="synastry-block" aria-labelledby="synastry-domains-heading">
             <div className="synastry-block-header">
-              <p className="page-eyebrow">Thematic Breakdown</p>
+              <p className="page-eyebrow">{isGu ? 'વિભાગવાર વિગત' : isHi ? 'विषयवार विवरण' : 'Thematic Breakdown'}</p>
               <h2 id="synastry-domains-heading" className="section-title">
-                Detailed Relationship Report
+                {t('synastry.detailedReport')}
               </h2>
             </div>
 
             <div className="synastry-domains-grid">
-              {result.report.categories.map((cat) => (
+              {displayReport.categories.map((cat) => (
                 <article key={cat.id} className="synastry-domain-card">
                   <header className="synastry-domain-header">
                     <div>
@@ -503,23 +511,15 @@ export default function SynastryPage() {
 
                   {cat.aspects.length > 0 && (
                     <ul className="synastry-domain-aspects">
-                      {cat.aspects.slice(0, 4).map((asp) => (
+                      {cat.aspects.slice(0, 3).map((asp) => (
                         <li key={asp.id} className="synastry-domain-aspect-item">
-                          <div className="synastry-asp-title">
-                            <span style={{ color: asp.color }}>
-                              {asp.bodyASymbol} {asp.bodyA} {asp.aspectSymbol}{' '}
-                              {asp.bodyBSymbol} {asp.bodyB}
-                            </span>
-                            <span className="synastry-asp-orb">
-                              Orb {asp.orb.toFixed(1)}°
-                            </span>
-                          </div>
-                          <p className="synastry-fact-line">
-                            <strong>Astronomy:</strong> {asp.astronomyFact}
-                          </p>
-                          <p className="synastry-interp-line">
-                            <strong>Traditional reading:</strong> {asp.interpretation}
-                          </p>
+                          <p className="synastry-interp-line">{asp.interpretation}</p>
+                          <details className="horoscope-factors-drawer" style={{ marginTop: '0.45rem' }}>
+                            <summary>{t('common.chartDetails')}</summary>
+                            <div className="horoscope-factors-body">
+                              <p className="synastry-fact-line">{asp.astronomyFact}</p>
+                            </div>
+                          </details>
                         </li>
                       ))}
                     </ul>
@@ -536,10 +536,10 @@ export default function SynastryPage() {
             </h2>
             <div className="synastry-balance-grid">
               <article className="synastry-balance-card">
-                <h3>Natural Strengths</h3>
-                {result.report.strengths.length > 0 ? (
+                <h3>{t('synastry.strengths')}</h3>
+                {displayReport.strengths.length > 0 ? (
                   <ul className="synastry-bullet-list">
-                    {result.report.strengths.map((item) => (
+                    {displayReport.strengths.map((item) => (
                       <li key={item.id}>
                         <strong>{item.heading}</strong>
                         <p>{item.detail}</p>
@@ -548,17 +548,20 @@ export default function SynastryPage() {
                   </ul>
                 ) : (
                   <p className="synastry-empty-copy">
-                    No tight harmonious or conjunction aspects were found inside the
-                    configured orbs.
+                    {isGu
+                      ? 'આપેલી મર્યાદામાં કોઈ ગાઢ સહાયક યોગ મળ્યા નથી.'
+                      : isHi
+                      ? 'तय सीमा के भीतर कोई गहरे सहायक योग नहीं मिले।'
+                      : 'No tight harmonious or conjunction aspects were found inside the configured orbs.'}
                   </p>
                 )}
               </article>
 
               <article className="synastry-balance-card">
-                <h3>Potential Friction Points</h3>
-                {result.report.frictionPoints.length > 0 ? (
+                <h3>{t('synastry.friction')}</h3>
+                {displayReport.frictionPoints.length > 0 ? (
                   <ul className="synastry-bullet-list">
-                    {result.report.frictionPoints.map((item) => (
+                    {displayReport.frictionPoints.map((item) => (
                       <li key={item.id}>
                         <strong>{item.heading}</strong>
                         <p>{item.detail}</p>
@@ -567,7 +570,11 @@ export default function SynastryPage() {
                   </ul>
                 ) : (
                   <p className="synastry-empty-copy">
-                    No tight square or opposition aspects were found inside the configured orbs.
+                    {isGu
+                      ? 'આપેલી મર્યાદામાં કોઈ ગાઢ તણાવપૂર્ણ યોગ મળ્યા નથી.'
+                      : isHi
+                      ? 'तय सीमा के भीतर कोई गहरे तनावपूर्ण योग नहीं मिले।'
+                      : 'No tight square or opposition aspects were found inside the configured orbs.'}
                   </p>
                 )}
               </article>
@@ -575,7 +582,7 @@ export default function SynastryPage() {
 
             {result.report.reflections.length > 0 && (
               <article className="synastry-reflections-card">
-                <h3>Reflective Suggestions</h3>
+                <h3>{t('synastry.reflections')}</h3>
                 <ul className="synastry-reflections-list">
                   {result.report.reflections.map((ref) => (
                     <li key={ref.id}>

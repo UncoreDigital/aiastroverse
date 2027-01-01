@@ -1,16 +1,13 @@
 /**
- * Phase 3 — Deep Natal Chart Synthesis Engine.
+ * Second-Stage Plain-Language Deep Natal Chart Synthesis Engine.
  *
- * Composes genuinely placement-driven findings using ALL calculated features:
- * - Sun, Moon, Ascendant, Mercury–Pluto
- * - Mean North & South Nodes
- * - Chart sect (diurnal / nocturnal) & Part of Fortune (when birth time is known)
- * - Essential dignities (Ptolemy / William Lilly)
- * - Whole Sign Houses (when birth time is known)
- * - Retrograde status & major natal aspects (with orb & applying/separating)
- * - Element & modality balance
+ * Synthesizes multi-factor combinations (Sun × Moon element tension, Rising
+ * contrast, Chart Ruler life focus, specific planet-pair aspect habits,
+ * Mercury/Venus/Mars retrogrades, Saturn/Jupiter balance, Mean Nodes) into
+ * sharp, natural, non-repetitive observations about a real person.
  *
- * Strictly zero randomness, zero fabricated angles/houses when birth time is unknown.
+ * Technical coordinates, degrees, orbs, houses, and applying/separating states
+ * remain strictly inside `observation` and `supportingFactors`.
  */
 
 import {
@@ -25,25 +22,9 @@ import {
   VENUS_LOVE,
 } from '../../data/birthChartInterpretations.js';
 import { SIGN_TRADITIONAL_RULER } from '../chart/dignities.js';
-import { PLANET_SIGNIFICATIONS, SIGN_EXPRESSION_MODES } from './transitRules.js';
+import { createMotifTracker, dedupeSentences, withArticle } from './copyHelpers.js';
 
-/** Simple grammar helper fixing "a analytical" -> "an analytical". */
-export function withArticle(phrase) {
-  const clean = String(phrase || '').trim();
-  if (!clean) return '';
-  return /^[aeiou]/i.test(clean) ? `an ${clean}` : `a ${clean}`;
-}
-
-function describeHouse(house) {
-  if (!house || !HOUSE_THEMES[house]) return '';
-  return `House ${house} (${HOUSE_THEMES[house]})`;
-}
-
-function describeDignity(p) {
-  if (!p?.essentialDignity || p.essentialDignity.status === 'modern_outer') return null;
-  if (p.essentialDignity.status === 'peregrine') return null;
-  return `${p.essentialDignity.label}`;
-}
+export { withArticle };
 
 function formatAspectTag(asp) {
   const status = asp.applyingStatus ? `, ${asp.applyingStatus}` : '';
@@ -52,7 +33,112 @@ function formatAspectTag(asp) {
 }
 
 /**
- * Generates a rich, fully traceable deep natal report from a Phase 1 `natalChart`.
+ * Multi-factor Sun-element × Moon-element opening portraits so two people
+ * sharing the same Sun sign (e.g. Aries Sun + Pisces Moon vs. Aries Sun +
+ * Aquarius Moon) immediately read like distinct individuals.
+ */
+const SUN_MOON_OPENERS = Object.freeze({
+  'Fire-Fire': 'You react quickly in the moment and rarely hold a grudge once things are said out loud.',
+  'Fire-Earth': 'You push for fast movement, yet refuse to settle for flimsy results—creating a steady tug-of-war between impatience and high standards.',
+  'Fire-Air': 'You think best out loud and bounce forward quickly; slowing down long enough to sit quietly with a feeling takes real effort.',
+  'Fire-Water': 'You come across bold when deciding, then replay conversations privately later wondering how your tone actually landed.',
+  'Earth-Fire': 'People see you as composed and practical, yet underneath you carry a sharp streak of impatience when things drag on.',
+  'Earth-Earth': 'You trust what you can test and finish, preferring steady proof over loud enthusiasm or sudden pivots.',
+  'Earth-Air': 'You weigh practical reality alongside a steady stream of "what if" questions, rarely jumping before checking both sides.',
+  'Earth-Water': 'You keep your outward tone calm and dependable, even when you are quietly remembering every small slight or kindness.',
+  'Air-Fire': 'Curiosity moves you quickly, and boredom turns into blunt restlessness faster than people expect.',
+  'Air-Earth': 'You enjoy bouncing new ideas around, yet silently discard anything that cannot survive a practical reality check.',
+  'Air-Air': 'You dissect situations easily from ten angles, though naming what you actually *feel* takes more effort than explaining it.',
+  'Air-Water': 'Part of you wants to stay cool and objective, while another part catches every tiny shift in tone before you admit it.',
+  'Water-Fire': 'You stay gentle on the surface, yet feel a sudden sharp burst of protectiveness or frustration when a line gets crossed.',
+  'Water-Earth': 'You process feelings quietly and steady yourself through familiar routines rather than long emotional speeches.',
+  'Water-Air': 'You feel things deeply at first, then step back and analyse them from a safe distance so they stop feeling overwhelming.',
+  'Water-Water': 'Subtle atmospheres register immediately with you—without quiet space alone, other people’s tension quickly blurs into your own.',
+});
+
+/**
+ * Specific planet-pair behavioural translations replacing generic "tug-of-war"
+ * or "reinforce each other" templates.
+ */
+const ASPECT_BEHAVIOUR = Object.freeze({
+  'moon|saturn': {
+    hard: 'When upset, you often tighten up and act more composed than you feel, leaving people unaware you needed support.',
+    soft: 'Steady routines give your mood a surprisingly durable anchor during messy weeks.',
+  },
+  'moon|mars': {
+    hard: 'Small irritations flare fast before fading—taking a short pause before answering saves unnecessary fallout.',
+    soft: 'When something feels off, you act to fix it quickly instead of sitting passively in frustration.',
+  },
+  'moon|mercury': {
+    hard: 'Your head and your mood do not always agree; over-explaining a feeling can stall simply naming it.',
+    soft: 'Writing or talking things through clears emotional fog faster than keeping it bottled up.',
+  },
+  'moon|venus': {
+    hard: 'You can agree quickly to keep things warm, then realise later you sidelined what actually comforted you.',
+    soft: 'Ease and sincerity matter deeply—creating a calm space resets your energy almost immediately.',
+  },
+  'moon|jupiter': {
+    hard: 'In a good mood you promise more than your energy can comfortably carry later.',
+    soft: 'Perspective returns faster for you than for most people after a rough afternoon.',
+  },
+  'moon|sun': {
+    hard: 'What you want to prove outwardly and what actually calms you privately pull in opposite directions at times.',
+    soft: 'Your instincts and your deliberate choices usually point roughly the same way.',
+  },
+  'moon|pluto': {
+    hard: 'You rarely let go of an unresolved slight easily; trust rebuilds slowly once questioned.',
+    soft: 'Hard conversations clear the air for you better than polite surface reassurance.',
+  },
+  'moon|uranus': {
+    hard: 'Feeling boxed in emotionally makes you pull away suddenly just to catch your breath.',
+    soft: 'A small change of scene resets your mood faster than forcing stillness.',
+  },
+  'moon|neptune': {
+    hard: 'It is easy to give someone the benefit of the doubt longer than the facts support.',
+    soft: 'Music, quiet nights, or stepping outside restores clarity surprisingly fast.',
+  },
+  'mars|venus': {
+    hard: 'What draws you in and how you chase it do not always run at the same speed, creating sharp hot-and-cold moments.',
+    soft: 'Warmth and directness sit side by side—you rarely leave people guessing whether you care.',
+  },
+  'saturn|venus': {
+    hard: 'You show care through reliability more than easy warmth, and can hold back affection while testing whether trust lasts.',
+    soft: 'Once you care about someone, your loyalty stays unusually steady over long stretches.',
+  },
+  'mars|saturn': {
+    hard: 'Part of you wants to push ahead immediately while another hits the brakes hard—watch for frustration piling up in silence.',
+    soft: 'When you commit to a demanding task, you outlast bursts of frantic effort easily.',
+  },
+  'mercury|saturn': {
+    hard: 'You edit your own ideas harshly before speaking, sometimes talking yourself out of sharing good instincts.',
+    soft: 'You turn complicated topics into clear, practical plans without unnecessary filler.',
+  },
+  'mercury|mars': {
+    hard: 'Blunt replies slip out faster when tired—slowing down by five seconds keeps debates constructive.',
+    soft: 'You cut through vague discussions and push plans toward a real decision quickly.',
+  },
+  'saturn|sun': {
+    hard: 'You hold yourself to stricter standards than you would ever apply to a friend, rarely feeling fully "done" proving yourself.',
+    soft: 'Quiet discipline builds credibility for you over time without needing loud self-promotion.',
+  },
+  'jupiter|sun': {
+    hard: 'Saying yes to exciting scope comes easily—leaving less room for finishing the slower middle stretch.',
+    soft: 'Optimism helps you bounce back quickly and spot larger options when others get stuck in minutiae.',
+  },
+});
+
+function getSpecificAspectNote(asp) {
+  if (!asp) return null;
+  const key = [asp.bodyAId, asp.bodyBId].sort().join('|');
+  const entry = ASPECT_BEHAVIOUR[key];
+  if (!entry) return null;
+  if (asp.aspectId === 'square' || asp.aspectId === 'opposition') return entry.hard;
+  if (asp.aspectId === 'trine' || asp.aspectId === 'sextile') return entry.soft;
+  return entry.hard; // conjunction blends intensity similarly
+}
+
+/**
+ * Generates a sharp, non-repetitive, genuinely differentiated deep natal report.
  */
 export function buildDeepNatalReport(chart) {
   if (!chart?.placements?.length || !chart?.bigThree?.sun) {
@@ -84,43 +170,50 @@ export function buildDeepNatalReport(chart) {
   const chartRulerId = ascendant ? SIGN_TRADITIONAL_RULER[ascendant.signId] : null;
   const chartRuler = chartRulerId ? chart.placementMap[chartRulerId] : null;
 
+  const motifs = createMotifTracker();
   const findings = [];
 
-  // 1. Core Identity (Sun + ASC + Sect + Chart Ruler)
-  const sunDignity = describeDignity(sun);
-  const coreParts = [
-    SUN_CORE_INTERPRETATIONS[sun.signId],
-    sun.house
-      ? `Placed in ${describeHouse(sun.house)}, your vitality channels strongly into ${HOUSE_THEMES[sun.house].toLowerCase()}.`
-      : null,
-    sunDignity ? `Traditionally dignified in ${sunDignity}, this solar expression feels distinctive.` : null,
-    ascendant
-      ? `With ${ascendant.signName} rising (${ascendant.formattedDegree}), ${RISING_INTERPRETATIONS[ascendant.signId]}`
-      : 'Ascendant (Rising sign) and Whole Sign houses are omitted because your birth time is unknown.',
-    chartRuler && !chartRuler.signUncertain
-      ? `Your traditional chart ruler ${chartRuler.name} sits in ${chartRuler.signName} (${chartRuler.formattedDegree})${
-          chartRuler.house ? `, House ${chartRuler.house}` : ''
-        }${chartRuler.retrograde ? ' retrograde' : ''}, focusing your overall direction around ${
-          chartRuler.house ? HOUSE_THEMES[chartRuler.house].toLowerCase() : PLANET_SIGNIFICATIONS[chartRuler.id].domain
-        }.`
-      : null,
-    sect
-      ? `This is a ${sect === 'diurnal' ? 'day (diurnal)' : 'night (nocturnal)'} chart, which classical Hellenistic astrology links with ${
-          sect === 'diurnal' ? 'solar clarity and outward momentum' : 'lunar intuition and inner reflection'
-        }.`
-      : null,
-  ].filter(Boolean);
+  // 1. Core Identity: lead with Sun × Moon combination (when reliable) + Sun sign nuance + Rising
+  const sunMoonKey = !moon.signUncertain ? `${sun.sign.element}-${moon.sign.element}` : null;
+  const opener = sunMoonKey ? SUN_MOON_OPENERS[sunMoonKey] : SUN_CORE_INTERPRETATIONS[sun.signId];
+  const sunDetail = sunMoonKey
+    ? SUN_CORE_INTERPRETATIONS[sun.signId].split('. ')[1]
+      ? `${SUN_CORE_INTERPRETATIONS[sun.signId].split('. ')[1].replace(/\.$/, '')}.`
+      : null
+    : null;
+
+  if (sun.house) motifs.claim(`house-${sun.house}`);
+  const rulerFocus =
+    chartRuler && !chartRuler.signUncertain && chartRuler.house && motifs.claim(`house-${chartRuler.house}`)
+      ? `Over time, your energy keeps pulling back toward ${HOUSE_THEMES[chartRuler.house]}.`
+      : null;
+
+  const risingContrast =
+    ascendant && ascendant.sign.element !== sun.sign.element
+      ? `Others often catch ${withArticle(
+          `${ascendant.sign.element.toLowerCase()}-style`
+        )} first impression before they see what actually drives you.`
+      : null;
+
+  const corePersonality = dedupeSentences([
+    opener,
+    sunDetail,
+    ascendant ? RISING_INTERPRETATIONS[ascendant.signId] : null,
+    risingContrast,
+    rulerFocus,
+  ]);
 
   findings.push({
     id: 'core_identity',
     category: 'Core Identity',
-    title: 'Sun, Rising & Chart Ruler',
+    title: 'Core Personality',
     observation: `Sun in ${sun.signName} (${sun.formattedDegree}${sun.house ? `, H${sun.house}` : ''})${
       ascendant ? ` · ASC ${ascendant.signName} (${ascendant.formattedDegree})` : ' · ASC unavailable'
     }${sect ? ` · ${sect} sect` : ''}`,
-    interpretation: coreParts.join(' '),
+    interpretation: corePersonality,
     supportingFactors: [
       `Sun ${sun.formattedDegree} ${sun.signName}${sun.house ? ` (H${sun.house})` : ''}`,
+      !moon.signUncertain ? `Moon ${moon.formattedDegree} ${moon.signName}` : 'Moon uncertain',
       ascendant ? `ASC ${ascendant.formattedDegree} ${ascendant.signName}` : 'ASC omitted (unknown birth time)',
       chartRuler && !chartRuler.signUncertain
         ? `Chart ruler ${chartRuler.name} in ${chartRuler.signName}${chartRuler.house ? ` (H${chartRuler.house})` : ''}`
@@ -128,38 +221,33 @@ export function buildDeepNatalReport(chart) {
     ].filter(Boolean),
     confidence: timeUnknown ? 'moderate' : 'high',
     limitations: timeUnknown
-      ? 'Birth time unknown: Ascendant, chart ruler, houses, and sect cannot be calculated.'
+      ? 'Add your birth time to unlock how you come across to others and which life areas stand out most.'
       : chart.angles?.highLatitudeWarning
       ? chart.angles.highLatitudeNote
       : null,
   });
 
-  // 2. Emotional World (Moon + house + dignity + aspect)
-  const moonAspects = chart.aspects.filter(
-    (a) => a.bodyAId === 'moon' || a.bodyBId === 'moon'
-  );
+  // 2. Emotional Habits: Moon sign + specific Moon aspect behaviour (no generic template!)
+  const moonAspects = chart.aspects
+    .filter((a) => (a.bodyAId === 'moon' || a.bodyBId === 'moon') && a.orb <= 5)
+    .sort((a, b) => a.orb - b.orb);
+  const specificMoonAsp = moonAspects.map(getSpecificAspectNote).find(Boolean) || null;
+  if (specificMoonAsp) motifs.claim(`asp-${moonAspects[0].id}`);
+
   const emotionalTendencies = moon.signUncertain
-    ? `Because birth time is unknown and the Moon crossed between ${moon.possibleSigns.join(
-        ' and '
-      )} on your birth date, your exact Moon sign cannot be confirmed without a birth time.`
-    : [
+    ? 'Your birth time is needed to pin down your exact emotional style, because the pattern shifted during your birth date.'
+    : dedupeSentences([
         MOON_EMOTIONAL_INTERPRETATIONS[moon.signId],
-        moon.house ? `In ${describeHouse(moon.house)}, emotional safety ties closely to ${HOUSE_THEMES[moon.house].toLowerCase()}.` : null,
-        describeDignity(moon) ? `Traditional dignity: ${describeDignity(moon)}.` : null,
-        moon.approximate
-          ? 'Note: Calculated for local noon because birth time is unknown (Moon may shift ~±6.6° across the birth day).'
+        specificMoonAsp,
+        !specificMoonAsp && moon.house && motifs.claim(`house-${moon.house}`)
+          ? `Emotional calm ties closely to ${HOUSE_THEMES[moon.house]}.`
           : null,
-        moonAspects[0]
-          ? `Key lunar dialogue: ${formatAspectTag(moonAspects[0])}.`
-          : null,
-      ]
-        .filter(Boolean)
-        .join(' ');
+      ]);
 
   findings.push({
     id: 'emotional_world',
     category: 'Emotional Life',
-    title: 'Lunar Rhythm & Inner Needs',
+    title: 'Emotional Habits',
     observation: moon.signUncertain
       ? `Moon uncertain (${moon.possibleSigns.join(' / ')})`
       : `Moon in ${moon.signName} (${moon.formattedDegree}${moon.house ? `, H${moon.house}` : ''})${
@@ -174,36 +262,35 @@ export function buildDeepNatalReport(chart) {
         ],
     confidence: moon.signUncertain ? 'unavailable' : moon.approximate ? 'approximate' : 'high',
     limitations: moon.signUncertain
-      ? 'Sign changed on birth day; add exact birth time to resolve.'
+      ? 'Add exact birth time to resolve.'
       : moon.approximate
-      ? 'Without birth time, Moon degree is approximate (±~6.6°) and orbs should be treated cautiously.'
+      ? 'Without birth time, emotional nuance is approximate.'
       : null,
   });
 
-  // 3. Mind & Communication (Mercury)
-  const mercAspects = chart.aspects.filter(
-    (a) => a.bodyAId === 'mercury' || a.bodyBId === 'mercury'
-  );
+  // 3. Mind & Communication
+  const mercAspects = chart.aspects
+    .filter((a) => (a.bodyAId === 'mercury' || a.bodyBId === 'mercury') && a.orb <= 5)
+    .sort((a, b) => a.orb - b.orb);
+  const specificMercAsp = mercAspects.map(getSpecificAspectNote).find(Boolean) || null;
+
   const communicationStyle = mercury.signUncertain
-    ? `Mercury moved between ${mercury.possibleSigns.join(
-        ' and '
-      )} on your birth date, so exact communication placement requires your birth time.`
-    : [
+    ? 'Add your birth time to pinpoint your communication style accurately.'
+    : dedupeSentences([
         MERCURY_COMMUNICATION[mercury.signId],
-        mercury.house ? `In ${describeHouse(mercury.house)}, your curiosity naturally gravitates toward ${HOUSE_THEMES[mercury.house].toLowerCase()}.` : null,
         mercury.retrograde
-          ? 'Mercury was retrograde at birth, traditionally linked with reflective editing and processing ideas internally before speaking.'
+          ? 'You often test ideas privately in your own head before saying them out loud, editing as you go.'
           : null,
-        describeDignity(mercury) ? `Traditional dignity: ${describeDignity(mercury)}.` : null,
-        mercAspects[0] ? `Notable Mercury aspect: ${formatAspectTag(mercAspects[0])}.` : null,
-      ]
-        .filter(Boolean)
-        .join(' ');
+        specificMercAsp,
+        !specificMercAsp && mercury.house && motifs.claim(`house-${mercury.house}`)
+          ? `Your curiosity gravitates naturally toward ${HOUSE_THEMES[mercury.house]}.`
+          : null,
+      ]);
 
   findings.push({
     id: 'communication',
     category: 'Mind & Dialogue',
-    title: 'Mercury & Communication Style',
+    title: 'How You Think & Speak',
     observation: mercury.signUncertain
       ? `Mercury uncertain (${mercury.possibleSigns.join(' / ')})`
       : `Mercury in ${mercury.signName} (${mercury.formattedDegree}${mercury.house ? `, H${mercury.house}` : ''}${
@@ -220,38 +307,42 @@ export function buildDeepNatalReport(chart) {
     limitations: null,
   });
 
-  // 4. Love, Values & Drive (Venus + Mars)
-  const vmAspects = chart.aspects.filter(
-    (a) =>
-      a.bodyAId === 'venus' ||
-      a.bodyBId === 'venus' ||
-      a.bodyAId === 'mars' ||
-      a.bodyBId === 'mars'
-  );
+  // 4. Love & Relationships (Venus + Mars + specific aspect note)
+  const vmAspects = chart.aspects
+    .filter(
+      (a) =>
+        (a.bodyAId === 'venus' ||
+          a.bodyBId === 'venus' ||
+          a.bodyAId === 'mars' ||
+          a.bodyBId === 'mars') &&
+        a.orb <= 5
+    )
+    .sort((a, b) => a.orb - b.orb);
+  const specificVmAsp = vmAspects.map(getSpecificAspectNote).find(Boolean) || null;
+  const vmContrast =
+    !specificVmAsp &&
+    venus &&
+    mars &&
+    !venus.signUncertain &&
+    !mars.signUncertain &&
+    venus.sign.element !== mars.sign.element
+      ? `What draws you in and how you pursue it run on different speeds—mixing patience with sudden urgency.`
+      : null;
+
   const loveAndRelationships = venus.signUncertain
-    ? `Venus shifted between ${venus.possibleSigns.join(
-        ' and '
-      )} on your birth date, so exact relational themes depend on birth time.`
-    : [
+    ? 'Add your birth time to confirm your relationship style accurately.'
+    : dedupeSentences([
         VENUS_LOVE[venus.signId],
-        venus.house ? `Placed in ${describeHouse(venus.house)}, affection expresses through ${HOUSE_THEMES[venus.house].toLowerCase()}.` : null,
-        venus.retrograde ? 'Retrograde Venus at birth traditionally deepens private evaluation of values and boundaries.' : null,
-        mars && !mars.signUncertain
-          ? `Paired with Mars in ${mars.signName}${mars.house ? ` (H${mars.house})` : ''}${
-              mars.retrograde ? ' retrograde' : ''
-            }, desire combines ${venus.sign.element.toLowerCase()} affection with ${withArticle(
-              SIGN_EXPRESSION_MODES[mars.signId].style
-            )} drive.`
+        venus.retrograde
+          ? 'You take longer than most to decide who truly fits your values, preferring quiet certainty over rushing.'
           : null,
-        vmAspects[0] ? `Primary relational aspect: ${formatAspectTag(vmAspects[0])}.` : null,
-      ]
-        .filter(Boolean)
-        .join(' ');
+        specificVmAsp || vmContrast,
+      ]);
 
   findings.push({
     id: 'love_and_drive',
     category: 'Relationships & Drive',
-    title: 'Venus & Mars Dynamics',
+    title: 'Love & Relationships',
     observation: `Venus in ${venus.signUncertain ? venus.possibleSigns.join('/') : `${venus.signName} ${venus.formattedDegree}`}${
       mars && !mars.signUncertain ? ` · Mars in ${mars.signName} ${mars.formattedDegree}` : ''
     }`,
@@ -265,31 +356,30 @@ export function buildDeepNatalReport(chart) {
     limitations: null,
   });
 
-  // 5. Career, Social Planets & Structure (MC, Saturn, Jupiter)
-  const careerAndAmbition = [
-    mc
-      ? `Your Midheaven (MC) in ${mc.signName} (${mc.formattedDegree}) highlights ${CAREER_THEMES[mc.signId]}`
-      : `Midheaven and 10th house require an exact birth time. Using birth-date placements, Sun in ${sun.signName} points toward ${CAREER_THEMES[sun.signId]}`,
-    !saturn.signUncertain
-      ? `Saturn in ${saturn.signName}${saturn.house ? ` (H${saturn.house})` : ''}${
-          saturn.retrograde ? ' retrograde' : ''
-        } builds discipline through ${saturn.sign.keyword}${
-          describeDignity(saturn) ? ` (${describeDignity(saturn)})` : ''
-        }.`
+  // 5. Work & Direction (MC/Sun + Saturn + Jupiter)
+  const sunSatAsp = chart.aspects.find(
+    (a) =>
+      ((a.bodyAId === 'sun' && a.bodyBId === 'saturn') ||
+        (a.bodyAId === 'saturn' && a.bodyBId === 'sun')) &&
+      a.orb <= 5
+  );
+  const careerAndAmbition = dedupeSentences([
+    mc ? CAREER_THEMES[mc.signId] : CAREER_THEMES[sun.signId],
+    sunSatAsp ? getSpecificAspectNote(sunSatAsp) : null,
+    !sunSatAsp && !saturn.signUncertain && saturn.house && motifs.claim(`house-${saturn.house}`)
+      ? `You may feel heavier pressure around ${HOUSE_THEMES[saturn.house]} than others seem to, taking results seriously.`
+      : !saturn.signUncertain && saturn.retrograde
+      ? 'You hold work to strict private standards before letting anyone else see it.'
       : null,
-    !jupiter.signUncertain
-      ? `Jupiter in ${jupiter.signName}${jupiter.house ? ` (H${jupiter.house})` : ''}${
-          jupiter.retrograde ? ' retrograde' : ''
-        } widens opportunity around ${jupiter.sign.keyword}.`
+    !jupiter.signUncertain && jupiter.house && motifs.claim(`house-${jupiter.house}`)
+      ? `Opportunities widen most when you lean into ${HOUSE_THEMES[jupiter.house]}.`
       : null,
-  ]
-    .filter(Boolean)
-    .join(' ');
+  ]);
 
   findings.push({
     id: 'career_growth',
     category: 'Vocation & Structure',
-    title: 'Midheaven, Jupiter & Saturn',
+    title: 'Work & Direction',
     observation: `${mc ? `MC ${mc.signName} (${mc.formattedDegree}) · ` : ''}Jupiter ${jupiter.signName} · Saturn ${saturn.signName}`,
     interpretation: careerAndAmbition,
     supportingFactors: [
@@ -298,45 +388,48 @@ export function buildDeepNatalReport(chart) {
       `Saturn ${saturn.formattedDegree} ${saturn.signName}${saturn.house ? ` (H${saturn.house})` : ''}`,
     ],
     confidence: timeUnknown ? 'moderate' : 'high',
-    limitations: timeUnknown ? 'Midheaven and 10th house are unavailable without birth time.' : null,
+    limitations: timeUnknown ? 'Exact career direction needs your birth time.' : null,
   });
 
-  // 6. Outer Generational Placements (Uranus, Neptune, Pluto)
+  // 6. Outer Generational Currents
   const outerParts = [
-    `Uranus in ${uranus.signName}${uranus.house ? ` (H${uranus.house})` : ''}${
-      uranus.retrograde ? ' ℞' : ''
-    } channels originality toward ${uranus.house ? HOUSE_THEMES[uranus.house].toLowerCase() : uranus.sign.keyword}.`,
-    `Neptune in ${neptune.signName}${neptune.house ? ` (H${neptune.house})` : ''}${
-      neptune.retrograde ? ' ℞' : ''
-    } weaves imagination into ${neptune.house ? HOUSE_THEMES[neptune.house].toLowerCase() : neptune.sign.keyword}.`,
-    `Pluto in ${pluto.signName}${pluto.house ? ` (H${pluto.house})` : ''}${
-      pluto.retrograde ? ' ℞' : ''
-    } brings deep renewal around ${pluto.house ? HOUSE_THEMES[pluto.house].toLowerCase() : pluto.sign.keyword}.`,
-  ];
+    uranus.house && motifs.claim(`outer-${uranus.house}`)
+      ? `You push back against stale rules around ${HOUSE_THEMES[uranus.house]}.`
+      : null,
+    neptune.house && motifs.claim(`outer-${neptune.house}`)
+      ? `Keep expectations grounded around ${HOUSE_THEMES[neptune.house]}.`
+      : null,
+    pluto.house && motifs.claim(`outer-${pluto.house}`)
+      ? `Real turning points tend to reshape ${HOUSE_THEMES[pluto.house]}.`
+      : null,
+  ].filter(Boolean);
 
   findings.push({
     id: 'outer_planets',
-    category: 'Generational Currents',
-    title: 'Uranus, Neptune & Pluto',
+    category: 'Long-Term Themes',
+    title: 'Broader Life Currents',
     observation: `Uranus ${uranus.signName} · Neptune ${neptune.signName} · Pluto ${pluto.signName}`,
-    interpretation: outerParts.join(' '),
+    interpretation:
+      outerParts.length > 0
+        ? outerParts.join(' ')
+        : 'Broader generational patterns stay in the background; add your birth time to see where they land personally.',
     supportingFactors: [
       `Uranus ${uranus.formattedDegree} ${uranus.signName}${uranus.house ? ` (H${uranus.house})` : ''}`,
       `Neptune ${neptune.formattedDegree} ${neptune.signName}${neptune.house ? ` (H${neptune.house})` : ''}`,
       `Pluto ${pluto.formattedDegree} ${pluto.signName}${pluto.house ? ` (H${pluto.house})` : ''}`,
     ],
     confidence: timeUnknown ? 'moderate' : 'high',
-    limitations: 'Outer planets share signs across generations; house placement adds personal nuance only when birth time is known.',
+    limitations: 'Generational signs add personal detail mainly when birth time is known.',
   });
 
-  // 7. Mean Lunar Nodes & Part of Fortune
+  // 7. Growth Direction (Mean Lunar Nodes)
   let nodesSummary = null;
   if (nodes?.northNode && nodes?.southNode) {
-    nodesSummary = `Mean North Node (Rahu) in ${nodes.northNode.signName} (${nodes.northNode.formattedDegree}) points toward cultivating ${nodes.northNode.sign.keyword}, while Mean South Node (Ketu) in ${nodes.southNode.signName} (${nodes.southNode.formattedDegree}) reflects familiar instincts around ${nodes.southNode.sign.keyword}.`;
+    nodesSummary = `Growth stretches you out of familiar habits built around ${nodes.southNode.sign.keyword} toward newer ground rooted in ${nodes.northNode.sign.keyword}.`;
     findings.push({
       id: 'lunar_nodes',
-      category: 'Karmic & Growth Axis',
-      title: 'Mean North & South Nodes',
+      category: 'Growth Axis',
+      title: 'Where You Are Stretching',
       observation: `North Node ${nodes.northNode.signName} (${nodes.northNode.formattedDegree}) · South Node ${nodes.southNode.signName} (${nodes.southNode.formattedDegree})`,
       interpretation: nodesSummary,
       supportingFactors: [
@@ -344,72 +437,82 @@ export function buildDeepNatalReport(chart) {
         `Mean South Node ${nodes.southNode.formattedDegree} ${nodes.southNode.signName}`,
       ],
       confidence: 'high',
-      limitations: 'Uses Mean Node (Meeus Ch. 47); True Node can oscillate up to ~1.5° away.',
+      limitations: null,
     });
   }
 
+  // 8. Part of Fortune
   let fortuneSummary = null;
   if (partOfFortune) {
-    fortuneSummary = `Calculated using the ${partOfFortune.isDayChart ? 'diurnal (day)' : 'nocturnal (night)'} sect formula (${partOfFortune.formula}), Part of Fortune falls in ${partOfFortune.signName} (${partOfFortune.formattedDegree}), highlighting fulfillment through ${partOfFortune.sign.keyword}.`;
+    fortuneSummary = `Day-to-day satisfaction clicks more easily when you make space for ${partOfFortune.sign.keyword}.`;
     findings.push({
       id: 'part_of_fortune',
-      category: 'Classical Lot',
-      title: 'Part of Fortune',
+      category: 'Everyday Ease',
+      title: 'What Restores Momentum',
       observation: `Part of Fortune in ${partOfFortune.signName} (${partOfFortune.formattedDegree}) · ${partOfFortune.sect} chart`,
       interpretation: fortuneSummary,
       supportingFactors: [partOfFortune.formula],
       confidence: 'high',
-      limitations: 'Requires an accurate birth time because it depends on Ascendant longitude.',
+      limitations: null,
     });
   }
 
-  // Synthesize harmonious & dynamic aspect sets (NOT just the first square!)
-  const harmoniousAspects = chart.aspects
-    .filter((a) => a.aspectId === 'trine' || a.aspectId === 'sextile' || a.aspectId === 'conjunction')
-    .slice(0, 3);
-  const dynamicAspects = chart.aspects
-    .filter((a) => a.aspectId === 'square' || a.aspectId === 'opposition')
-    .slice(0, 3);
+  // Distinct Strengths / Challenges / Growth (avoid echoing earlier aspect notes verbatim!)
+  const unusedSoftAsp = chart.aspects.find(
+    (a) =>
+      (a.aspectId === 'trine' || a.aspectId === 'sextile') &&
+      !motifs.has(`asp-${a.id}`) &&
+      getSpecificAspectNote(a)
+  );
+  const unusedHardAsp = chart.aspects.find(
+    (a) =>
+      (a.aspectId === 'square' || a.aspectId === 'opposition') &&
+      !motifs.has(`asp-${a.id}`) &&
+      getSpecificAspectNote(a)
+  );
+
+  const modalityStrength =
+    dominantModality === 'Cardinal'
+      ? 'You are comfortable starting things from scratch instead of waiting for clear blueprints.'
+      : dominantModality === 'Fixed'
+      ? 'Once committed, you outlast trends and hold steady when others lose focus.'
+      : 'You adjust plans quickly when facts change instead of clinging to sunk costs.';
 
   const strengths = [
-    `Dominant ${dominantElement} emphasis (${elements[dominantElement]} placements): ${ELEMENT_STRENGTHS[dominantElement]}`,
-    `Dominant ${dominantModality} modality (${modalities[dominantModality]} placements) shapes how you initiate, sustain, or adapt plans.`,
-    ...harmoniousAspects.map((a) => `Supportive natal aspect: ${formatAspectTag(a)}.`),
-  ];
+    ELEMENT_STRENGTHS[dominantElement],
+    modalityStrength,
+    unusedSoftAsp ? getSpecificAspectNote(unusedSoftAsp) : null,
+  ].filter(Boolean);
 
   const challenges = [
     lightestElement !== dominantElement
-      ? `Lighter ${lightestElement} emphasis (${elements[lightestElement]} placements) invites deliberate ${lightestElement.toLowerCase()}-element balance.`
-      : 'Evenly balanced elements can pull focus across several priorities at once.',
-    ...dynamicAspects.map(
-      (a) => `Growth tension: ${formatAspectTag(a)} asks for conscious balance between two distinct drives.`
-    ),
-  ];
+      ? `When tired, you tend to under-use your ${lightestElement.toLowerCase()}-style balance.`
+      : 'Evenly spread traits can pull you across too many priorities when direction stays vague.',
+    unusedHardAsp ? getSpecificAspectNote(unusedHardAsp) : null,
+  ].filter(Boolean);
 
   const growthSuggestions = [
     ELEMENT_GROWTH[lightestElement],
-    ascendant
-      ? `Honour your ${ascendant.signName} Rising by letting steps unfold at your natural pace while checking in with your ${
-          moon.signUncertain ? 'inner emotional rhythm' : `${moon.signName} Moon`
-        }.`
-      : `Align your ${sun.signName} priorities with steady rest and open curiosity.`,
+    ascendant && !moon.signUncertain && ascendant.sign.element !== moon.sign.element
+      ? 'Notice the gap between how composed you appear outside and what actually helps you recharge.'
+      : 'Pick one steady priority rather than scattering energy across too many half-starts.',
     nodes?.northNode
-      ? `Lean gradually toward ${nodes.northNode.signName} themes (${nodes.northNode.sign.keyword}) highlighted by your Mean North Node.`
+      ? `Lean deliberately toward ${nodes.northNode.sign.keyword} even when old habits feel safer.`
       : null,
   ].filter(Boolean);
 
   const dailyInsights = [
-    `Natal Sun anchor (${sun.signName}${sun.house ? `, House ${sun.house}` : ''}): apply ${sun.sign.keyword} to one meaningful priority.`,
+    `Anchor your day around one clear choice tied to ${sun.sign.keyword}.`,
     moon.signUncertain
-      ? `Moon spans ${moon.possibleSigns.join(' / ')} on your birth date—favour calm reflection until birth time is confirmed.`
-      : `Natal Moon check-in (${moon.signName}${moon.house ? `, House ${moon.house}` : ''}): ${MOON_EMOTIONAL_INTERPRETATIONS[moon.signId].split('.')[0]}.`,
+      ? 'Keep plans gentle until your emotional rhythm feels settled.'
+      : MOON_EMOTIONAL_INTERPRETATIONS[moon.signId].split('.')[0] + '.',
     mercury.signUncertain
-      ? 'Keep conversations patient and double-check written details.'
-      : `Natal Mercury cue (${mercury.signName}${mercury.retrograde ? ' ℞' : ''}): ${MERCURY_COMMUNICATION[mercury.signId].split('—')[0]}.`,
+      ? 'Double-check written details before hitting send.'
+      : MERCURY_COMMUNICATION[mercury.signId].split(';')[0].split('.')[0] + '.',
   ];
 
   const sectSummary = sect
-    ? `${sect === 'diurnal' ? 'Day (diurnal)' : 'Night (nocturnal)'} chart`
+    ? `${sect === 'diurnal' ? 'Day' : 'Night'} chart`
     : 'Unavailable (birth time unknown)';
 
   const dignityHighlights = chart.placements
@@ -430,7 +533,7 @@ export function buildDeepNatalReport(chart) {
     fortuneSummary,
     dignityHighlights,
     findings,
-    corePersonality: coreParts.join(' '),
+    corePersonality,
     emotionalTendencies,
     communicationStyle,
     loveAndRelationships,
@@ -440,6 +543,6 @@ export function buildDeepNatalReport(chart) {
     growthSuggestions,
     dailyInsights,
     disclaimer:
-      'Natal chart placements, dignities, nodes, aspects, and applying/separating states are calculated astronomically offline. Interpretations represent traditional Western astrology for reflection and entertainment—not scientific personality assessment or guaranteed prediction.',
+      'Calculated locally on your device using tropical astrology. Offered for personal reflection, not scientific personality testing or guaranteed prediction.',
   };
 }

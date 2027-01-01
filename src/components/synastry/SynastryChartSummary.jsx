@@ -1,10 +1,12 @@
 import ZodiacGlyph from '../ZodiacGlyph.jsx';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 /**
  * Displays a concise summary of one person's calculated tropical natal chart
  * before the cross-chart synastry analysis.
  */
 export default function SynastryChartSummary({ chart, label, accent = 'gold' }) {
+  const { t } = useLanguage();
   if (!chart) return null;
 
   const { meta, bigThree, angles, placements } = chart;
@@ -21,13 +23,13 @@ export default function SynastryChartSummary({ chart, label, accent = 'gold' }) 
         <div>
           <span className="synastry-summary-badge">
             <span className="synastry-legend-dot" aria-hidden="true" />
-            {accent === 'gold' ? 'Inner Ring · Person A' : 'Outer Ring · Person B'}
+            {accent === 'gold' ? t('synastryExtra.innerRingLabel') : t('synastryExtra.outerRingLabel')}
           </span>
           <h3 className="synastry-summary-name">{label}</h3>
         </div>
         <p className="synastry-summary-meta">
           {meta.dateOfBirth}
-          {meta.timeUnknown ? ' · Birth time unknown' : ` · ${meta.timeOfBirth}`}
+          {meta.timeUnknown ? ` · ${t('synastryExtra.birthTimeUnknownShort')}` : ` · ${meta.timeOfBirth}`}
           <br />
           {meta.city}, {meta.country} ({meta.utcOffsetLabel})
         </p>
@@ -48,7 +50,7 @@ export default function SynastryChartSummary({ chart, label, accent = 'gold' }) 
           {moon.signUncertain ? (
             <>
               <div className="synastry-tri-value">
-                <span>Uncertain</span>
+                <span>{t('synastryExtra.uncertain')}</span>
               </div>
               <span className="synastry-tri-deg">
                 {moon.possibleSigns.join(' / ')}
@@ -81,9 +83,9 @@ export default function SynastryChartSummary({ chart, label, accent = 'gold' }) 
           ) : (
             <>
               <div className="synastry-tri-value">
-                <span className="synastry-muted-val">Unavailable</span>
+                <span className="synastry-muted-val">{t('synastryExtra.unavailable')}</span>
               </div>
-              <span className="synastry-tri-deg">Needs birth time</span>
+              <span className="synastry-tri-deg">{t('synastryExtra.needsBirthTime')}</span>
             </>
           )}
         </div>
@@ -91,7 +93,7 @@ export default function SynastryChartSummary({ chart, label, accent = 'gold' }) 
 
       {angles?.midheaven && (
         <p className="synastry-mc-line">
-          Midheaven (MC): <strong>{angles.midheaven.signName}</strong> ({angles.midheaven.formattedDegree}) · Whole Sign Houses
+          {t('synastryExtra.midheavenLabel')}: <strong>{angles.midheaven.signName}</strong> ({angles.midheaven.formattedDegree}) · {t('synastryExtra.wholeSignNote')}
         </p>
       )}
 
@@ -99,10 +101,10 @@ export default function SynastryChartSummary({ chart, label, accent = 'gold' }) 
         <table className="synastry-planets-table">
           <thead>
             <tr>
-              <th scope="col">Body</th>
-              <th scope="col">Sign</th>
-              <th scope="col">Degree</th>
-              {angles && <th scope="col">House</th>}
+              <th scope="col">{t('synastryExtra.bodyCol')}</th>
+              <th scope="col">{t('synastryExtra.signCol')}</th>
+              <th scope="col">{t('synastryExtra.degreeCol')}</th>
+              {angles && <th scope="col">{t('synastryExtra.houseCol')}</th>}
             </tr>
           </thead>
           <tbody>

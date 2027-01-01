@@ -1,46 +1,48 @@
+import { useLanguage } from '../i18n/LanguageContext.jsx';
+
 const FEATURE_ITEMS = [
   {
     id: 'profile',
-    eyebrow: 'Natal Chart',
-    title: 'My Cosmic Profile',
-    description: 'Big Three, placements, houses, aspects, and daily transits.',
-    cta: 'Build My Profile',
+    eyebrowKey: 'highlights.profileEyebrow',
+    titleKey: 'highlights.profileTitle',
+    descKey: 'highlights.profileDesc',
+    ctaKey: 'highlights.profileCta',
     icon: '☉',
     route: 'profile',
   },
   {
     id: 'compatibility',
-    eyebrow: '78 Pairings',
-    title: 'Zodiac Compatibility',
-    description: 'Love, friendship, and communication scores for any two signs.',
-    cta: 'Explore Compatibility',
+    eyebrowKey: 'highlights.compatEyebrow',
+    titleKey: 'highlights.compatTitle',
+    descKey: 'highlights.compatDesc',
+    ctaKey: 'highlights.compatCta',
     icon: '◈',
     route: 'compatibility',
   },
   {
     id: 'tarot',
-    eyebrow: 'Major & Minor Arcana',
-    title: 'Tarot Card of the Day',
-    description: 'Daily reflection card and the complete 78-card deck.',
-    cta: 'Draw Today’s Card',
+    eyebrowKey: 'highlights.tarotEyebrow',
+    titleKey: 'highlights.tarotTitle',
+    descKey: 'highlights.tarotDesc',
+    ctaKey: 'highlights.tarotCta',
     icon: '✦',
     route: 'tarot',
   },
   {
     id: 'moon',
-    eyebrow: 'Lunar Cycle',
-    title: 'Moon Phase Calendar',
-    description: 'Live phase, illumination, and upcoming New and Full Moons.',
-    cta: 'View Moon Calendar',
+    eyebrowKey: 'highlights.moonEyebrow',
+    titleKey: 'highlights.moonTitle',
+    descKey: 'highlights.moonDesc',
+    ctaKey: 'highlights.moonCta',
     icon: '☾',
     route: 'moon',
   },
   {
     id: 'share',
-    eyebrow: '1080 × 1920 Portrait',
-    title: 'Shareable Horoscope Cards',
-    description: 'Download or share today’s reading for Stories and Status.',
-    cta: 'Create a Card',
+    eyebrowKey: 'highlights.shareEyebrow',
+    titleKey: 'highlights.shareTitle',
+    descKey: 'highlights.shareDesc',
+    ctaKey: 'highlights.shareCta',
     icon: '✧',
     route: 'share',
   },
@@ -51,6 +53,8 @@ export default function FeatureHighlights({
   onOpenShareModal,
   canShareHoroscope,
 }) {
+  const { t } = useLanguage();
+
   return (
     <section
       className="features-highlight-section"
@@ -59,9 +63,9 @@ export default function FeatureHighlights({
       <div className="container">
         <div className="section-heading-row">
           <div>
-            <p className="section-eyebrow">Beyond the Daily Forecast</p>
+            <p className="section-eyebrow">{t('highlights.eyebrow')}</p>
             <h2 id="explore-features-heading" className="section-title">
-              Explore The Cosmic Daily
+              {t('highlights.title')}
             </h2>
           </div>
         </div>
@@ -74,9 +78,9 @@ export default function FeatureHighlights({
                 <div className="feature-highlight-icon" aria-hidden="true">
                   {item.icon}
                 </div>
-                <p className="feature-highlight-eyebrow">{item.eyebrow}</p>
-                <h3 className="feature-highlight-title">{item.title}</h3>
-                <p className="feature-highlight-desc">{item.description}</p>
+                <p className="feature-highlight-eyebrow">{t(item.eyebrowKey)}</p>
+                <h3 className="feature-highlight-title">{t(item.titleKey)}</h3>
+                <p className="feature-highlight-desc">{t(item.descKey)}</p>
                 <button
                   type="button"
                   className="feature-highlight-btn"
@@ -86,7 +90,7 @@ export default function FeatureHighlights({
                     else onNavigate(item.route);
                   }}
                 >
-                  {item.cta} →
+                  {t(item.ctaKey)} →
                 </button>
               </article>
             );

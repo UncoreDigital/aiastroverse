@@ -1,5 +1,6 @@
 import ZodiacCard from './ZodiacCard.jsx';
 import { formatApiReadingDate } from '../utils/dateUtils.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function HoroscopeGrid({
   readings,
@@ -12,6 +13,7 @@ export default function HoroscopeGrid({
   savingSignId,
   saveFeedbackBySign,
 }) {
+  const { t } = useLanguage();
   const formattedApiDate = apiDate ? formatApiReadingDate(apiDate) : '';
   const datesDiffer = Boolean(apiDate && localDateKey && apiDate !== localDateKey);
 
@@ -24,15 +26,15 @@ export default function HoroscopeGrid({
       <div className="container">
         <div className="section-heading-row">
           <div>
-            <p className="section-eyebrow">The Twelve Sun Signs</p>
+            <p className="section-eyebrow">{t('horoscope.eyebrow')}</p>
             <h2 id="readings-heading" className="section-title">
-              Daily Readings
+              {t('horoscope.sectionTitle')}
             </h2>
           </div>
 
           {apiDate && (
             <p className="section-date-badge">
-              Reading for{' '}
+              {t('horoscope.readingFor')}{' '}
               <time dateTime={apiDate}>{formattedApiDate}</time>
               {datesDiffer ? ' (IST)' : ''}
             </p>

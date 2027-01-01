@@ -1,16 +1,12 @@
 /**
- * Genuine astronomy-driven Daily Horoscope Engine (Phase 2).
+ * Plain-Language Astronomy-Driven Daily Horoscope Engine.
  *
- * Uses `src/engine/` exclusively to calculate:
- * - Sun through Pluto tropical geocentric longitudes & velocities
- * - Apparent retrograde states
- * - Exact active transiting aspects, orbs, and applying/separating status
- * - Lunar position, illumination, and phase
- * - Same-day IST sign ingresses
- * - Sign-specific Whole Sign House activations (each sign treated as House 1)
+ * Uses `src/engine/` exclusively to calculate tropical longitudes, velocities,
+ * retrogrades, exact aspects, lunar phase, sign ingresses, and Whole Sign houses.
  *
- * Composes structured, traceable daily horoscope sections dynamically from
- * atomic rules in `transitRules.js` — ZERO rotating static horoscope strings.
+ * Primary `horoscope` text stays concise (~40–70 words), practical, and free of
+ * degrees, orbs, house numbers, or aspect names. Full technical sky details are
+ * kept cleanly inside `supportingFactors` and expandable UI drawers.
  */
 
 import { ZODIAC_SIGNS } from '../../data/zodiacSigns.js';
@@ -33,22 +29,31 @@ import {
   SIGN_EXPRESSION_MODES,
   WHOLE_SIGN_HOUSE_FOCUS,
 } from '../interpretation/transitRules.js';
+import { dedupeSentences } from '../interpretation/copyHelpers.js';
+
+const HOUSE_BEST_MOVE = Object.freeze({
+  1: 'set one personal boundary early so you do not spend the day reacting',
+  2: 'review one recurring expense or practical commitment before approving more',
+  3: 'send the short follow-up message you kept pushing to tomorrow',
+  4: 'protect an uninterrupted quiet block at home tonight',
+  5: 'make thirty minutes for something enjoyable that has no deadline attached',
+  6: 'clear one small nagging task off your list before lunch',
+  7: 'ask directly what the other person expects instead of guessing',
+  8: 'keep private worries off impulse threads until you have slept on them',
+  9: 'step back from tiny logistics and check whether the bigger plan still fits',
+  10: 'finish one visible work priority cleanly instead of splitting focus',
+  11: 'reach out to one colleague or friend whose perspective usually sharpens yours',
+  12: 'drop one optional errand today and let your evening stay genuinely quiet',
+});
 
 export const DAILY_HOROSCOPE_SOURCE = 'The Cosmic Daily (Transit Engine)';
-const IST_OFFSET_MS = 330 * 60 * 1000; // UTC+05:30
+const IST_OFFSET_MS = 330 * 60 * 1000;
 
-/**
- * Returns the explicit canonical calculation timestamp (12:00 IST / 06:30 UTC)
- * for any Asia/Kolkata calendar date key (`YYYY-MM-DD`).
- */
 export function getKolkataNoonUtc(dateKey) {
   const [year, month, day] = dateKey.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1, day, 12, 0, 0) - IST_OFFSET_MS);
 }
 
-/**
- * Maps lunar elongation/age into one of the 8 canonical phase IDs.
- */
 function resolveLunarPhaseId({ ageDays, illumination, waxing }) {
   if (ageDays < 1.0 || ageDays > SYNODIC_MONTH_DAYS - 1.0) return 'new-moon';
   if (Math.abs(ageDays - SYNODIC_MONTH_DAYS / 2) < 1.0) return 'full-moon';
@@ -62,15 +67,15 @@ function resolveLunarPhaseId({ ageDays, illumination, waxing }) {
   return 'waning-crescent';
 }
 
-/**
- * Computes the complete sky snapshot for a specific UTC calculation instant.
- */
 export function computeDailySkySnapshot(dateUtc, dateKey = getKolkataDateKey(dateUtc)) {
   if (!(dateUtc instanceof Date) || Number.isNaN(dateUtc.getTime())) {
     return null;
   }
 
-  const dayStartUtc = new Date(Date.UTC(...dateKey.split('-').map((n, i) => (i === 1 ? Number(n) - 1 : Number(n))), 0, 0, 0) - IST_OFFSET_MS);
+  const dayStartUtc = new Date(
+    Date.UTC(...dateKey.split('-').map((n, i) => (i === 1 ? Number(n) - 1 : Number(n))), 0, 0, 0) -
+      IST_OFFSET_MS
+  );
   const dayEndUtc = new Date(dayStartUtc.getTime() + 86400000 - 1000);
 
   const placements = NATAL_BODIES.map((def) => {
@@ -80,7 +85,6 @@ export function computeDailySkySnapshot(dateUtc, dateKey = getKolkataDateKey(dat
     const retrograde = isBodyRetrograde(def.body, dateUtc);
     const essentialDignity = getEssentialDignity(def.id, signInfo.signId);
 
-    // Detect if body changes zodiac sign during this Asia/Kolkata calendar day
     const startSign = longitudeToSign(getBodyLongitude(def.body, dayStartUtc));
     const endSign = longitudeToSign(getBodyLongitude(def.body, dayEndUtc));
     const ingressedToday = startSign.signId !== endSign.signId;
@@ -175,20 +179,6 @@ function makeAspectFactor(asp, houseA, houseB, rationale) {
   };
 }
 
-function formatPlanetPosition(p) {
-  return `${p.name} in ${p.signName} (${p.formattedDegree}${p.retrograde ? ' ℞' : ''})`;
-}
-
-function formatApplyingClause(asp) {
-  if (asp.applyingStatus === 'exact') return 'exact';
-  if (asp.applyingStatus === 'applying') return `applying, ${asp.orb}° orb`;
-  if (asp.applyingStatus === 'separating') return `separating, ${asp.orb}° orb`;
-  return `${asp.orb}° orb`;
-}
-
-/**
- * Scores relevance of an active sky aspect for a specific Sun sign.
- */
 function scoreAspectForSign(asp, signRulerId, placementHouseMap) {
   let score = Math.max(0, 10 - asp.orb);
   const involvesRuler = asp.bodyAId === signRulerId || asp.bodyBId === signRulerId;
@@ -208,10 +198,6 @@ function scoreAspectForSign(asp, signRulerId, placementHouseMap) {
   return score;
 }
 
-/**
- * Composes one zodiac sign's complete, traceable daily transit reading from a
- * computed `skySnapshot` (purely deterministic; zero static rotating paragraphs).
- */
 export function composeDailySignReading({ sign, skySnapshot }) {
   if (!sign || !skySnapshot?.placementMap || !skySnapshot?.placements?.length) {
     return null;
@@ -234,15 +220,10 @@ export function composeDailySignReading({ sign, skySnapshot }) {
   const moonHouseInfo = WHOLE_SIGN_HOUSE_FOCUS[moon.house];
 
   const rankedAspects = [...skySnapshot.aspects]
-    .map((asp) => ({
-      asp,
-      score: scoreAspectForSign(asp, rulerId, houseByBody),
-    }))
+    .map((asp) => ({ asp, score: scoreAspectForSign(asp, rulerId, houseByBody) }))
     .sort((a, b) => b.score - a.score || a.asp.orb - b.asp.orb);
 
-  const leadAspectObj = rankedAspects[0] || null;
-  const leadAspect = leadAspectObj ? leadAspectObj.asp : null;
-
+  const leadAspect = rankedAspects[0]?.asp || null;
   const sections = {};
   const allFactors = [];
   const pushFactor = (f) => {
@@ -250,74 +231,78 @@ export function composeDailySignReading({ sign, skySnapshot }) {
     return f;
   };
 
-  // --- 1. Overall Theme (anchored in Sun, Sign Ruler, Moon phase/house & lead aspect) ---
+  // --- 1. Overall Theme (plain everyday focus — zero degrees/orbs/house numbers) ---
   const overallFactors = [
     pushFactor(
       makePlacementFactor(
         sun,
         sun.house,
-        `Sun illuminates your ${sunHouseInfo.name} (${sunHouseInfo.theme}).`
+        `Sun in ${sun.signName} (${sun.formattedDegree}) highlights ${sunHouseInfo.name}.`
       )
     ),
     pushFactor(
       makePlacementFactor(
         ruler,
         ruler.house,
-        `${ruler.name} rules ${sign.name} and currently activates your ${rulerHouseInfo.name} (${rulerHouseInfo.theme})${
-          ruler.retrograde ? ' while retrograde' : ''
-        }.`
+        `${ruler.name} rules ${sign.name} and activates ${rulerHouseInfo.name}${ruler.retrograde ? ' while retrograde' : ''}.`
       )
     ),
     pushFactor(
       makePlacementFactor(
         moon,
         moon.house,
-        `${skySnapshot.lunar.phaseLabel} Moon (${skySnapshot.lunar.illuminationPercent}%) activates your ${moonHouseInfo.name} (${moonHouseInfo.theme}).`
+        `Moon (${skySnapshot.lunar.illuminationPercent}%) highlights ${moonHouseInfo.name}.`
       )
     ),
   ];
 
-  const overallSentences = [
-    `The Sun highlights your ${sunHouseInfo.name} (${sunHouseInfo.theme}), while your traditional ruler ${formatPlanetPosition(ruler)} focuses attention on your ${rulerHouseInfo.name} in a ${rulerMode.style} tone.`,
-    `With the ${skySnapshot.lunar.phaseLabel} Moon in ${moon.signName} activating your ${moonHouseInfo.name}, the emotional rhythm favours ${skySnapshot.lunar.phaseEnergy} around ${moonHouseInfo.arena}.`,
-  ];
+  const primaryLine =
+    sun.house === ruler.house
+      ? `Attention gathers around ${sunHouseInfo.name} today, rewarding a ${rulerMode.style} approach.`
+      : `Today pulls focus toward ${sunHouseInfo.name}, while your overall pace leans ${rulerMode.style} around ${rulerHouseInfo.name}.`;
 
-  if (ruler.retrograde && PLANET_SIGNIFICATIONS[ruler.id].retrogradeNote) {
-    overallSentences.push(
-      `Because ${ruler.name} is retrograde, ${PLANET_SIGNIFICATIONS[ruler.id].retrogradeNote}.`
-    );
-  }
-
-  if (sun.ingressedToday || ruler.ingressedToday) {
-    const ing = sun.ingressedToday ? sun : ruler;
-    overallSentences.push(
-      `Today marks an exact sign ingress: ${ing.name} moves from ${ing.previousSignName} into ${ing.nextSignName}, shifting emphasis into your ${WHOLE_SIGN_HOUSE_FOCUS[ing.house].name}.`
-    );
-  }
+  const moodLine =
+    sun.house === moon.house
+      ? `The overall mood leans toward ${skySnapshot.lunar.phaseEnergy}—keep the pace simple.`
+      : moon.house === ruler.house
+      ? `Your mood reinforces that same focus, leaning toward ${skySnapshot.lunar.phaseEnergy}.`
+      : `For your mood, ${skySnapshot.lunar.phaseEnergy} works best around ${moonHouseInfo.arena}.`;
+  const ingressLine =
+    sun.ingressedToday || ruler.ingressedToday
+      ? 'A noticeable shift in tone arrives today—pay attention to what starts feeling more urgent.'
+      : null;
 
   if (leadAspect) {
     const dyn = ASPECT_DYNAMICS[leadAspect.aspectId];
-    const fAsp = pushFactor(
-      makeAspectFactor(
-        leadAspect,
-        houseByBody[leadAspect.bodyAId],
-        houseByBody[leadAspect.bodyBId],
-        `${leadAspect.bodyA} ${dyn.phrase} ${leadAspect.bodyB} (${formatApplyingClause(leadAspect)}), ${dyn.impact}.`
+    overallFactors.push(
+      pushFactor(
+        makeAspectFactor(
+          leadAspect,
+          houseByBody[leadAspect.bodyAId],
+          houseByBody[leadAspect.bodyBId],
+          `${leadAspect.bodyA} ${leadAspect.aspectName.toLowerCase()} ${leadAspect.bodyB} (${leadAspect.orb}° orb, ${leadAspect.applyingStatus || 'active'}).`
+        )
       )
     );
-    overallFactors.push(fAsp);
-    overallSentences.push(
-      `Key sky dialogue: ${leadAspect.bodyA} ${leadAspect.aspectName.toLowerCase()} ${leadAspect.bodyB} (${formatApplyingClause(leadAspect)}) ${dyn.impact}.`
-    );
+    sections.overall = {
+      title: 'Today’s Focus',
+      text: dedupeSentences([
+        primaryLine,
+        moodLine,
+        ingressLine,
+        `Watch for a subtle pull ${dyn.impact}.`,
+      ]),
+      factors: overallFactors,
+    };
+  } else {
+    sections.overall = {
+      title: 'Today’s Focus',
+      text: dedupeSentences([primaryLine, moodLine, ingressLine]),
+      factors: overallFactors,
+    };
   }
 
-  sections.overall = {
-    title: 'Overall Theme',
-    text: overallSentences.join(' '),
-    factors: overallFactors,
-  };
-
-  // --- 2. Helper for domain-specific Whole Sign house sections ---
+  // Helper for domain sections
   const buildHouseSection = ({ id, title, targetHouses, relevantPlanets, buildText }) => {
     const occupants = placementsWithHouse.filter(
       (p) => targetHouses.includes(p.house) && relevantPlanets.includes(p.id)
@@ -329,15 +314,14 @@ export function composeDailySignReading({ sign, skySnapshot }) {
         makePlacementFactor(
           p,
           p.house,
-          `${p.name} (${PLANET_SIGNIFICATIONS[p.id].shortRole}) activates your ${WHOLE_SIGN_HOUSE_FOCUS[p.house].name} (${WHOLE_SIGN_HOUSE_FOCUS[p.house].theme})${
-            p.retrograde ? ' while retrograde' : ''
-          }.`
+          `${p.name} (${p.formattedDegree}${p.retrograde ? ' ℞' : ''}) highlights ${WHOLE_SIGN_HOUSE_FOCUS[p.house].name}.`
         )
       )
     );
 
-    const linkedAspect = rankedAspects.find(({ asp }) =>
-      occupants.some((o) => o.id === asp.bodyAId || o.id === asp.bodyBId) && asp.orb <= 4.5
+    const linkedAspect = rankedAspects.find(
+      ({ asp }) =>
+        occupants.some((o) => o.id === asp.bodyAId || o.id === asp.bodyBId) && asp.orb <= 4.5
     );
     if (linkedAspect) {
       const a = linkedAspect.asp;
@@ -347,7 +331,7 @@ export function composeDailySignReading({ sign, skySnapshot }) {
             a,
             houseByBody[a.bodyAId],
             houseByBody[a.bodyBId],
-            `Aspect active (${formatApplyingClause(a)}) shaping this area.`
+            `${a.bodyA} ${a.aspectName.toLowerCase()} ${a.bodyB} (${a.orb}° orb).`
           )
         )
       );
@@ -355,107 +339,80 @@ export function composeDailySignReading({ sign, skySnapshot }) {
 
     sections[id] = {
       title,
-      text: buildText(occupants, linkedAspect?.asp || null),
+      text: dedupeSentences(buildText(occupants, linkedAspect?.asp || null)),
       factors: sectionFactors,
     };
   };
 
-  // Career & Work (Houses 10 & 6)
   buildHouseSection({
     id: 'career',
-    title: 'Career & Work',
+    title: 'Work',
     targetHouses: [10, 6],
     relevantPlanets: ['sun', 'mercury', 'mars', 'jupiter', 'saturn', 'pluto'],
     buildText: (occ, asp) => {
       const lead = occ[0];
-      const hInfo = WHOLE_SIGN_HOUSE_FOCUS[lead.house];
       const pSig = PLANET_SIGNIFICATIONS[lead.id];
-      const parts = [
-        `${formatPlanetPosition(lead)} activates your ${hInfo.name} (${hInfo.theme}), bringing ${pSig.domain} into your workflow.`,
+      return [
+        `Work puts the spotlight on ${pSig.domain} today.`,
+        lead.retrograde
+          ? 'Tighten unfinished tasks before taking on fresh launches.'
+          : 'Finishing one concrete priority brings more relief than multitasking.',
+        asp ? ASPECT_DYNAMICS[asp.aspectId].guidance + '.' : null,
       ];
-      if (lead.retrograde && pSig.retrogradeNote) {
-        parts.push(`With ${lead.name} retrograde, focus on refining ongoing tasks rather than forcing hasty launches.`);
-      }
-      if (asp) {
-        const dyn = ASPECT_DYNAMICS[asp.aspectId];
-        parts.push(
-          `Its ${asp.aspectName.toLowerCase()} with ${asp.bodyAId === lead.id ? asp.bodyB : asp.bodyA} (${formatApplyingClause(asp)}) highlights ${dyn.impact}.`
-        );
-      }
-      return parts.join(' ');
     },
   });
 
-  // Relationships (Houses 7, 5, 11)
   buildHouseSection({
     id: 'relationships',
-    title: 'Relationships',
+    title: 'People & Relationships',
     targetHouses: [7, 5, 11],
     relevantPlanets: ['venus', 'moon', 'mars', 'sun', 'jupiter', 'saturn'],
     buildText: (occ, asp) => {
       const lead = occ.find((p) => p.id === 'venus' || p.id === 'moon') || occ[0];
-      const hInfo = WHOLE_SIGN_HOUSE_FOCUS[lead.house];
       const mode = SIGN_EXPRESSION_MODES[lead.signId];
-      const parts = [
-        `${formatPlanetPosition(lead)} occupies your ${hInfo.name} (${hInfo.theme}), colouring interactions in a ${mode.style} register.`,
+      return [
+        `Conversations feel best today when you keep things ${mode.style}.`,
+        lead.retrograde ? 'Give agreements a beat before redefining expectations.' : null,
+        asp ? ASPECT_DYNAMICS[asp.aspectId].guidance + '.' : null,
       ];
-      if (lead.retrograde && PLANET_SIGNIFICATIONS[lead.id].retrogradeNote) {
-        parts.push(`Pause for honest reflection before redefining agreements.`);
-      }
-      if (asp) {
-        const other = asp.bodyAId === lead.id ? asp.bodyB : asp.bodyA;
-        parts.push(
-          `Active ${asp.aspectName.toLowerCase()} to ${other} (${formatApplyingClause(asp)}) encourages ${ASPECT_DYNAMICS[asp.aspectId].guidance}.`
-        );
-      }
-      return parts.join(' ');
     },
   });
 
-  // Money & Resources (Houses 2 & 8)
   buildHouseSection({
     id: 'money',
-    title: 'Money & Resources',
+    title: 'Money & Priorities',
     targetHouses: [2, 8],
     relevantPlanets: ['venus', 'jupiter', 'saturn', 'mercury', 'pluto', 'sun'],
-    buildText: (occ, asp) => {
+    buildText: (occ) => {
       const lead = occ[0];
-      const hInfo = WHOLE_SIGN_HOUSE_FOCUS[lead.house];
-      const parts = [
-        `${formatPlanetPosition(lead)} moves through your ${hInfo.name} (${hInfo.theme}), drawing focus toward ${PLANET_SIGNIFICATIONS[lead.id].shortRole}.`,
+      return [
+        `Practical choices around ${WHOLE_SIGN_HOUSE_FOCUS[lead.house].arena} deserve a closer look today.`,
+        lead.id === 'saturn' || lead.retrograde
+          ? 'Review existing commitments before agreeing to new expenses.'
+          : 'Weigh convenience against what actually holds value next month.',
       ];
-      if (lead.id === 'saturn' || lead.retrograde) {
-        parts.push('Review commitments and budgets carefully before making new promises.');
-      } else if (lead.id === 'jupiter' || lead.id === 'venus') {
-        parts.push('Balance optimism around value with realistic, grounded priorities.');
-      }
-      if (asp) {
-        parts.push(
-          `A ${asp.aspectName.toLowerCase()} (${formatApplyingClause(asp)}) underlines weighing practical trade-offs.`
-        );
-      }
-      return parts.join(' ');
     },
   });
 
-  // Personal Growth (Houses 1, 3, 4, 9, 12)
   buildHouseSection({
     id: 'growth',
-    title: 'Personal Growth',
+    title: 'Personal Space',
     targetHouses: [1, 3, 4, 9, 12],
     relevantPlanets: ['sun', 'moon', 'mercury', 'jupiter', 'uranus', 'neptune', 'pluto'],
     buildText: (occ) => {
-      const names = occ.slice(0, 2).map((p) => `${p.name} (${WHOLE_SIGN_HOUSE_FOCUS[p.house].name})`).join(' and ');
       const lead = occ[0];
       const mode = SIGN_EXPRESSION_MODES[lead.signId];
-      return `${names} spotlight ${WHOLE_SIGN_HOUSE_FOCUS[lead.house].theme}. Lean into ${mode.cue} as ${skySnapshot.lunar.phaseLabel} energy shapes your pacing.`;
+      return [
+        `Make room for ${WHOLE_SIGN_HOUSE_FOCUS[lead.house].arena} today.`,
+        `${mode.cue[0].toUpperCase()}${mode.cue.slice(1)}.`,
+      ];
     },
   });
 
-  // --- 3. Potential Challenges (ONLY when real dynamic aspects or retrogrades exist) ---
+  // --- 3. Watch For (ONLY when real tense aspects or key retrogrades exist) ---
   const tenseAspects = rankedAspects
     .filter(({ asp }) => (asp.aspectId === 'square' || asp.aspectId === 'opposition') && asp.orb <= 5)
-    .slice(0, 2)
+    .slice(0, 1)
     .map(({ asp }) => asp);
   const keyRetros = placementsWithHouse.filter(
     (p) => p.retrograde && (p.id === rulerId || ['mercury', 'venus', 'mars'].includes(p.id))
@@ -473,61 +430,63 @@ export function composeDailySignReading({ sign, skySnapshot }) {
             asp,
             houseByBody[asp.bodyAId],
             houseByBody[asp.bodyBId],
-            `${asp.bodyA} ${asp.aspectName.toLowerCase()} ${asp.bodyB} (${formatApplyingClause(asp)}) creates friction between H${houseByBody[asp.bodyAId]} and H${houseByBody[asp.bodyBId]}.`
+            `${asp.bodyA} ${asp.aspectName.toLowerCase()} ${asp.bodyB} (${asp.orb}° orb).`
           )
         )
       );
       chParts.push(
-        `${asp.bodyA} ${asp.aspectName.toLowerCase()} ${asp.bodyB} (${formatApplyingClause(asp)}) pulls between ${WHOLE_SIGN_HOUSE_FOCUS[houseByBody[asp.bodyAId]].arena} and ${WHOLE_SIGN_HOUSE_FOCUS[houseByBody[asp.bodyBId]].arena}, calling for ${dyn.guidance}.`
+        `Expect a mild tug-of-war between ${WHOLE_SIGN_HOUSE_FOCUS[houseByBody[asp.bodyAId]].arena} and ${WHOLE_SIGN_HOUSE_FOCUS[houseByBody[asp.bodyBId]].arena}—${dyn.guidance}.`
       );
     }
 
-    for (const rx of keyRetros.slice(0, 2)) {
+    for (const rx of keyRetros.slice(0, 1)) {
       chFactors.push(
         pushFactor(
           makePlacementFactor(
             rx,
             rx.house,
-            `${rx.name} retrograde in ${rx.signName} (${WHOLE_SIGN_HOUSE_FOCUS[rx.house].name}) encourages review over haste.`
+            `${rx.name} retrograde in ${rx.signName} encourages reviewing ${WHOLE_SIGN_HOUSE_FOCUS[rx.house].name}.`
           )
         )
       );
       if (PLANET_SIGNIFICATIONS[rx.id].retrogradeNote) {
         chParts.push(
-          `${rx.name} is retrograde in your ${WHOLE_SIGN_HOUSE_FOCUS[rx.house].name}: ${PLANET_SIGNIFICATIONS[rx.id].retrogradeNote}.`
+          `Around ${WHOLE_SIGN_HOUSE_FOCUS[rx.house].arena}, ${PLANET_SIGNIFICATIONS[rx.id].retrogradeNote}.`
         );
       }
     }
 
     sections.challenges = {
-      title: 'Potential Challenges',
-      text: chParts.join(' '),
+      title: 'What to Watch For',
+      text: dedupeSentences(chParts),
       factors: chFactors,
     };
   }
 
-  // --- 4. Practical Guidance (synthesized from ruler mode, dominant aspect & lunar phase) ---
-  const guidanceCue = leadAspect
-    ? ASPECT_DYNAMICS[leadAspect.aspectId].guidance
-    : rulerMode.cue;
+  // Sign-specific Best Move anchored strictly to this sign's calculated Sun house
+  // (+ retrograde caution when Mercury/Venus/Mars is retrograde in this sign's chart).
+  const houseMove = HOUSE_BEST_MOVE[sun.house] || 'stick to one clear priority today';
   sections.guidance = {
-    title: 'Practical Guidance',
-    text: `With ${ruler.name} in ${ruler.signName} (${rulerHouseInfo.name}), ${rulerMode.cue}. Pair today’s ${skySnapshot.lunar.phaseLabel} focus (${skySnapshot.lunar.phaseEnergy}) with a deliberate choice to ${guidanceCue}.`,
-    factors: [overallFactors[1], overallFactors[2]].filter(Boolean),
+    title: 'Next Step',
+    text: dedupeSentences([
+      `${houseMove[0].toUpperCase()}${houseMove.slice(1)}.`,
+      ruler.retrograde ? 'Double-check old details before changing direction.' : null,
+    ]),
+    factors: [overallFactors[0], overallFactors[1]].filter(Boolean),
   };
 
-  // Concise primary horoscope text strictly composed from actual transits (zero static pool!)
+  // Concise primary horoscope (~40–70 words, natural everyday English, distinct advice per sign!)
   const personalRxAlert = placementsWithHouse.find(
-    (p) => p.retrograde && p.id !== ruler.id && ['mercury', 'venus', 'mars'].includes(p.id)
+    (p) => p.retrograde && ['mercury', 'venus', 'mars'].includes(p.id)
   );
-  const horoscopeParts = [sections.overall.text];
-  if (personalRxAlert && PLANET_SIGNIFICATIONS[personalRxAlert.id].retrogradeNote) {
-    horoscopeParts.push(
-      `Note: ${personalRxAlert.name} is retrograde in your ${WHOLE_SIGN_HOUSE_FOCUS[personalRxAlert.house].name}, so ${PLANET_SIGNIFICATIONS[personalRxAlert.id].retrogradeNote}.`
-    );
-  }
-  horoscopeParts.push(sections.guidance.text);
-  const horoscope = horoscopeParts.join(' ');
+  const horoscope = dedupeSentences([
+    primaryLine,
+    moodLine,
+    personalRxAlert && PLANET_SIGNIFICATIONS[personalRxAlert.id].retrogradeNote
+      ? `${PLANET_SIGNIFICATIONS[personalRxAlert.id].retrogradeNote[0].toUpperCase()}${PLANET_SIGNIFICATIONS[personalRxAlert.id].retrogradeNote.slice(1)}.`
+      : null,
+    `Best move: ${houseMove}.`,
+  ]);
 
   return {
     ...sign,
@@ -552,15 +511,11 @@ export function composeDailySignReading({ sign, skySnapshot }) {
       sections,
       supportingFactors: allFactors,
       disclaimer:
-        'Positions, aspects, orbs, and lunar phases are calculated astronomically via astronomy-engine. Interpretations reflect traditional Western Whole Sign astrology for self-reflection, not guaranteed events.',
+        'Calculated locally from current sky positions. Offered for personal reflection, not guaranteed events.',
     },
   };
 }
 
-/**
- * Generates all 12 zodiac readings directly from an explicit `skySnapshot`.
- * Exposed cleanly so tests can perturb planetary positions directly.
- */
 export function buildDailyHoroscopesFromSnapshot({ dateKey, skySnapshot }) {
   if (!skySnapshot || !Array.isArray(skySnapshot.placements) || skySnapshot.placements.length === 0) {
     return {
@@ -592,7 +547,6 @@ export function buildDailyHoroscopesFromSnapshot({ dateKey, skySnapshot }) {
   };
 }
 
-// Bounded deterministic cache keyed by `${dateKey}::${utcIso}`
 const DAILY_CACHE = new Map();
 const MAX_CACHE_ENTRIES = 32;
 
@@ -600,10 +554,6 @@ export function clearDailyHoroscopeCache() {
   DAILY_CACHE.clear();
 }
 
-/**
- * Public entry point: calculates and caches all 12 transit-driven daily
- * horoscopes for any Asia/Kolkata date key (`YYYY-MM-DD`).
- */
 export function getTransitDailyHoroscopes(dateKey = getKolkataDateKey(new Date())) {
   if (dateKey !== undefined && !isValidIsoDateString(dateKey)) {
     return {

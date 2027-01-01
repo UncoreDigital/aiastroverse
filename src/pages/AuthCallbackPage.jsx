@@ -6,6 +6,7 @@ import {
   consumePendingRedirect,
   formatAuthError,
 } from '../utils/authHelpers.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 /**
  * Handles OAuth (PKCE code exchange), email verification, and password recovery
@@ -13,6 +14,7 @@ import {
  */
 export default function AuthCallbackPage() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [errorMessage, setErrorMessage] = useState('');
   const handledRef = useRef(false);
 
@@ -122,12 +124,12 @@ export default function AuthCallbackPage() {
         {errorMessage ? (
           <div className="auth-notice-state">
             <div className="auth-notice-emblem" aria-hidden="true">✧</div>
-            <h1 className="auth-card-title">Unable to complete sign-in</h1>
+            <h1 className="auth-card-title">{t('callback.errorTitle')}</h1>
             <p className="auth-card-subtitle" role="alert">
               {errorMessage}
             </p>
             <Link to="/auth" className="primary-cosmic-btn auth-submit-btn">
-              Return to Sign In
+              {t('callback.returnBtn')}
             </Link>
           </div>
         ) : (
@@ -136,9 +138,9 @@ export default function AuthCallbackPage() {
               <span className="spinner-ring" />
               <span className="spinner-core">✦</span>
             </span>
-            <h1 className="auth-card-title">Completing your sign-in…</h1>
+            <h1 className="auth-card-title">{t('callback.loadingTitle')}</h1>
             <p className="auth-card-subtitle">
-              Verifying your credentials and preparing your celestial space.
+              {t('callback.loadingCopy')}
             </p>
           </div>
         )}

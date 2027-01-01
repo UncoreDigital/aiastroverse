@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import {
   IMPRINT_VIEW_H,
   IMPRINT_VIEW_W,
@@ -25,6 +26,7 @@ export default function PalmImprintView({
   showLandmarks = false,
   showMounts = true,
 }) {
+  const { t } = useLanguage();
   const orientation = useMemo(
     () => resolveImprintHandSide(analysis),
     [analysis]
@@ -85,7 +87,7 @@ export default function PalmImprintView({
   if (!viewport || !outlinePath) {
     return (
       <div className="palm-imprint-empty">
-        <p>Hand imprint unavailable — landmarks could not be mapped for this image.</p>
+        <p>{t('palmExtra.imprintUnavailable')}</p>
       </div>
     );
   }
@@ -105,7 +107,7 @@ export default function PalmImprintView({
       <div className="palm-imprint-head">
         <span className="palm-imprint-side-badge">{orientation.label}</span>
         {orientation.handSide === 'unknown' && (
-          <span className="palm-imprint-note">Orientation uncertain</span>
+          <span className="palm-imprint-note">{t('palmExtra.orientationUncertain')}</span>
         )}
       </div>
 

@@ -1,5 +1,7 @@
 import { ZODIAC_SIGNS } from '../data/zodiacSigns.js';
 import { useState } from 'react';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
+import { getPlanetLabel, getSignLabel } from '../i18n/readings/zodiacLabels.js';
 
 const ELEMENT_COLORS = {
   Fire: '#d9956e',
@@ -16,6 +18,7 @@ const ELEMENT_COLORS = {
  * Ascendant or house lines.
  */
 export default function NatalChartWheel({ chart }) {
+  const { lang, t } = useLanguage();
   const [selectedPlanetId, setSelectedPlanetId] = useState(null);
 
   const hasAngles = Boolean(chart.angles);
@@ -234,16 +237,24 @@ export default function NatalChartWheel({ chart }) {
         {selectedPlanet ? (
           <p>
             <strong>
-              {selectedPlanet.symbol} {selectedPlanet.name}
+              {selectedPlanet.symbol} {getPlanetLabel(selectedPlanet.id, selectedPlanet.name, lang)}
             </strong>{' '}
-            in {selectedPlanet.signName} ({selectedPlanet.formattedDegree})
-            {selectedPlanet.house ? ` · House ${selectedPlanet.house}` : ''}
-            {selectedPlanet.retrograde ? ' · Retrograde (℞)' : ''}
+            · {getSignLabel(selectedPlanet.signId, lang)} ({selectedPlanet.formattedDegree})
+            {selectedPlanet.house ? ` · ${t('vedicExtra.houseWord')} ${selectedPlanet.house}` : ''}
+            {selectedPlanet.retrograde ? ' · ℞' : ''}
           </p>
         ) : (
           <p>
             {hasAngles
-              ? 'Click any planet glyph on the wheel to inspect its exact degree, sign, and house.'
+              ? lang === 'gu'
+                ? 'અંશ, રાશિ અને ભાવ જોવા ચક્ર પર કોઈપણ ગ્રહ પર ક્લિક કરો.'
+                : lang === 'hi'
+                ? 'अंश, राशि और भाव देखने के लिए चक्र पर किसी भी ग्रह पर क्लिक करें।'
+                : 'Click any planet glyph on the wheel to inspect its exact degree, sign, and house.'
+              : lang === 'gu'
+              ? 'જન્મ સમય ખબર નથી — ચક્રમાં ફક્ત ગ્રહોની સ્થિતિ છે (લગ્ન અને ભાવ નથી).'
+              : lang === 'hi'
+              ? 'जन्म समय पता नहीं — चक्र में केवल ग्रहों की स्थिति है (लग्न और भाव नहीं)।'
               : 'Birth time unknown — wheel shows planetary longitudes only, with no Ascendant or houses.'}
           </p>
         )}

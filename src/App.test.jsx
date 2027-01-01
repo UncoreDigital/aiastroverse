@@ -88,7 +88,7 @@ describe('App', () => {
       screen.getByRole('link', { name: 'Explore Your Palm Reading' })
     ).toHaveAttribute('href', '/palm-reading');
     expect(screen.getByText(/Vedic Astrology \(Jyotish\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Western natal chart/i)).toBeInTheDocument();
+    expect(screen.getByText(/tropical natal chart/i)).toBeInTheDocument();
     expect(
       screen.getByRole('navigation', { name: /Bottom navigation/i })
     ).toBeInTheDocument();
@@ -177,7 +177,7 @@ describe('App', () => {
 
     renderAt('/');
 
-    const exploreBtn = await screen.findByRole('button', { name: /Explore Astrology/i });
+    const exploreBtn = await screen.findByRole('button', { name: /^Explore$/i });
     await user.click(exploreBtn);
     await user.click(screen.getByRole('menuitem', { name: /Compatibility/i }));
 

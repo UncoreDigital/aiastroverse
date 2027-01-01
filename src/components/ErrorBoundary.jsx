@@ -1,4 +1,25 @@
 import { Component } from 'react';
+import en from '../i18n/locales/en.js';
+import gu from '../i18n/locales/gu.js';
+import hi from '../i18n/locales/hi.js';
+import { LANGUAGE_STORAGE_KEY } from '../i18n/LanguageContext.jsx';
+
+function readFallbackCopy() {
+  let code = 'en';
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+      if (saved === 'gu' || saved === 'hi' || saved === 'en') code = saved;
+    } else if (typeof document !== 'undefined' && document.documentElement?.lang) {
+      const docLang = document.documentElement.lang;
+      if (docLang === 'gu' || docLang === 'hi') code = docLang;
+    }
+  } catch {
+    code = 'en';
+  }
+  const dict = code === 'gu' ? gu : code === 'hi' ? hi : en;
+  return dict.errorBoundary || en.errorBoundary;
+}
 
 /**
  * Application-wide React Error Boundary preventing unexpected rendering errors
@@ -35,6 +56,8 @@ export default class ErrorBoundary extends Component {
       return this.props.children;
     }
 
+    const copy = readFallbackCopy();
+
     return (
       <div className="auth-shell">
         <div className="starfield starfield-far" aria-hidden="true" />
@@ -43,25 +66,22 @@ export default class ErrorBoundary extends Component {
         <main className="auth-card auth-callback-card" role="alert">
           <div className="auth-notice-state">
             <div className="auth-notice-emblem" aria-hidden="true">✧</div>
-            <h1 className="auth-card-title">Something went wrong</h1>
-            <p className="auth-card-subtitle">
-              This view ran into an unexpected display error. Your saved account
-              data has not been changed.
-            </p>
+            <h1 className="auth-card-title">{copy.title}</h1>
+            <p className="auth-card-subtitle">{copy.message}</p>
             <div className="error-boundary-actions">
               <button
                 type="button"
                 className="primary-cosmic-btn"
                 onClick={this.handleRetry}
               >
-                Try Again
+                {copy.tryAgain}
               </button>
               <button
                 type="button"
                 className="secondary-cosmic-btn"
                 onClick={this.handleGoHome}
               >
-                Return Home
+                {copy.returnHome}
               </button>
             </div>
           </div>

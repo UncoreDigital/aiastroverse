@@ -83,7 +83,7 @@ describe('dailyTransitHoroscope (Phase 2 — astronomy-driven readings)', () => 
       skySnapshot: perturbedSnap,
     }).readings.find((r) => r.id === 'aries');
 
-    expect(after.reading.sections.challenges?.text).toMatch(/Mercury is retrograde/i);
+    expect(after.reading.sections.challenges?.text).toMatch(/re-check messages|schedules/i);
     expect(after.reading.horoscope).not.toBe(before.reading.horoscope);
   });
 

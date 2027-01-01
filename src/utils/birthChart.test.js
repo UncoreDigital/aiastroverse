@@ -136,7 +136,8 @@ describe('birthChart calculations and validation', () => {
     expect(chart.aspects.length).toBeGreaterThan(0);
 
     const report = buildPersonalizedReport(chart);
-    expect(report.corePersonality).toMatch(/rising/i);
+    expect(report.corePersonality).toMatch(/first impression|first meeting/i);
+    expect(report.findings[0].supportingFactors.some((f) => f.startsWith('ASC '))).toBe(true);
     expect(report.dailyInsights.length).toBe(3);
 
     const transits = calculateCurrentTransits(chart, new Date('2026-12-28T10:00:00Z'));
@@ -164,7 +165,8 @@ describe('birthChart calculations and validation', () => {
     expect(chart.bigThree.sun.house).toBeNull();
 
     const report = buildPersonalizedReport(chart);
-    expect(report.corePersonality).toMatch(/omitted because your birth time is unknown/i);
+    expect(report.corePersonality).not.toMatch(/outward manner|first meeting/i);
+    expect(report.findings[0].limitations).toMatch(/birth time/i);
     expect(logSpy).not.toHaveBeenCalled();
 
     logSpy.mockRestore();

@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react';
 import { ALLOWED_IMAGE_TYPES } from '../../utils/palmImageQuality.js';
 import { useAutoPalmCapture } from '../../hooks/useAutoPalmCapture.js';
 import PalmGuideOverlay from './PalmGuideOverlay.jsx';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 export default function PalmCameraCapture({
   camera,
@@ -15,6 +16,7 @@ export default function PalmCameraCapture({
   detectHandFn,
   uploadError,
 }) {
+  const { t } = useLanguage();
   const fileInputRef = useRef(null);
   const captureInProgressRef = useRef(false);
 
@@ -79,7 +81,7 @@ export default function PalmCameraCapture({
           className={`filter-tab ${captureMode === 'camera' ? 'is-active' : ''}`}
           onClick={() => onSelectMode('camera')}
         >
-          Live Camera
+          {t('camera.liveTab')}
         </button>
         <button
           type="button"
@@ -92,7 +94,7 @@ export default function PalmCameraCapture({
             onSelectMode('upload');
           }}
         >
-          Upload Photograph
+          {t('camera.uploadTab')}
         </button>
       </div>
 
@@ -101,15 +103,14 @@ export default function PalmCameraCapture({
           {!camera.isSupported ? (
             <div className="palm-fallback-box" role="alert">
               <p>
-                Camera capture isn&rsquo;t supported in this browser. Upload a
-                palm photo instead.
+                {t('camera.unsupported')}
               </p>
               <button
                 type="button"
                 className="secondary-cosmic-btn"
                 onClick={() => onSelectMode('upload')}
               >
-                Upload Photograph
+                {t('camera.uploadTab')}
               </button>
             </div>
           ) : (
@@ -128,7 +129,7 @@ export default function PalmCameraCapture({
                 {!camera.isActive && (
                   <div className="palm-video-placeholder">
                     <span className="palm-placeholder-icon" aria-hidden="true">✋</span>
-                    <p>Tap <strong>Enable Camera</strong> to start scanning.</p>
+                    <p>{t('camera.tapStart')}</p>
                   </div>
                 )}
 
@@ -155,7 +156,7 @@ export default function PalmCameraCapture({
                     onClick={() => camera.startCamera()}
                     disabled={camera.isStarting}
                   >
-                    {camera.isStarting ? 'Starting camera…' : 'Enable Camera'}
+                    {camera.isStarting ? t('camera.starting') : t('camera.enable')}
                   </button>
                   <button
                     type="button"
@@ -165,7 +166,7 @@ export default function PalmCameraCapture({
                       onSelectMode('upload');
                     }}
                   >
-                    Upload Photo
+                    {t('camera.uploadPhoto')}
                   </button>
                 </div>
               ) : (
@@ -176,7 +177,7 @@ export default function PalmCameraCapture({
                     onClick={handleSwitchClick}
                     aria-label={`Switch camera (currently ${activeLensLabel})`}
                   >
-                    Flip
+                    {t('camera.flip')}
                   </button>
 
                   <button
@@ -194,7 +195,7 @@ export default function PalmCameraCapture({
                     onClick={handleStopClick}
                     aria-label="Stop Camera"
                   >
-                    Stop
+                    {t('camera.stop')}
                   </button>
                 </div>
               )}
@@ -213,18 +214,18 @@ export default function PalmCameraCapture({
           />
           <label htmlFor="palm-file-upload" className="palm-upload-dropzone">
             <span className="palm-placeholder-icon" aria-hidden="true">✧</span>
-            <strong>Upload a palm photo</strong>
-            <span>JPEG, PNG, or WebP · Max 10 MB</span>
+            <strong>{t('camera.dropTitle')}</strong>
+            <span>{t('camera.dropMeta')}</span>
           </label>
           <details className="palm-subtle-opt">
-            <summary>Mirror selfie photo?</summary>
+            <summary>{t('camera.mirrorSummary')}</summary>
             <label className="checkbox-row">
               <input
                 type="checkbox"
                 checked={uploadedPhotoMirrored}
                 onChange={(e) => onToggleUploadedMirrored?.(e.target.checked)}
               />
-              <span>Photo is horizontally flipped</span>
+              <span>{t('camera.mirrorCheck')}</span>
             </label>
           </details>
           {uploadError && (

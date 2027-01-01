@@ -1,5 +1,6 @@
 import { WORLD_COUNTRIES } from '../../data/worldCities.js';
 import LocationPicker from '../LocationPicker.jsx';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 /**
  * Reusable birth-details form for one participant in Relationship Synastry.
@@ -17,6 +18,7 @@ export default function SynastryPersonForm({
   onLoadSavedProfile = null,
   savedProfileLabel = null,
 }) {
+  const { t } = useLanguage();
   const update = (patch) => onChange({ ...value, ...patch });
 
   return (
@@ -33,14 +35,14 @@ export default function SynastryPersonForm({
             className="secondary-cosmic-btn synastry-load-btn"
             onClick={onLoadSavedProfile}
           >
-            Load from My Cosmic Profile{savedProfileLabel ? ` (${savedProfileLabel})` : ''}
+            {t('forms.loadSaved')}{savedProfileLabel ? ` (${savedProfileLabel})` : ''}
           </button>
         </div>
       )}
 
       <div className="synastry-field-grid">
         <div className="form-field synastry-span-full">
-          <label htmlFor={`${idPrefix}-name`}>Name or Display Label</label>
+          <label htmlFor={`${idPrefix}-name`}>{t('forms.nameOptional')}</label>
           <input
             id={`${idPrefix}-name`}
             type="text"
@@ -53,7 +55,7 @@ export default function SynastryPersonForm({
 
         <div className="form-field">
           <label htmlFor={`${idPrefix}-dob`}>
-            Date of Birth <span className="required-mark">*</span>
+            {t('forms.dobRequired')}
           </label>
           <input
             id={`${idPrefix}-dob`}
@@ -73,7 +75,7 @@ export default function SynastryPersonForm({
 
         <div className="form-field">
           <label htmlFor={`${idPrefix}-tob`}>
-            Time of Birth {!value.timeUnknown && <span className="required-mark">*</span>}
+            {t('forms.tob')} {!value.timeUnknown && <span className="required-mark">*</span>}
           </label>
           <input
             id={`${idPrefix}-tob`}
@@ -104,7 +106,7 @@ export default function SynastryPersonForm({
                 })
               }
             />
-            <span>I don’t know the exact birth time</span>
+            <span>{t('forms.timeUnknownFull')}</span>
           </label>
           {value.timeUnknown && (
             <p className="synastry-time-hint">
@@ -122,7 +124,7 @@ export default function SynastryPersonForm({
               checked={value.useCustomCoords}
               onChange={(e) => update({ useCustomCoords: e.target.checked })}
             />
-            <span>Enter manual coordinates instead of city search</span>
+            <span>{t('forms.manualCoordsToggle')}</span>
           </label>
         </div>
 
@@ -130,7 +132,7 @@ export default function SynastryPersonForm({
           <>
             <div className="form-field">
               <label htmlFor={`${idPrefix}-country`}>
-                Country of Birth <span className="required-mark">*</span>
+                {t('forms.countryRequired')}
               </label>
               <select
                 id={`${idPrefix}-country`}
@@ -160,7 +162,7 @@ export default function SynastryPersonForm({
             <div className="form-field synastry-span-full">
               <LocationPicker
                 inputId={`${idPrefix}-city`}
-                label="Birthplace *"
+                label={t('forms.birthplaceRequired')}
                 country={value.country}
                 query={value.cityQuery}
                 selectedLocation={value.selectedCity}
@@ -182,7 +184,7 @@ export default function SynastryPersonForm({
           <>
             <div className="form-field">
               <label htmlFor={`${idPrefix}-custom-city`}>
-                City Name <span className="required-mark">*</span>
+                {t('forms.city')}
               </label>
               <input
                 id={`${idPrefix}-custom-city`}
@@ -194,7 +196,7 @@ export default function SynastryPersonForm({
             </div>
             <div className="form-field">
               <label htmlFor={`${idPrefix}-custom-country`}>
-                Country <span className="required-mark">*</span>
+                {t('forms.countryRequired')}
               </label>
               <input
                 id={`${idPrefix}-custom-country`}
@@ -206,7 +208,7 @@ export default function SynastryPersonForm({
             </div>
             <div className="form-field">
               <label htmlFor={`${idPrefix}-lat`}>
-                Latitude (°N) <span className="required-mark">*</span>
+                {t('forms.lat')}
               </label>
               <input
                 id={`${idPrefix}-lat`}
@@ -219,7 +221,7 @@ export default function SynastryPersonForm({
             </div>
             <div className="form-field">
               <label htmlFor={`${idPrefix}-lon`}>
-                Longitude (°E) <span className="required-mark">*</span>
+                {t('forms.lon')}
               </label>
               <input
                 id={`${idPrefix}-lon`}

@@ -151,7 +151,7 @@ describe('Phase 3 — Deep Natal & Personalised Daily Synthesis', () => {
 
     expect(daily.birthTimeUnknown).toBe(true);
     expect(daily.lunarSummary.natalHouse).toBeNull();
-    expect(daily.limitations.join(' ')).toMatch(/Ascendant/i);
+    expect(daily.limitations.join(' ')).toMatch(/Without a birth time.*omitted/i);
     expect(
       daily.rankedTransits.some(
         (t) => t.natalTargetId === 'ascendant' || t.natalTargetId === 'midheaven'

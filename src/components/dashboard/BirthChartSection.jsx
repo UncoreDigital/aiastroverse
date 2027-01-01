@@ -4,6 +4,7 @@ import { WORLD_COUNTRIES, findCityEntry } from '../../data/worldCities.js';
 import LocationPicker from '../LocationPicker.jsx';
 import { lookupTimezoneFromCoords } from '../../utils/timezoneUtils.js';
 import { validateBirthInput } from '../../utils/birthChart.js';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 export default function BirthChartSection({
   birthProfile,
@@ -12,6 +13,7 @@ export default function BirthChartSection({
   onSaveBirthProfile,
   onDeleteBirthProfile,
 }) {
+  const { lang, t } = useLanguage();
   const [editing, setEditing] = useState(false);
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [timeOfBirth, setTimeOfBirth] = useState('');
@@ -162,15 +164,15 @@ export default function BirthChartSection({
     <article className="space-card space-card-wide" id="section-birth-chart" aria-labelledby="birth-section-heading">
       <div className="space-card-header">
         <div>
-          <p className="feature-highlight-eyebrow">Natal Blueprint</p>
+          <p className="feature-highlight-eyebrow">{t('dashExtra.natalEyebrow')}</p>
           <h2 id="birth-section-heading" className="space-card-title">
-            My Birth Chart
+            {t('space.birthChartTitle')}
           </h2>
         </div>
 
         <div className="space-header-actions">
           <Link to="/birth-chart" className="secondary-cosmic-btn">
-            Open Full Chart →
+            {t('dash.openFullChart')}
           </Link>
           {birthProfile && !editing && (
             <button
@@ -179,7 +181,7 @@ export default function BirthChartSection({
               onClick={() => handleOpenEditor(birthProfile)}
               disabled={!isPersistenceConfigured}
             >
-              Edit Details
+              {t('dash.editDetails')}
             </button>
           )}
         </div>
@@ -206,10 +208,9 @@ export default function BirthChartSection({
       {!birthProfile && !editing ? (
         <div className="space-empty-state">
           <span className="space-empty-star" aria-hidden="true">☉</span>
-          <h3>Birth profile not configured</h3>
+          <h3>{t('dashExtra.birthNotConfiguredTitle')}</h3>
           <p>
-            Save your birth date, optional time, and verified birthplace once to
-            reuse them across My Cosmic Profile and future personalised reports.
+            {t('dashExtra.birthNotConfiguredCopy')}
           </p>
           <div className="home-inline-actions" style={{ justifyContent: 'center' }}>
             <button
@@ -218,33 +219,33 @@ export default function BirthChartSection({
               onClick={() => handleOpenEditor(null)}
               disabled={!isPersistenceConfigured}
             >
-              Add Birth Details
+              {t('dash.addBirth')}
             </button>
             <Link to="/birth-chart" className="secondary-cosmic-btn">
-              Calculate Without Saving
+              {t('dashExtra.calculateNoSave')}
             </Link>
           </div>
         </div>
       ) : birthProfile && !editing ? (
         <div className="birth-summary-grid">
           <div>
-            <span className="space-detail-label">Date of Birth</span>
+            <span className="space-detail-label">{t('dashExtra.dateOfBirthLabel')}</span>
             <strong>{birthProfile.dateOfBirth}</strong>
           </div>
           <div>
-            <span className="space-detail-label">Time of Birth</span>
+            <span className="space-detail-label">{t('dashExtra.timeOfBirthLabel')}</span>
             <strong>
-              {birthProfile.timeUnknown ? 'Unknown (omits Rising & houses)' : birthProfile.timeOfBirth}
+              {birthProfile.timeUnknown ? t('dashExtra.timeUnknownSummary') : birthProfile.timeOfBirth}
             </strong>
           </div>
           <div>
-            <span className="space-detail-label">Birthplace</span>
+            <span className="space-detail-label">{t('dashExtra.birthplaceLabel')}</span>
             <strong>
               {birthProfile.city}, {birthProfile.country}
             </strong>
           </div>
           <div>
-            <span className="space-detail-label">Coordinates &amp; Timezone</span>
+            <span className="space-detail-label">{t('dashExtra.coordsTzLabel')}</span>
             <strong>
               {birthProfile.lat.toFixed(2)}°N, {birthProfile.lon.toFixed(2)}°E · {birthProfile.timeZone}
             </strong>
@@ -257,7 +258,7 @@ export default function BirthChartSection({
               onClick={handleDelete}
               disabled={deleting || !isPersistenceConfigured}
             >
-              {deleting ? 'Deleting…' : 'Delete Saved Birth Details'}
+              {deleting ? t('common.deleting') : t('dash.deleteBirth')}
             </button>
           </div>
         </div>
@@ -265,7 +266,7 @@ export default function BirthChartSection({
         <form className="space-birth-form" onSubmit={handleSave} noValidate>
           <div className="birth-form-grid">
             <div className="form-group">
-              <label htmlFor="dash-dob" className="field-label">Date of Birth *</label>
+              <label htmlFor="dash-dob" className="field-label">{t('forms.dobRequired')}</label>
               <input
                 id="dash-dob"
                 type="date"
@@ -277,7 +278,7 @@ export default function BirthChartSection({
             </div>
 
             <div className="form-group">
-              <label htmlFor="dash-tob" className="field-label">Time of Birth</label>
+              <label htmlFor="dash-tob" className="field-label">{t('forms.tob')}</label>
               <input
                 id="dash-tob"
                 type="time"
@@ -292,13 +293,13 @@ export default function BirthChartSection({
                   checked={timeUnknown}
                   onChange={(e) => setTimeUnknown(e.target.checked)}
                 />
-                <span>Birth time unknown</span>
+                <span>{t('forms.timeUnknownFull')}</span>
               </label>
               {errors.timeOfBirth && <p className="field-error" role="alert">{errors.timeOfBirth}</p>}
             </div>
 
             <div className="form-group">
-              <label htmlFor="dash-country" className="field-label">Country *</label>
+              <label htmlFor="dash-country" className="field-label">{t('forms.countryRequired')}</label>
               <select
                 id="dash-country"
                 className="cosmic-select"
@@ -321,14 +322,14 @@ export default function BirthChartSection({
               className={`filter-tab ${!useCustomCoords ? 'is-active' : ''}`}
               onClick={() => setUseCustomCoords(false)}
             >
-              Built-in Cities
+              {lang === 'gu' ? 'શહેર શોધો' : lang === 'hi' ? 'शहर खोजें' : 'Built-in Cities'}
             </button>
             <button
               type="button"
               className={`filter-tab ${useCustomCoords ? 'is-active' : ''}`}
               onClick={() => setUseCustomCoords(true)}
             >
-              Exact Coordinates
+              {lang === 'gu' ? 'અક્ષાંશ / રેખાંશ લખો' : lang === 'hi' ? 'अक्षांश / देशांतर लिखें' : 'Exact Coordinates'}
             </button>
           </div>
 

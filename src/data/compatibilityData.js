@@ -15,9 +15,6 @@ export const ELEMENT_SCORES = Object.freeze({
   'Air-Water': { love: 66, friendship: 70, communication: 72 },
 });
 
-/**
- * Symmetric modality modifiers (love, friendship, communication).
- */
 export const MODALITY_MODIFIERS = Object.freeze({
   'Cardinal-Cardinal': { love: -1, friendship: 1, communication: 0 },
   'Fixed-Fixed': { love: 2, friendship: -1, communication: -3 },
@@ -27,306 +24,254 @@ export const MODALITY_MODIFIERS = Object.freeze({
   'Fixed-Mutable': { love: 2, friendship: 2, communication: 1 },
 });
 
-/**
- * Classical Ptolemaic + minor aspect modifiers keyed by shortest sign distance (0..6).
- */
 export const ASPECT_INFO = Object.freeze({
   0: {
     name: 'Conjunction',
     angle: '0°',
     modifier: { love: 2, friendship: 3, communication: 2 },
-    theme: 'Mirror Energy',
+    theme: 'Shared Instincts',
   },
   1: {
     name: 'Semi-sextile',
     angle: '30°',
     modifier: { love: -1, friendship: 0, communication: 0 },
-    theme: 'Curiosity & Contrast',
+    theme: 'Different Rhythms',
   },
   2: {
     name: 'Sextile',
     angle: '60°',
     modifier: { love: 4, friendship: 5, communication: 5 },
-    theme: 'Easy Flow & Support',
+    theme: 'Easy Teamwork',
   },
   3: {
     name: 'Square',
     angle: '90°',
     modifier: { love: -4, friendship: -3, communication: -4 },
-    theme: 'Dynamic Growth',
+    theme: 'Built-In Friction',
   },
   4: {
     name: 'Trine',
     angle: '120°',
     modifier: { love: 6, friendship: 6, communication: 6 },
-    theme: 'Natural Harmony',
+    theme: 'Natural Ease',
   },
   5: {
     name: 'Quincunx',
     angle: '150°',
     modifier: { love: -3, friendship: -2, communication: -2 },
-    theme: 'Creative Adjustment',
+    theme: 'Learning Curve',
   },
   6: {
     name: 'Opposition',
     angle: '180°',
     modifier: { love: 7, friendship: 4, communication: 5 },
-    theme: 'Magnetic Balance',
+    theme: 'Strong Contrast',
   },
 });
 
-/**
- * Element-pair narratives used to compose balanced, astrology-inspired insights.
- */
 export const ELEMENT_INSIGHTS = Object.freeze({
   'Fire-Fire': {
-    summary: 'A spirited, enthusiastic pairing filled with momentum and warmth.',
+    summary: 'High momentum and blunt honesty—great when pulling toward the same goal, loud when both want the wheel.',
     strengths: [
-      'Shared passion keeps plans exciting and mutual encouragement effortless.',
-      'Both signs respect boldness, directness, and living with heart.',
-      'Quick forgiveness helps clear the air after energetic disagreements.',
+      'Neither person dances around an issue, so arguments blow over faster than silent grudges.',
+      'Plans actually happen instead of dying in endless "maybe next week" chats.',
     ],
     challenges: [
-      'Competing egos or impatience can turn small debates into heated moments.',
-      'Rest and practical follow-through may be sidelined during fast-moving plans.',
+      'Small disagreements escalate fast when neither wants to back down first.',
+      'Quiet recovery time and boring logistics get skipped until something breaks.',
     ],
-    advice:
-      'Take turns leading the adventure, and intentionally pause for quiet check-ins before big decisions.',
+    advice: 'Take turns calling the shot, and cool off for ten minutes before replying when annoyed.',
   },
   'Earth-Earth': {
-    summary: 'A grounded, dependable bond built on trust, patience, and shared craft.',
+    summary: 'Steady, practical, and built to last—neither person enjoys drama for the sake of feeling alive.',
     strengths: [
-      'Both partners value consistency, loyalty, and turning dreams into tangible plans.',
-      'A calm rhythm creates a reassuring sanctuary for long-term goals.',
-      'Mutual appreciation for quality and comfort deepens everyday joy.',
+      'You both mean what you promise, so trust grows without guessing games.',
+      'Shared routines and long-term plans feel calm instead of suffocating.',
     ],
     challenges: [
-      'Routines can become overly cautious without occasional spontaneity.',
-      'Stubbornness may emerge when neither sign wants to bend first.',
+      'Once both dig in on an opinion, compromise turns stubbornly slow.',
+      'Life can slip into predictable autopilot without occasional unplanned fun.',
     ],
-    advice:
-      'Protect your comforting rituals, yet invite small surprises to keep curiosity alive between you.',
+    advice: 'Keep the routines that anchor you, and shake up one small plan each week on purpose.',
   },
   'Air-Air': {
-    summary: 'A lively, idea-rich connection powered by conversation and curiosity.',
+    summary: 'Fast, funny, and mentally alive—you rarely run out of things to debate or laugh about.',
     strengths: [
-      'Hours pass easily through brainstorming, humour, and shared discovery.',
-      'Both signs prize independence and give each other breathing room.',
-      'Mental rapport makes problem-solving feel collaborative and light.',
+      'Both give each other breathing room without taking solo time personally.',
+      'Solving problems feels collaborative rather than personal.',
     ],
     challenges: [
-      'Feelings may sometimes be analysed instead of openly expressed.',
-      'Indecisiveness can slow commitments when options keep multiplying.',
+      'Talking *about* feelings can quietly replace actually sitting with them.',
+      'Too many options can delay firm commitments.',
     ],
-    advice:
-      'Balance sparkling ideas with heartfelt pauses—sometimes simply naming how you feel matters most.',
+    advice: 'When a talk turns circular, stop analysing and say plainly what you actually feel.',
   },
   'Water-Water': {
-    summary: 'An intuitive, tender connection steeped in emotional understanding.',
+    summary: 'Deeply attuned to each other’s moods—easy closeness when things are calm, heavy when both withdraw at once.',
     strengths: [
-      'Unspoken empathy helps both signs feel deeply seen and supported.',
-      'Shared sensitivity nurtures creativity, devotion, and lasting care.',
-      'Comforting emotional honesty fosters genuine closeness.',
+      'You notice when the other person is tired or hurt before a word is said.',
+      'Loyalty runs deep once both feel safe dropping their guard.',
     ],
     challenges: [
-      'Moods can mirror and amplify one another during stressful stretches.',
-      'Indirect communication may allow small worries to linger too long.',
+      'One bad mood easily pulls the other down with it.',
+      'Hinting instead of asking plainly lets minor hurts linger too long.',
     ],
-    advice:
-      'Anchor your empathy with clear boundaries and gentle, spoken reassurance rather than guessing.',
+    advice: 'Check in out loud instead of guessing what silence means.',
   },
   'Air-Fire': {
-    summary: 'A bright, invigorating blend where ideas spark instant action.',
+    summary: 'Ideas turn into action fast here—rarely dull, occasionally exhausting if neither hits the brakes.',
     strengths: [
-      'Air fans Fire’s enthusiasm while Fire gives Air’s visions courageous momentum.',
-      'Playful banter and shared curiosity keep the bond feeling fresh.',
-      'Both signs enjoy exploring new places, perspectives, and creative projects.',
+      'One sparks curiosity while the other brings the nerve to try it.',
+      'Honest banter keeps the bond light even during busy stretches.',
     ],
     challenges: [
-      'Fast energy can overlook quiet emotional needs or subtle fatigue.',
-      'Starting exciting projects may come more naturally than finishing them together.',
+      'Moving fast makes it easy to miss quiet fatigue or unspoken stress.',
+      'Exciting starts outnumber finished plans.',
     ],
-    advice:
-      'Celebrate your spark, and pick one shared intention each month to nurture all the way through.',
+    advice: 'Enjoy the energy, and pick one shared project at a time to actually finish.',
   },
   'Earth-Water': {
-    summary: 'A nurturing, restorative match that pairs steadiness with deep care.',
+    summary: 'Quiet reassurance meets steady care—one brings grounding, the other brings warmth and memory.',
     strengths: [
-      'Earth offers reassuring stability while Water brings warmth and imagination.',
-      'Both signs value loyalty, kindness, and building a meaningful home base.',
-      'Practical support and emotional attentiveness complement each other gracefully.',
+      'Care shows up in real daily habits rather than empty promises.',
+      'Both appreciate loyalty and a calm home base over loud social scenes.',
     ],
     challenges: [
-      'Earth may lean too practical when Water simply wants empathy first.',
-      'Both can retreat into silence rather than addressing awkward tensions early.',
+      'One may jump straight to fixing when the other just wanted listening.',
+      'Awkward topics get postponed until frustration quietly piles up.',
     ],
-    advice:
-      'Ask whether a moment calls for comfort or solutions—honouring both keeps trust effortless.',
+    advice: 'Ask first: "Do you want advice right now, or just a sounding board?"',
   },
   'Earth-Fire': {
-    summary: 'A complementary pairing of bold vision and patient craftsmanship.',
+    summary: 'One wants to move now; the other wants proof it works. Frustrating up close, surprisingly durable together.',
     strengths: [
-      'Fire inspires Earth to take leaps while Earth helps Fire build lasting results.',
-      'Each sign offers strengths the other secretly admires.',
-      'Honesty and determination give this bond genuine staying power when aligned.',
+      'You cover each other’s blind spots: courage paired with real follow-through.',
+      'Respect grows fast once you stop fighting over speed.',
     ],
     challenges: [
-      'Different paces can cause friction between impulse and careful planning.',
-      'Fire may feel slowed down while Earth may feel rushed.',
+      'Impatience vs. caution turns simple decisions into tug-of-wars.',
+      'One feels rushed; the other feels stalled.',
     ],
-    advice:
-      'Agree on the destination together, then respect each other’s preferred speed along the road.',
+    advice: 'Agree on the outcome first, then let each person move at their own pace toward it.',
   },
   'Fire-Water': {
-    summary: 'A vivid, transformative pairing blending courage with intuition.',
+    summary: 'Strong pull and sharp contrast—warmth runs high, yet tone matters more than either expects.',
     strengths: [
-      'Fire brings confidence and warmth; Water brings depth and heartfelt loyalty.',
-      'The contrast between action and reflection sparks meaningful personal growth.',
-      'When trust is strong, affection feels cinematic and fiercely protective.',
+      'One pushes things into the open; the other catches what everyone else misses.',
+      'When trust holds, both push each other to grow noticeably.',
     ],
     challenges: [
-      'Directness can unintentionally bruise sensitive feelings in the moment.',
-      'Emotional tides and fiery impulses move on very different timelines.',
+      'Blunt phrasing can bruise deeper than the speaker realises.',
+      'One recovers in ten minutes; the other is still thinking about it two days later.',
     ],
-    advice:
-      'Lead with softness during disagreements—Fire’s honesty paired with Water’s grace creates magic.',
+    advice: 'Keep honesty intact, just drop the sharp edge during disagreements.',
   },
   'Air-Earth': {
-    summary: 'A thoughtful partnership uniting inventive thinking with real-world skill.',
+    summary: 'Fresh thinking meets real-world execution—you see the world differently, which helps when you respect it.',
     strengths: [
-      'Air introduces fresh concepts while Earth shapes them into practical reality.',
-      'Mutual respect for competence and fairness builds steady teamwork.',
-      'Calm dialogue helps resolve misunderstandings constructively.',
+      'Good ideas actually get built instead of staying on paper.',
+      'Calm, practical talk resolves most friction without unnecessary heat.',
     ],
     challenges: [
-      'Air can crave variety while Earth prefers predictable rhythm.',
-      'Different styles of expressing affection may need clear translation.',
+      'One craves variety and open options; the other prefers predictable plans.',
+      'Affection shows up differently, so neither always spots it right away.',
     ],
-    advice:
-      'Treat differences as complementary superpowers: dream broadly together, then build step by step.',
+    advice: 'Let one person pitch new possibilities and the other trim them into something doable.',
   },
   'Air-Water': {
-    summary: 'An intriguing bond where intellect meets intuition and imagination.',
+    summary: 'Logic meets instinct here—you notice different clues in the same room, which keeps talks interesting.',
     strengths: [
-      'Conversations weave storytelling, insight, and creative curiosity together.',
-      'Air helps widen perspective while Water deepens emotional wisdom.',
-      'Kindness and humour bridge two distinct ways of experiencing the world.',
+      'Humour and curiosity help soften awkward or heavy moments.',
+      'Each expands how the other reads people and tough situations.',
     ],
     challenges: [
-      'Logic and emotion can talk past each other under pressure.',
-      'Water seeks closeness while Air sometimes needs quiet mental space.',
+      'Under stress, facts and feelings can completely talk past each other.',
+      'One leans in for reassurance while the other steps back to think.',
     ],
-    advice:
-      'Stay curious about how your partner processes life—translating thoughts and feelings deepens harmony.',
+    advice: 'Treat solo thinking time as a reset, not rejection—and say when you will circle back.',
   },
 });
 
-/**
- * Curated highlights for selected iconic pairings and same-sign pairings.
- * Key format: canonically sorted `${id1}-${id2}` (alphabetical or index-ordered;
- * we normalize by alphabetical order in getCanonicalPairKey).
- */
 export const FEATURED_PAIR_NOTES = Object.freeze({
   'aries-aries': {
-    summary: 'Double Aries radiates unmistakable spark, honesty, and fearless momentum.',
-    advice:
-      'Channel shared drive into friendly goals together rather than competing against each other.',
+    summary: 'Double Aries is fast, blunt, and fiercely competitive—great energy if aimed outward, noisy if aimed at each other.',
+    advice: 'Pick shared challenges instead of keeping score against one another.',
   },
   'taurus-taurus': {
-    summary: 'Double Taurus creates serene loyalty, rich comforts, and deep devotion.',
-    advice:
-      'Schedule occasional novelty so comfort stays delicious rather than overly predictable.',
+    summary: 'Double Taurus is calm, loyal, and deeply stubborn once both dig in on opposite sides.',
+    advice: 'Trade off small compromises early before a minor preference turns into a standoff.',
   },
   'gemini-gemini': {
-    summary: 'Double Gemini hums with wit, storytelling, and endless curiosity.',
-    advice:
-      'Create calm rituals that help you slow down and savour meaningful moments together.',
+    summary: 'Double Gemini never runs short of stories, detours, or jokes—just watch for skipping real follow-through.',
+    advice: 'Write down the plans that actually matter so good ideas stop vanishing mid-chat.',
   },
   'cancer-cancer': {
-    summary: 'Double Cancer feels like home—tender, protective, and deeply intuitive.',
-    advice:
-      'Speak needs gently out loud so neither partner has to guess what the other feels.',
+    summary: 'Double Cancer feels protective and familiar quickly, though hurt feelings can bounce back and forth silently.',
+    advice: 'Say what pinched right away instead of hoping the other person catches the hint.',
   },
   'leo-leo': {
-    summary: 'Double Leo shines brightly with generosity, warmth, and celebratory flair.',
-    advice:
-      'Cheer loudly for each other’s spotlight moments—there is plenty of radiance to share.',
+    summary: 'Double Leo brings warmth and pride in equal measure—bright when cheering each other on, prickly when competing for credit.',
+    advice: 'Share credit generously; neither loses anything by letting the other shine.',
   },
   'virgo-virgo': {
-    summary: 'Double Virgo thrives on thoughtful care, clarity, and purposeful teamwork.',
-    advice:
-      'Celebrate progress instead of perfection, and leave room for playful imperfection.',
+    summary: 'Double Virgo notices every tiny detail and wants things handled cleanly—great teamwork, easy to over-critique.',
+    advice: 'Leave small imperfections alone on purpose so home does not feel like an inspection.',
   },
   'libra-libra': {
-    summary: 'Double Libra delights in beauty, fairness, and gracious companionship.',
-    advice:
-      'Practise voicing honest preferences even when it means breaking a polite tie.',
+    summary: 'Double Libra keeps things gracious and fair, yet decisions drag out when both wait for the other to pick.',
+    advice: 'Say your real preference out loud even if it breaks the polite tie.',
   },
   'scorpio-scorpio': {
-    summary: 'Double Scorpio forms a magnetic bond rooted in trust, depth, and resilience.',
-    advice:
-      'Make transparency a daily habit so intensity always feels safe and empowering.',
+    summary: 'Double Scorpio values total honesty and keeps very few secrets—magnetic when safe, intense when trust wavers.',
+    advice: 'Bring small doubts into the open early instead of testing each other quietly.',
   },
   'sagittarius-sagittarius': {
-    summary: 'Double Sagittarius loves open horizons, laughter, and philosophical quests.',
-    advice:
-      'Balance spontaneous wanderings with small promises that keep your shared base strong.',
+    summary: 'Double Sagittarius loves open plans, blunt laughs, and fresh scenery—rarely clingy, occasionally flaky on details.',
+    advice: 'Keep a few simple promises solid so freedom feels reliable, not drifting.',
   },
   'capricorn-capricorn': {
-    summary: 'Double Capricorn builds empires together with quiet loyalty and grit.',
-    advice:
-      'Make rest, humour, and tenderness as non-negotiable as your shared ambitions.',
+    summary: 'Double Capricorn builds steadily and respects effort—impressive teamwork, easy to treat life like a duty list.',
+    advice: 'Protect unscheduled downtime with the same seriousness you give big goals.',
   },
   'aquarius-aquarius': {
-    summary: 'Double Aquarius shares visionary ideas, authenticity, and rare camaraderie.',
-    advice:
-      'Invite warmth and personal vulnerability into your shared ideals.',
+    summary: 'Double Aquarius clicks as friends first and respects independence—just remember warmth needs words too.',
+    advice: 'Show up for personal feelings, not only interesting debates.',
   },
   'pisces-pisces': {
-    summary: 'Double Pisces weaves poetic empathy, artistry, and gentle wonder.',
-    advice:
-      'Keep gentle grounding routines so your shared dreams flourish in everyday life.',
+    summary: 'Double Pisces reads each other gently without forcing explanations—comforting, yet easy to dodge hard logistics.',
+    advice: 'Share the practical chores clearly so neither quietly carries the mess.',
   },
   'aries-libra': {
-    summary: 'Polar opposites whose boldness and grace create magnetic balance.',
-    advice:
-      'Let Aries initiate momentum while Libra refines fairness—together you move with poise.',
+    summary: 'Direct speed meets careful fairness—you balance each other well once you stop rushing or stalling.',
+    advice: 'Let one kick things off and the other smooth out the blind spots.',
   },
   'capricorn-cancer': {
-    summary: 'Classic Earth–Water polarity uniting tender care with dependable vision.',
-    advice:
-      'Blend emotional sanctuary with long-term plans so both heart and goals feel honoured.',
+    summary: 'Private warmth meets steady ambition—one protects how things feel, the other protects how things hold up.',
+    advice: 'Make room for both feelings and concrete plans in the same conversation.',
   },
   'leo-aquarius': {
-    summary: 'Magnetic opposites pairing radiant heart-expression with visionary originality.',
-    advice:
-      'Celebrate both personal warmth and collective ideals—each expands the other’s world.',
+    summary: 'Personal warmth meets cool independence—strong pull between wanting closeness and guarding freedom.',
+    advice: 'Appreciate both styles instead of asking the other person to act like you.',
   },
   'pisces-virgo': {
-    summary: 'Thoughtful polarity connecting careful discernment with boundless compassion.',
-    advice:
-      'Let Virgo bring clarity to dreams while Pisces softens perfectionism with wonder.',
+    summary: 'Big-picture empathy meets sharp detail—great team when kindness softens perfectionism.',
+    advice: 'Skip trying to fix everything immediately; sometimes gentle presence works better.',
   },
   'scorpio-taurus': {
-    summary: 'Deeply loyal opposites anchored in devotion, passion, and staying power.',
-    advice:
-      'Keep flexibility alive—stubborn hearts soften fastest through patient honesty.',
+    summary: 'Fierce loyalty on both sides—slow to bend, rock-solid once genuinely committed.',
+    advice: 'Flexibility matters more here than winning an argument.',
   },
   'gemini-sagittarius': {
-    summary: 'Curious opposites bonding over stories, big questions, and lively adventure.',
-    advice:
-      'Weave Gemini’s details with Sagittarius’s horizon for an unforgettable shared outlook.',
+    summary: 'Fast curiosity meets big-picture candour—lively talks, occasional impatience over who gets the final word.',
+    advice: 'Swap roles: let one zoom out and the other check the facts.',
   },
 });
 
-/**
- * Brief modality-pair notes displayed as an extra balanced perspective.
- */
 export const MODALITY_NOTES = Object.freeze({
-  'Cardinal-Cardinal': 'Two natural initiators who thrive when sharing leadership roles.',
-  'Fixed-Fixed': 'Steadfast loyalty runs deep; flexible compromise keeps growth smooth.',
-  'Mutable-Mutable': 'Adaptable and open-minded; clear anchors help turn ideas into plans.',
-  'Cardinal-Fixed': 'Initiation meets endurance, creating momentum with staying power.',
-  'Cardinal-Mutable': 'Fresh direction pairs effortlessly with resourceful adaptability.',
-  'Fixed-Mutable': 'Steady roots support flexible exploration and gentle evolution.',
+  'Cardinal-Cardinal': 'Both like taking the lead, so clear turn-taking keeps friction low.',
+  'Fixed-Fixed': 'Strong staying power; real compromise takes conscious softening.',
+  'Mutable-Mutable': 'Easygoing and adaptable; clear anchors keep plans from drifting.',
+  'Cardinal-Fixed': 'One gets things moving; the other keeps them running steadily.',
+  'Cardinal-Mutable': 'Fresh momentum pairs smoothly with flexible adjustment.',
+  'Fixed-Mutable': 'Steady consistency supports easy problem-solving when plans shift.',
 });

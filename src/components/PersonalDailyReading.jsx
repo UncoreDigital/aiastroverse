@@ -1,14 +1,14 @@
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
+import { localizePersonalDaily } from '../i18n/readings/westernTranslations.js';
 
-/**
- * Reusable, traceable Personalised Daily Transit Reading card.
- * Visually distinct from the general 12-sign Sun-sign daily horoscope.
- */
 export default function PersonalDailyReading({
-  reading,
+  reading: rawReading,
   compact = false,
   showProfileLink = false,
 }) {
+  const { lang } = useLanguage();
+  const reading = localizePersonalDaily(rawReading, lang);
   if (!reading) return null;
 
   const sectionEntries = Object.entries(reading.sections || {});

@@ -122,7 +122,7 @@ export function findSignIngressesInRange(startUtcMs, endUtcMs, bodies = NATAL_BO
           },
           aspect: null,
           astronomyFact: `${def.name} crosses ${boundaryDeg}° tropical ecliptic longitude, moving from ${prevSignMeta.name} into ${enteredSign.name}${isRetroIngress ? ' while retrograde' : ''}.`,
-          astrologyMeaning: `${def.name} (${planetMeta.theme}) shifts into ${enteredSign.name} (${enteredSign.element} · ${enteredSign.modality}), colouring collective focus with ${enteredSign.keyword}.`,
+          astrologyMeaning: `Attention around ${planetMeta.theme} shifts toward ${enteredSign.keyword} over this stretch.`,
           reflection: planetMeta.reflection,
           source: 'astronomy-engine',
         });
@@ -338,7 +338,7 @@ export function findMajorAspectsInRange(startUtcMs, endUtcMs) {
                 tone: asp.tone,
               },
               astronomyFact: `Exact ${asp.angle}° geocentric ecliptic angle between ${a.name} (${posA.formattedDegree} ${posA.signName}) and ${b.name} (${posB.formattedDegree} ${posB.signName}).`,
-              astrologyMeaning: `${copy.meaning} Connects ${PLANET_THEMES[a.id].theme} with ${PLANET_THEMES[b.id].theme}.`,
+              astrologyMeaning: `${copy.meaning} This links ${PLANET_THEMES[a.id].theme} with ${PLANET_THEMES[b.id].theme}.`,
               reflection: copy.reflection,
               source: 'astronomy-engine',
             });

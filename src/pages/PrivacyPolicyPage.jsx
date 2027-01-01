@@ -1,153 +1,248 @@
 import { Link } from 'react-router-dom';
 import PageMeta from '../components/PageMeta.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function PrivacyPolicyPage() {
+  const { lang, t } = useLanguage();
+  const isGu = lang === 'gu';
+  const isHi = lang === 'hi';
+
   return (
     <div className="feature-page container legal-page">
       <PageMeta
-        title="Privacy Policy"
+        title={t('legal.privacyTitle')}
         description="How The Cosmic Daily collects, processes, stores, and protects your account information, birth details, and palm photographs."
         path="/privacy"
       />
 
       <section className="app-page-head" aria-labelledby="privacy-heading">
-        <p className="page-eyebrow">Legal &amp; Privacy</p>
+        <p className="page-eyebrow">{t('legal.privacyEyebrow')}</p>
         <h1 id="privacy-heading" className="app-page-title">
-          Privacy Policy
+          {t('legal.privacyTitle')}
         </h1>
-        <p className="app-page-sub">
-          Last updated: December 31, 2026 · Plain-language overview of how your data is handled.
-        </p>
+        <p className="app-page-sub">{t('legal.privacySub')}</p>
       </section>
 
       <div className="legal-card-stack">
         <article className="insight-card">
-          <h2 className="insight-title">1. Who Operates This Service</h2>
+          <h2 className="insight-title">{t('legal.privacyS1Title')}</h2>
           <p>
-            The Cosmic Daily is operated by{' '}
-            <strong>[OWNER_LEGAL_NAME / OPERATOR — confirm before launch]</strong>, located in{' '}
-            <strong>[OWNER_CITY_AND_COUNTRY — confirm before launch]</strong>. For privacy questions
-            or data requests, contact{' '}
-            <strong>[OWNER_CONTACT_EMAIL — confirm before launch]</strong>.
+            {isGu ? (
+              <>
+                The Cosmic Daily નું સંચાલન{' '}
+                <strong>[OWNER_LEGAL_NAME / OPERATOR — confirm before launch]</strong>{' '}
+                દ્વારા કરવામાં આવે છે, જે{' '}
+                <strong>[OWNER_CITY_AND_COUNTRY — confirm before launch]</strong> ખાતે
+                સ્થિત છે. પ્રાઇવસી સંબંધિત પ્રશ્નો અથવા ડેટા વિનંતીઓ માટે સંપર્ક કરો:{' '}
+                <strong>[OWNER_CONTACT_EMAIL — confirm before launch]</strong>.
+              </>
+            ) : isHi ? (
+              <>
+                The Cosmic Daily का संचालन{' '}
+                <strong>[OWNER_LEGAL_NAME / OPERATOR — confirm before launch]</strong>{' '}
+                द्वारा किया जाता है, जो{' '}
+                <strong>[OWNER_CITY_AND_COUNTRY — confirm before launch]</strong> में
+                स्थित है। प्राइवेसी से जुड़े सवालों या डेटा अनुरोधों के लिए संपर्क करें:{' '}
+                <strong>[OWNER_CONTACT_EMAIL — confirm before launch]</strong>.
+              </>
+            ) : (
+              <>
+                The Cosmic Daily is operated by{' '}
+                <strong>[OWNER_LEGAL_NAME / OPERATOR — confirm before launch]</strong>, located in{' '}
+                <strong>[OWNER_CITY_AND_COUNTRY — confirm before launch]</strong>. For privacy questions
+                or data requests, contact{' '}
+                <strong>[OWNER_CONTACT_EMAIL — confirm before launch]</strong>.
+              </>
+            )}
           </p>
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">2. Information You May Provide</h2>
+          <h2 className="insight-title">{t('legal.privacyS2Title')}</h2>
           <ul className="insight-list">
             <li>
-              <strong>Account &amp; authentication data:</strong> Email address, optional display
-              name, and authentication identifiers managed via Supabase Auth (email/password or
-              Google OAuth). We never store your Google password or raw passwords in our own tables.
+              {isGu ? (
+                <>
+                  <strong>એકાઉન્ટ અને લોગિન માહિતી:</strong> ઇમેઇલ, વૈકલ્પિક નામ અને
+                  Supabase Auth (ઇમેઇલ/પાસવર્ડ અથવા Google OAuth) દ્વારા મેનેજ થતી
+                  ઓળખ માહિતી. અમે ક્યારેય તમારો Google પાસવર્ડ કે સીધો પાસવર્ડ અમારા
+                  ટેબલમાં સાચવતા નથી.
+                </>
+              ) : isHi ? (
+                <>
+                  <strong>अकाउंट और लॉगिन जानकारी:</strong> ईमेल, वैकल्पिक नाम और
+                  Supabase Auth (ईमेल/पासवर्ड या Google OAuth) द्वारा प्रबंधित पहचान
+                  जानकारी। हम कभी भी आपका Google पासवर्ड या असली पासवर्ड अपनी तालिकाओं
+                  में नहीं रखते।
+                </>
+              ) : (
+                <>
+                  <strong>Account &amp; authentication data:</strong> Email address, optional display
+                  name, and authentication identifiers managed via Supabase Auth (email/password or
+                  Google OAuth). We never store your Google password or raw passwords in our own tables.
+                </>
+              )}
             </li>
             <li>
-              <strong>Birth details (optional):</strong> Name/label, date of birth, time of birth
-              (or unknown-time flag), birthplace (city, village, locality, taluka, district, state,
-              country), geographic coordinates, and IANA timezone.
+              {isGu ? (
+                <>
+                  <strong>જન્મ વિગતો (વૈકલ્પિક):</strong> નામ, જન્મ તારીખ, જન્મ સમય
+                  (અથવા સમય ખબર નથી એવો વિકલ્પ), જન્મસ્થળ (શહેર, ગામ, વિસ્તાર, તાલુકો,
+                  જિલ્લો, રાજ્ય, દેશ), ભૌગોલિક કોઓર્ડિનેટ્સ અને IANA ટાઇમઝોન.
+                </>
+              ) : isHi ? (
+                <>
+                  <strong>जन्म विवरण (वैकल्पिक):</strong> नाम, जन्म तिथि, जन्म समय
+                  (या समय पता नहीं वाला विकल्प), जन्मस्थान (शहर, गाँव, इलाका, तहसील,
+                  ज़िला, राज्य, देश), भौगोलिक कोऑर्डिनेट्स और IANA टाइमज़ोन।
+                </>
+              ) : (
+                <>
+                  <strong>Birth details (optional):</strong> Name/label, date of birth, time of birth
+                  (or unknown-time flag), birthplace (city, village, locality, taluka, district, state,
+                  country), geographic coordinates, and IANA timezone.
+                </>
+              )}
             </li>
             <li>
-              <strong>Saved readings (opt-in):</strong> Daily horoscopes, tarot draws, zodiac
-              compatibility reports, and palm reading interpretations that you explicitly choose to
-              save to your account.
+              {isGu ? (
+                <>
+                  <strong>સાચવેલા રીડિંગ્સ (તમારી પસંદગીથી):</strong> દૈનિક રાશિફળ,
+                  ટેરોટ કાર્ડ, રાશિ મેળાપ રિપોર્ટ અને હસ્તરેખા વિશ્લેષણ જે તમે જાતે
+                  તમારા એકાઉન્ટમાં સાચવવાનું પસંદ કરો છો.
+                </>
+              ) : isHi ? (
+                <>
+                  <strong>सेव की गई रीडिंग्स (आपकी पसंद से):</strong> दैनिक राशिफल,
+                  टैरो कार्ड, राशि मिलान रिपोर्ट और हस्तरेखा विश्लेषण जिन्हें आप स्वयं
+                  अपने अकाउंट में सेव करने का विकल्प चुनते हैं।
+                </>
+              ) : (
+                <>
+                  <strong>Saved readings (opt-in):</strong> Daily horoscopes, tarot draws, zodiac
+                  compatibility reports, and palm reading interpretations that you explicitly choose to
+                  save to your account.
+                </>
+              )}
             </li>
             <li>
-              <strong>Palm photographs (separate opt-in):</strong> Live camera captures or uploaded
-              images. Photos are analyzed locally in your browser and are uploaded to private
-              storage <em>only</em> if you check the separate photo-storage consent box.
+              {isGu ? (
+                <>
+                  <strong>હથેળીના ફોટા (અલગ સંમતિથી):</strong> લાઇવ કેમેરા કે અપલોડ
+                  કરેલા ફોટા. ફોટા તમારા બ્રાઉઝરમાં જ સ્થાનિક રીતે ચકાસાય છે અને માત્ર
+                  તમે અલગ સંમતિ બોક્સ પર ટિક કરો તો જ ખાનગી સ્ટોરેજમાં અપલોડ થાય છે.
+                </>
+              ) : isHi ? (
+                <>
+                  <strong>हथेली की तस्वीरें (अलग सहमति से):</strong> लाइव कैमरा या अपलोड
+                  की गई तस्वीरें। तस्वीरें आपके ब्राउज़र में ही स्थानीय रूप से विश्लेषित
+                  होती हैं और तभी निजी स्टोरेज में अपलोड होती हैं जब आप अलग सहमति बॉक्स
+                  को चुनते हैं।
+                </>
+              ) : (
+                <>
+                  <strong>Palm photographs (separate opt-in):</strong> Live camera captures or uploaded
+                  images. Photos are analyzed locally in your browser and are uploaded to private
+                  storage <em>only</em> if you check the separate photo-storage consent box.
+                </>
+              )}
             </li>
           </ul>
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">3. Local-First Processing</h2>
-          <p>
-            Astrology calculations (Vedic Kundli, Western natal chart, daily transits, synastry,
-            tarot, moon/cosmic calendars), Indian birthplace lookups, and MediaPipe palm analysis
-            run directly inside your browser. Your birth details and palm photos are not sent to
-            external astrology APIs, geocoding services, or advertising trackers.
-          </p>
+          <h2 className="insight-title">{t('legal.privacyS3Title')}</h2>
+          <p>{t('legal.privacyS3Body')}</p>
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">4. Camera Access &amp; Palm Image Storage</h2>
-          <p>
-            Camera access is requested only after you choose Live Camera and tap to start it. Live
-            video frames are processed on-device and are stopped when you capture or leave the page.
-            When you explicitly consent to save a palm photograph, it is stored in a{' '}
-            <strong>private</strong> per-user Supabase Storage bucket (<code>palm-images</code>)
-            under your account ID and accessed only through short-lived signed links.
-          </p>
+          <h2 className="insight-title">{t('legal.privacyS4Title')}</h2>
+          <p>{t('legal.privacyS4Body')}</p>
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">5. Storage, Security &amp; Access Controls</h2>
-          <p>
-            Account authentication, saved database records, and optional palm photos are hosted on{' '}
-            <strong>Supabase</strong> (PostgreSQL + Storage). Every user-data table enforces
-            PostgreSQL Row Level Security (<code>auth.uid()</code>) so signed-in accounts can
-            access only their own records. All traffic runs over HTTPS. No method of online storage
-            is 100% infallible, so please protect your login credentials.
-          </p>
+          <h2 className="insight-title">{t('legal.privacyS5Title')}</h2>
+          <p>{t('legal.privacyS5Body')}</p>
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">6. Cookies &amp; Browser Storage</h2>
-          <p>
-            We use essential browser storage (<code>localStorage</code> / <code>sessionStorage</code>)
-            only to keep your Supabase session signed in, store an optional local-only birth profile
-            when you opt in, and remember your intended redirect path during Google sign-in. We do
-            not use third-party advertising cookies.
-          </p>
+          <h2 className="insight-title">{t('legal.privacyS6Title')}</h2>
+          <p>{t('legal.privacyS6Body')}</p>
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">7. Third-Party Services</h2>
+          <h2 className="insight-title">{t('legal.privacyS7Title')}</h2>
           <ul className="insight-list">
             <li>
-              <strong>Supabase</strong> — Authentication, database, and private image storage.
+              <strong>Supabase</strong> —{' '}
+              {isGu
+                ? 'લોગિન, ડેટાબેઝ અને ખાનગી ફોટો સ્ટોરેજ.'
+                : isHi
+                ? 'लॉगिन, डेटाबेस और निजी फ़ोटो स्टोरेज।'
+                : 'Authentication, database, and private image storage.'}
             </li>
             <li>
-              <strong>Google OAuth</strong> — Optional sign-in with your Google account.
+              <strong>Google OAuth</strong> —{' '}
+              {isGu
+                ? 'તમારા Google એકાઉન્ટ વડે વૈકલ્પિક સાઇન-ઇન.'
+                : isHi
+                ? 'आपके Google अकाउंट से वैकल्पिक साइन-इन।'
+                : 'Optional sign-in with your Google account.'}
             </li>
             <li>
-              <strong>Vercel</strong> — Static web hosting and CDN delivery.
+              <strong>Vercel</strong> —{' '}
+              {isGu
+                ? 'વેબસાઇટ હોસ્ટિંગ અને ઝડપી CDN વિતરણ.'
+                : isHi
+                ? 'वेबसाइट होस्टिंग और CDN डिलीवरी।'
+                : 'Static web hosting and CDN delivery.'}
             </li>
             <li>
-              <strong>Google Fonts</strong> — Typography delivery (<code>Cormorant Garamond</code>,{' '}
-              <code>Plus Jakarta Sans</code>).
+              <strong>Google Fonts</strong> —{' '}
+              {isGu ? (
+                <>
+                  ફોન્ટ ડિલિવરી (<code>Cormorant Garamond</code>, <code>Plus Jakarta Sans</code>,{' '}
+                  <code>Noto Sans Gujarati</code>, <code>Noto Sans Devanagari</code>).
+                </>
+              ) : isHi ? (
+                <>
+                  फ़ॉन्ट डिलीवरी (<code>Cormorant Garamond</code>, <code>Plus Jakarta Sans</code>,{' '}
+                  <code>Noto Sans Gujarati</code>, <code>Noto Sans Devanagari</code>)।
+                </>
+              ) : (
+                <>
+                  Typography delivery (<code>Cormorant Garamond</code>,{' '}
+                  <code>Plus Jakarta Sans</code>).
+                </>
+              )}
             </li>
             <li>
-              <strong>MediaPipe static model/WASM CDNs</strong> (<code>cdn.jsdelivr.net</code> and{' '}
-              <code>storage.googleapis.com</code>) — Downloaded only to run on-device hand detection;
-              your photos are never uploaded to those services.
+              <strong>MediaPipe static model/WASM CDNs</strong> (<code>cdn.jsdelivr.net</code>,{' '}
+              <code>storage.googleapis.com</code>) —{' '}
+              {isGu
+                ? 'માત્ર ડિવાઇસ પર હાથ ઓળખવા માટે મોડેલ ડાઉનલોડ થાય છે; તમારા ફોટા ક્યારેય ત્યાં અપલોડ થતા નથી.'
+                : isHi
+                ? 'केवल डिवाइस पर हाथ पहचानने के लिए मॉडल डाउनलोड होते हैं; आपकी तस्वीरें कभी वहाँ अपलोड नहीं होतीं।'
+                : 'Downloaded only to run on-device hand detection; your photos are never uploaded to those services.'}
             </li>
           </ul>
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">8. Retention &amp; Deletion</h2>
+          <h2 className="insight-title">{t('legal.privacyS8Title')}</h2>
           <p>
-            Saved records remain in your account until you delete them from{' '}
-            <strong>My Cosmic Space</strong> or delete your account. You can remove individual birth
-            details, horoscopes, tarot entries, compatibility reports, and palm readings (including
-            uploaded photographs) at any time. Permanent account deletion is available in Account
-            Settings when the server-side deletion function is deployed, or by emailing{' '}
+            {t('legal.privacyS8Body')}{' '}
             <strong>[OWNER_CONTACT_EMAIL — confirm before launch]</strong>.
           </p>
         </article>
 
         <article className="insight-card">
-          <h2 className="insight-title">9. Your Rights &amp; Updates</h2>
-          <p>
-            Depending on your jurisdiction (including applicable Indian data protection and privacy
-            laws), you may request access, correction, export, or deletion of your personal data.
-            We may update this policy before or after launch; the &ldquo;Last updated&rdquo; date
-            at the top reflects the latest revision.
-          </p>
+          <h2 className="insight-title">{t('legal.privacyS9Title')}</h2>
+          <p>{t('legal.privacyS9Body')}</p>
           <div className="explore-meta-links" style={{ marginTop: '0.85rem' }}>
-            <Link to="/terms">Terms of Use</Link>
-            <Link to="/contact">Contact</Link>
-            <Link to="/">Home</Link>
+            <Link to="/terms">{t('common.terms')}</Link>
+            <Link to="/contact">{t('common.contact')}</Link>
+            <Link to="/">{t('nav.home')}</Link>
           </div>
         </article>
       </div>

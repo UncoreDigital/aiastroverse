@@ -15,6 +15,17 @@ import {
   buildFullVedicKundli,
   validateVedicBirthInput,
 } from '../vedic/index.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
+import {
+  localizeD9Note,
+  localizeDashaNote,
+  localizeDignity,
+  localizeGraha,
+  localizeNakshatraText,
+  localizeRashi,
+  localizeSadeSati,
+  localizeVedicInterpretation,
+} from '../i18n/readings/vedicTranslations.js';
 
 const TABS = [
   { id: 'd1', label: 'D1 Rashi' },
@@ -27,6 +38,7 @@ const TABS = [
 export default function VedicChartPage() {
   const { localDateKey, savedProfile } = useCosmic();
   const { birthProfile: accountBirthProfile } = useUserData();
+  const { lang, t } = useLanguage();
 
   const initialSource = accountBirthProfile || savedProfile || null;
 
@@ -165,16 +177,16 @@ export default function VedicChartPage() {
       <section className="app-page-head" aria-labelledby="vedic-page-heading">
         <div className="vedic-head-row">
           <div>
-            <p className="page-eyebrow">Primary System · Sidereal (Lahiri)</p>
+            <p className="page-eyebrow">{t('vedic.eyebrow')}</p>
             <h1 id="vedic-page-heading" className="app-page-title">
-              Vedic Kundli
+              {t('vedic.title')}
             </h1>
             <p className="app-page-sub">
-              D1 Rashi, D9 Navamsa, Vimshottari Dasha &amp; Gochar transits.
+              {t('vedic.subtitle')}
             </p>
           </div>
           <Link to="/birth-chart" className="secondary-cosmic-btn vedic-alt-link">
-            Western Chart →
+            {t('vedic.westernLink')}
           </Link>
         </div>
       </section>
@@ -183,19 +195,19 @@ export default function VedicChartPage() {
         <form onSubmit={handleSubmit} noValidate>
           <div className="birth-form-grid">
             <div className="form-group">
-              <label htmlFor="vedic-name" className="field-label">Name (Optional)</label>
+              <label htmlFor="vedic-name" className="field-label">{t('forms.nameOptional')}</label>
               <input
                 id="vedic-name"
                 type="text"
                 className="cosmic-input"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Your name"
+                placeholder={lang === 'gu' ? 'તમારું નામ' : lang === 'hi' ? 'आपका नाम' : 'Your name'}
               />
             </div>
 
             <div className="form-group">
-              <label htmlFor="vedic-dob" className="field-label">Date of Birth *</label>
+              <label htmlFor="vedic-dob" className="field-label">{t('forms.dobRequired')}</label>
               <input
                 id="vedic-dob"
                 type="date"
@@ -208,7 +220,7 @@ export default function VedicChartPage() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="vedic-tob" className="field-label">Time of Birth {!timeUnknown && '*'}</label>
+              <label htmlFor="vedic-tob" className="field-label">{t('forms.tob')} {!timeUnknown && '*'}</label>
               <input
                 id="vedic-tob"
                 type="time"
@@ -227,7 +239,7 @@ export default function VedicChartPage() {
                   checked={timeUnknown}
                   onChange={(e) => setTimeUnknown(e.target.checked)}
                 />
-                <span>I don&rsquo;t know my birth time</span>
+                <span>{t('forms.timeUnknownFull')}</span>
               </label>
             </div>
           </div>
@@ -238,21 +250,21 @@ export default function VedicChartPage() {
               className={`filter-tab ${!useCustomCoords ? 'is-active' : ''}`}
               onClick={() => setUseCustomCoords(false)}
             >
-              Search City
+              {lang === 'gu' ? 'શહેર શોધો' : lang === 'hi' ? 'शहर खोजें' : 'Search City'}
             </button>
             <button
               type="button"
               className={`filter-tab ${useCustomCoords ? 'is-active' : ''}`}
               onClick={() => setUseCustomCoords(true)}
             >
-              Manual Coordinates
+              {lang === 'gu' ? 'જાતે કોઓર્ડિનેટ્સ લખો' : lang === 'hi' ? 'खुद कोऑर्डिनेट्स लिखें' : 'Manual Coordinates'}
             </button>
           </div>
 
           {!useCustomCoords ? (
             <div className="birth-form-grid">
               <div className="form-group">
-                <label htmlFor="vedic-country" className="field-label">Country *</label>
+                <label htmlFor="vedic-country" className="field-label">{t('forms.countryRequired')}</label>
                 <select
                   id="vedic-country"
                   className="cosmic-select"
@@ -272,7 +284,7 @@ export default function VedicChartPage() {
               <div className="form-group city-search-group">
                 <LocationPicker
                   inputId="vedic-city"
-                  label="Birthplace *"
+                  label={t('forms.birthplaceRequired')}
                   country={country}
                   query={cityQuery}
                   selectedLocation={selectedCity}
@@ -290,19 +302,19 @@ export default function VedicChartPage() {
           ) : (
             <div className="birth-form-grid">
               <div className="form-group">
-                <label htmlFor="vedic-custom-city" className="field-label">City *</label>
+                <label htmlFor="vedic-custom-city" className="field-label">{t('forms.city')}</label>
                 <input id="vedic-custom-city" className="cosmic-input" value={customCity} onChange={(e) => setCustomCity(e.target.value)} />
               </div>
               <div className="form-group">
-                <label htmlFor="vedic-custom-country" className="field-label">Country *</label>
+                <label htmlFor="vedic-custom-country" className="field-label">{t('forms.countryRequired')}</label>
                 <input id="vedic-custom-country" className="cosmic-input" value={customCountry} onChange={(e) => setCustomCountry(e.target.value)} />
               </div>
               <div className="form-group">
-                <label htmlFor="vedic-custom-lat" className="field-label">Latitude (°N) *</label>
+                <label htmlFor="vedic-custom-lat" className="field-label">{t('forms.lat')}</label>
                 <input id="vedic-custom-lat" type="number" step="any" className="cosmic-input" value={customLat} onChange={(e) => setCustomLat(e.target.value)} />
               </div>
               <div className="form-group">
-                <label htmlFor="vedic-custom-lon" className="field-label">Longitude (°E) *</label>
+                <label htmlFor="vedic-custom-lon" className="field-label">{t('forms.lon')}</label>
                 <input id="vedic-custom-lon" type="number" step="any" className="cosmic-input" value={customLon} onChange={(e) => setCustomLon(e.target.value)} />
               </div>
             </div>
@@ -313,20 +325,29 @@ export default function VedicChartPage() {
 
           <div className="form-submit-row">
             <button type="submit" className="primary-cosmic-btn">
-              Generate Vedic Kundli
+              {t('vedic.generateBtn')}
             </button>
           </div>
         </form>
       </section>
 
-      {kundli && (
+      {kundli && (() => {
+        const displayInterp = localizeVedicInterpretation(kundli, lang);
+        const tabLabels = {
+          d1: t('vedic.tabD1'),
+          d9: t('vedic.tabD9'),
+          dasha: t('vedic.tabDasha'),
+          gochar: t('vedic.tabGochar'),
+          insights: t('vedic.tabInsights'),
+        };
+        return (
         <div className="vedic-results">
           {/* Summary Pills */}
           <div className="vedic-meta-bar">
-            <span><strong>Ayanamsa:</strong> Lahiri {kundli.d1.meta.ayanamsaFormatted}</span>
-            <span><strong>Lagna:</strong> {kundli.d1.lagna ? kundli.d1.lagna.rashiLabel : 'Unavailable'}</span>
-            <span><strong>Janma Rashi:</strong> {kundli.d1.janmaRashi ? kundli.d1.janmaRashi.sanskrit : 'Uncertain'}</span>
-            <span><strong>Nakshatra:</strong> {kundli.d1.janmaNakshatra ? kundli.d1.janmaNakshatra.formatted : 'Uncertain'}</span>
+            <span><strong>{t('vedicExtra.ayanamsaLabel')}:</strong> Lahiri {kundli.d1.meta.ayanamsaFormatted}</span>
+            <span><strong>{t('vedicExtra.lagnaLabel')}:</strong> {kundli.d1.lagna ? localizeRashi(kundli.d1.lagna.rashiId, kundli.d1.lagna.rashiLabel, lang) : t('vedicExtra.unavailable')}</span>
+            <span><strong>{t('vedicExtra.janmaRashiLabel')}:</strong> {kundli.d1.janmaRashi ? localizeRashi(kundli.d1.janmaRashi.id, kundli.d1.janmaRashi.sanskrit, lang) : t('vedicExtra.uncertain')}</span>
+            <span><strong>{t('vedicExtra.nakshatraLabel')}:</strong> {kundli.d1.janmaNakshatra ? localizeNakshatraText(kundli.d1.janmaNakshatra.formatted, lang) : t('vedicExtra.uncertain')}</span>
           </div>
 
           {kundli.d1.meta.dstAmbiguous && (
@@ -356,7 +377,7 @@ export default function VedicChartPage() {
                 className={`filter-tab ${activeTab === t.id ? 'is-active' : ''}`}
                 onClick={() => setActiveTab(t.id)}
               >
-                {t.label}
+                {tabLabels[t.id] || t.label}
               </button>
             ))}
           </div>
@@ -367,12 +388,12 @@ export default function VedicChartPage() {
                 {kundli.d1.bhavas ? (
                   <VedicChartSvg
                     bhavas={kundli.d1.bhavas}
-                    title="D1 Rashi Chart"
+                    title={t('vedicExtra.d1Title')}
                     lagnaLabel={kundli.d1.lagna?.rashiSanskrit}
                   />
                 ) : (
                   <div className="insight-card">
-                    <p>Birth time is unknown—Lagna and 12 Bhavas are omitted. Planetary sidereal positions are shown in the table.</p>
+                    <p>{t('vedicExtra.timeUnknownNotice')}</p>
                   </div>
                 )}
 
@@ -380,21 +401,21 @@ export default function VedicChartPage() {
                   <table className="vedic-table">
                     <thead>
                       <tr>
-                        <th>Graha</th>
-                        <th>Rashi</th>
-                        <th>Deg</th>
-                        <th>Nakshatra</th>
-                        <th>Bhava</th>
-                        <th>Dignity</th>
+                        <th>{t('vedicExtra.grahaCol')}</th>
+                        <th>{t('vedicExtra.rashiCol')}</th>
+                        <th>{t('vedicExtra.degCol')}</th>
+                        <th>{t('vedicExtra.nakshatraCol')}</th>
+                        <th>{t('vedicExtra.bhavaCol')}</th>
+                        <th>{t('vedicExtra.dignityCol')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {kundli.d1.lagna && (
                         <tr>
-                          <td><strong>Lagna</strong></td>
-                          <td>{kundli.d1.lagna.rashiSanskrit}</td>
+                          <td><strong>{t('vedicExtra.lagnaWord')}</strong></td>
+                          <td>{localizeRashi(kundli.d1.lagna.rashiId, kundli.d1.lagna.rashiSanskrit, lang)}</td>
                           <td>{kundli.d1.lagna.formattedDegree}</td>
-                          <td>{kundli.d1.lagna.nakshatra.formatted}</td>
+                          <td>{localizeNakshatraText(kundli.d1.lagna.nakshatra.formatted, lang)}</td>
                           <td>1</td>
                           <td>—</td>
                         </tr>
@@ -402,14 +423,22 @@ export default function VedicChartPage() {
                       {kundli.d1.grahas.map((g) => (
                         <tr key={g.id}>
                           <td>
-                            <strong>{g.shortName}</strong>
+                            <strong>{localizeGraha(g.id, g.shortName, lang)}</strong>
                             {g.retrograde && g.id !== 'rahu' && g.id !== 'ketu' ? ' ℞' : ''}
                           </td>
-                          <td>{g.rashiUncertain ? g.possibleRashis.join(' / ') : g.rashiSanskrit}</td>
+                          <td>
+                            {g.rashiUncertain
+                              ? g.possibleRashis.map((r) => localizeRashi(null, r, lang)).join(' / ')
+                              : localizeRashi(g.rashiId, g.rashiSanskrit, lang)}
+                          </td>
                           <td>{g.rashiUncertain ? '—' : g.formattedDegree}</td>
-                          <td>{g.nakshatraUncertain ? g.possibleNakshatras.join(' / ') : g.nakshatra.formatted}</td>
+                          <td>
+                            {g.nakshatraUncertain
+                              ? g.possibleNakshatras.map((n) => localizeNakshatraText(n, lang)).join(' / ')
+                              : localizeNakshatraText(g.nakshatra.formatted, lang)}
+                          </td>
                           <td>{g.house ?? '—'}</td>
-                          <td>{g.dignity?.label || '—'}</td>
+                          <td>{localizeDignity(g.dignity, lang)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -425,7 +454,7 @@ export default function VedicChartPage() {
                 {kundli.d9.bhavas ? (
                   <VedicChartSvg
                     bhavas={kundli.d9.bhavas}
-                    title="D9 Navamsa"
+                    title={t('vedicExtra.d9Title')}
                     lagnaLabel={kundli.d9.lagna?.rashiSanskrit}
                   />
                 ) : (
@@ -438,26 +467,26 @@ export default function VedicChartPage() {
                   <table className="vedic-table">
                     <thead>
                       <tr>
-                        <th>Graha</th>
-                        <th>D1 Rashi</th>
-                        <th>D9 Navamsa</th>
-                        <th>Bhava</th>
-                        <th>Status</th>
+                        <th>{t('vedicExtra.grahaCol')}</th>
+                        <th>{t('vedicExtra.d1RashiCol')}</th>
+                        <th>{t('vedicExtra.d9NavamsaCol')}</th>
+                        <th>{t('vedicExtra.bhavaCol')}</th>
+                        <th>{t('vedicExtra.statusCol')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {kundli.d9.grahas.map((g) => (
                         <tr key={g.id}>
-                          <td><strong>{g.shortName}</strong></td>
-                          <td>{g.d1RashiSanskrit}</td>
-                          <td>{g.uncertain ? 'Uncertain' : g.rashiSanskrit}</td>
+                          <td><strong>{localizeGraha(g.id, g.shortName, lang)}</strong></td>
+                          <td>{localizeRashi(null, g.d1RashiSanskrit, lang)}</td>
+                          <td>{g.uncertain ? t('vedicExtra.uncertain') : localizeRashi(g.rashiId, g.rashiSanskrit, lang)}</td>
                           <td>{g.house ?? '—'}</td>
-                          <td>{g.vargottama ? 'Vargottama' : g.dignity?.label || '—'}</td>
+                          <td>{g.vargottama ? t('vedicExtra.vargottama') : localizeDignity(g.dignity, lang)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                  <p className="vedic-footnote">{kundli.d9.note}</p>
+                  <p className="vedic-footnote">{localizeD9Note(kundli.d9.note, lang)}</p>
                 </div>
               </div>
             </section>
@@ -471,19 +500,19 @@ export default function VedicChartPage() {
                 <>
                   <div className="vedic-dasha-now">
                     <div>
-                      <span className="dash-tile-label">Current Mahadasha</span>
-                      <h3>{kundli.dasha.currentMahadasha?.lordFullName || '—'}</h3>
+                      <span className="dash-tile-label">{t('vedicExtra.currentMaha')}</span>
+                      <h3>{kundli.dasha.currentMahadasha ? localizeGraha(kundli.dasha.currentMahadasha.lordId, kundli.dasha.currentMahadasha.lordFullName, lang) : '—'}</h3>
                       <p>{kundli.dasha.currentMahadasha?.startIso} → {kundli.dasha.currentMahadasha?.endIso}</p>
                     </div>
                     <div>
-                      <span className="dash-tile-label">Current Antardasha</span>
-                      <h3>{kundli.dasha.currentAntardasha?.lordFullName || '—'}</h3>
+                      <span className="dash-tile-label">{t('vedicExtra.currentAntar')}</span>
+                      <h3>{kundli.dasha.currentAntardasha ? localizeGraha(kundli.dasha.currentAntardasha.lordId, kundli.dasha.currentAntardasha.lordFullName, lang) : '—'}</h3>
                       <p>{kundli.dasha.currentAntardasha?.startIso} → {kundli.dasha.currentAntardasha?.endIso}</p>
                     </div>
                     <div>
-                      <span className="dash-tile-label">Balance at Birth</span>
-                      <h3>{kundli.dasha.birthMahadasha.lordName}</h3>
-                      <p>{kundli.dasha.balanceAtBirthFormatted} ({kundli.dasha.birthNakshatra})</p>
+                      <span className="dash-tile-label">{t('vedicExtra.balanceAtBirth')}</span>
+                      <h3>{localizeGraha(kundli.dasha.birthMahadasha.lordId, kundli.dasha.birthMahadasha.lordName, lang)}</h3>
+                      <p>{kundli.dasha.balanceAtBirthFormatted} ({localizeNakshatraText(kundli.dasha.birthNakshatra, lang)})</p>
                     </div>
                   </div>
 
@@ -493,7 +522,7 @@ export default function VedicChartPage() {
                       return (
                         <details key={md.lordId} className={`vedic-dasha-item ${isCurrent ? 'is-current' : ''}`} open={isCurrent}>
                           <summary>
-                            <strong>{md.lordFullName}</strong>
+                            <strong>{localizeGraha(md.lordId, md.lordFullName, lang)}</strong>
                             <span>{md.startIso} → {md.endIso}</span>
                           </summary>
                           <div className="vedic-ad-grid">
@@ -502,7 +531,7 @@ export default function VedicChartPage() {
                                 isCurrent && kundli.dasha.currentAntardasha?.lordId === ad.lordId;
                               return (
                                 <div key={`${md.lordId}-${ad.lordId}`} className={`vedic-ad-pill ${adCurrent ? 'is-current' : ''}`}>
-                                  <strong>{ad.lordName}</strong>
+                                  <strong>{localizeGraha(ad.lordId, ad.lordName, lang)}</strong>
                                   <small>{ad.startIso} → {ad.endIso}</small>
                                 </div>
                               );
@@ -512,7 +541,7 @@ export default function VedicChartPage() {
                       );
                     })}
                   </div>
-                  <p className="vedic-footnote">{kundli.dasha.note}</p>
+                  <p className="vedic-footnote">{localizeDashaNote(kundli.dasha.note, lang)}</p>
                 </>
               )}
             </section>
@@ -521,15 +550,15 @@ export default function VedicChartPage() {
           {activeTab === 'gochar' && kundli.gochar && (
             <section className="vedic-panel" aria-label="Vedic Gochar">
               <div className="vedic-meta-bar">
-                <span><strong>Date:</strong> {kundli.gochar.dateKey} (12:00 IST)</span>
+                <span><strong>{t('vedicExtra.dateLabel')}:</strong> {kundli.gochar.dateKey} (12:00 {t('common.ist')})</span>
                 <span><strong>Lahiri:</strong> {kundli.gochar.ayanamsaFormatted}</span>
                 <span>
-                  <strong>Sade Sati:</strong>{' '}
+                  <strong>{t('vedicExtra.sadeSatiLabel')}:</strong>{' '}
                   {kundli.gochar.sadeSati.active === true
-                    ? kundli.gochar.sadeSati.phase
+                    ? localizeSadeSati(kundli.gochar.sadeSati.phase, lang)
                     : kundli.gochar.sadeSati.active === false
-                    ? 'Not active'
-                    : 'Indeterminate (Moon sign uncertain)'}
+                    ? t('vedicExtra.notActive')
+                    : t('vedicExtra.indeterminate')}
                 </span>
               </div>
 
@@ -537,24 +566,24 @@ export default function VedicChartPage() {
                 <table className="vedic-table">
                   <thead>
                     <tr>
-                      <th>Graha</th>
-                      <th>Transit Rashi</th>
-                      <th>From Moon</th>
-                      <th>From Lagna</th>
-                      <th>Drishti</th>
+                      <th>{t('vedicExtra.grahaCol')}</th>
+                      <th>{t('vedicExtra.transitRashiCol')}</th>
+                      <th>{t('vedicExtra.fromMoonCol')}</th>
+                      <th>{t('vedicExtra.fromLagnaCol')}</th>
+                      <th>{t('vedicExtra.drishtiCol')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {kundli.gochar.placements.map((g) => (
                       <tr key={g.id}>
-                        <td><strong>{g.shortName}</strong>{g.retrograde && g.id !== 'rahu' && g.id !== 'ketu' ? ' ℞' : ''}</td>
-                        <td>{g.rashiSanskrit} ({g.formattedDegree})</td>
-                        <td>{g.houseFromMoon ? `House ${g.houseFromMoon}` : '—'}</td>
-                        <td>{g.houseFromLagna ? `House ${g.houseFromLagna}` : '—'}</td>
+                        <td><strong>{localizeGraha(g.id, g.shortName, lang)}</strong>{g.retrograde && g.id !== 'rahu' && g.id !== 'ketu' ? ' ℞' : ''}</td>
+                        <td>{localizeRashi(g.rashiId, g.rashiSanskrit, lang)} ({g.formattedDegree})</td>
+                        <td>{g.houseFromMoon ? `${t('vedicExtra.houseWord')} ${g.houseFromMoon}` : '—'}</td>
+                        <td>{g.houseFromLagna ? `${t('vedicExtra.houseWord')} ${g.houseFromLagna}` : '—'}</td>
                         <td>
                           {[
-                            g.drishtiOnMoon ? 'Moon' : null,
-                            g.drishtiOnLagna ? 'Lagna' : null,
+                            g.drishtiOnMoon ? t('vedicExtra.moonWord') : null,
+                            g.drishtiOnLagna ? t('vedicExtra.lagnaWord') : null,
                           ].filter(Boolean).join(', ') || '—'}
                         </td>
                       </tr>
@@ -565,23 +594,36 @@ export default function VedicChartPage() {
             </section>
           )}
 
-          {activeTab === 'insights' && kundli.interpretation && (
-            <section className="vedic-panel vedic-insights-grid" aria-label="Traditional Vedic Interpretations">
-              {kundli.interpretation.sections.map((sec) => (
+          {activeTab === 'insights' && displayInterp && (
+            <section className="vedic-panel vedic-insights-grid" aria-label="Vedic Reading">
+              {displayInterp.sections.map((sec) => (
                 <article key={sec.id} className="insight-card">
                   <h2 className="insight-title">{sec.title}</h2>
-                  <p className="vedic-fact-line"><strong>Calculated:</strong> {sec.fact}</p>
                   <p>{sec.meaning}</p>
+                  {sec.watchFor && (
+                    <p className="space-muted-note" style={{ marginTop: '0.55rem' }}>
+                      <strong>{t('common.watchFor')}:</strong> {sec.watchFor}
+                    </p>
+                  )}
+                  {sec.fact && (
+                    <details className="horoscope-factors-drawer" style={{ marginTop: '0.75rem' }}>
+                      <summary>{t('common.chartDetails')}</summary>
+                      <div className="horoscope-factors-body">
+                        <p className="vedic-fact-line">{sec.fact}</p>
+                      </div>
+                    </details>
+                  )}
                 </article>
               ))}
             </section>
           )}
 
           <p className="feature-disclaimer" style={{ marginTop: '1.25rem' }}>
-            {kundli.interpretation?.disclaimer}
+            {displayInterp?.disclaimer}
           </p>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

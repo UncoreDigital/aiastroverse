@@ -1,19 +1,19 @@
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function Footer() {
+  const { t } = useLanguage();
   return (
     <footer className="site-footer app-footer">
       <div className="container app-footer-inner">
         <div className="app-footer-links">
-          <Link to="/explore">Explore</Link>
-          <Link to="/about">About</Link>
-          <Link to="/contact">Contact</Link>
-          <Link to="/privacy">Privacy</Link>
-          <Link to="/terms">Terms</Link>
+          <Link to="/explore">{t('common.explore')}</Link>
+          <Link to="/about">{t('common.about')}</Link>
+          <Link to="/contact">{t('common.contact')}</Link>
+          <Link to="/privacy">{t('common.privacy')}</Link>
+          <Link to="/terms">{t('common.terms')}</Link>
         </div>
-        <p className="app-footer-copy">
-          Original daily readings by <strong>The Cosmic Daily</strong> · Reflective entertainment, not scientific prediction. Calculated locally on your device.
-        </p>
+        <p className="app-footer-copy">{t('common.footerCopy')}</p>
       </div>
     </footer>
   );

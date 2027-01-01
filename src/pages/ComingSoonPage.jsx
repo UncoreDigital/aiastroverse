@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import PageMeta from '../components/PageMeta.jsx';
 import { ACADEMY_BY_SLUG, ACADEMY_LESSONS } from '../data/siteRoutes.js';
 import NotFoundPage from './NotFoundPage.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 /**
  * Honest placeholder for Stages 2–6 routes so navigation links work cleanly
@@ -17,6 +18,9 @@ export default function ComingSoonPage({
   isAcademyArticle = false,
 }) {
   const { slug } = useParams();
+  const { lang, t } = useLanguage();
+  const isGu = lang === 'gu';
+  const isHi = lang === 'hi';
 
   if (isAcademyArticle) {
     const lesson = ACADEMY_BY_SLUG.get(slug);
@@ -46,18 +50,22 @@ export default function ComingSoonPage({
         </section>
 
         <div className="coming-soon-panel">
-          <span className="meta-pill">In Development · Stage 5</span>
+          <span className="meta-pill">
+            {isGu ? 'વિકાસ હેઠળ' : isHi ? 'विकास जारी' : 'In Development · Stage 5'}
+          </span>
           <p>
-            This full editorial lesson is scheduled for Stage 5 of The Cosmic
-            Daily expansion. In the meantime, explore the interactive tools
-            already live on the site.
+            {isGu
+              ? 'આ પાઠ આવનારા અપડેટ માટે આયોજિત છે. ત્યાં સુધી તમે અમારા અન્ય લાઇવ ટૂલ્સ વાપરી શકો છો.'
+              : isHi
+              ? 'यह पाठ आने वाले अपडेट के लिए योजना में है। तब तक आप हमारे अन्य लाइव टूल्स का उपयोग कर सकते हैं।'
+              : 'This full editorial lesson is scheduled for Stage 5 of The Cosmic Daily expansion. In the meantime, explore the interactive tools already live on the site.'}
           </p>
           <div className="home-inline-actions">
             <Link to="/learn" className="secondary-cosmic-btn">
-              ← Back to Academy Syllabus
+              {isGu ? '← એકેડેમી પર પાછા જાઓ' : isHi ? '← एकेडमी पर वापस जाएँ' : '← Back to Academy Syllabus'}
             </Link>
             <Link to="/birth-chart" className="primary-cosmic-btn">
-              Explore My Cosmic Profile
+              {t('nav.birthChart')}
             </Link>
           </div>
         </div>
@@ -83,10 +91,15 @@ export default function ComingSoonPage({
       </section>
 
       <div className="coming-soon-panel">
-        <span className="meta-pill">Coming Soon · Not Yet Implemented</span>
+        <span className="meta-pill">
+          {isGu ? 'ટૂંક સમયમાં આવી રહ્યું છે' : isHi ? 'जल्द आ रहा है' : 'Coming Soon · Not Yet Implemented'}
+        </span>
         <p>
-          This route is planned for an upcoming stage. In the meantime, explore
-          our active tools below.
+          {isGu
+            ? 'આ સુવિધા આવનારા અપડેટમાં ઉમેરાશે. ત્યાં સુધી અમારા લાઇવ ટૂલ્સ જુઓ.'
+            : isHi
+            ? 'यह सुविधा आने वाले अपडेट में जोड़ी जाएगी। तब तक हमारे लाइव टूल्स देखें।'
+            : 'This route is planned for an upcoming stage. In the meantime, explore our active tools below.'}
         </p>
 
         {plannedHighlights.length > 0 && (
@@ -99,13 +112,13 @@ export default function ComingSoonPage({
 
         <div className="home-inline-actions">
           <Link to="/horoscope" className="primary-cosmic-btn">
-            Read Daily Horoscopes
+            {t('nav.horoscope')}
           </Link>
           <Link to="/birth-chart" className="secondary-cosmic-btn">
-            My Cosmic Profile
+            {t('nav.birthChart')}
           </Link>
           <Link to="/moon" className="secondary-cosmic-btn">
-            Moon Calendar
+            {t('nav.moonCalendar')}
           </Link>
         </div>
       </div>
@@ -114,7 +127,9 @@ export default function ComingSoonPage({
         <section className="academy-syllabus-section" aria-labelledby="syllabus-heading">
           <div className="section-heading-row">
             <div>
-              <p className="section-eyebrow">Planned Curriculum</p>
+              <p className="section-eyebrow">
+                {isGu ? 'આયોજિત અભ્યાસક્રમ' : isHi ? 'योजनाबद्ध पाठ्यक्रम' : 'Planned Curriculum'}
+              </p>
               <h2 id="syllabus-heading" className="section-title">
                 10 Astrology Academy Lessons
               </h2>

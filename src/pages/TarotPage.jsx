@@ -7,11 +7,17 @@ import { useUserData } from '../context/UserDataContext.jsx';
 import PageMeta from '../components/PageMeta.jsx';
 import TarotCardView from '../components/TarotCardView.jsx';
 import TarotArtwork from '../components/TarotArtwork.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
+import { localizeTarotCard } from '../i18n/readings/tarotTranslations.js';
 
 export default function TarotPage() {
   const { now } = useCosmic();
   const { tarotHistory, saveTarot } = useUserData();
+  const { lang, t } = useLanguage();
   const daily = useMemo(() => getDailyTarotCard(now), [now]);
+  const displayDailyCard = useMemo(() => localizeTarotCard(daily.card, lang), [daily.card, lang]);
+  const isGu = lang === 'gu';
+  const isHi = lang === 'hi';
   const [revealed, setRevealed] = useState(false);
   const [activeSuit, setActiveSuit] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -40,13 +46,49 @@ export default function TarotPage() {
       orientation: 'upright',
     });
     setSavingDaily(false);
-    setSaveFeedback(error || 'Saved to your Tarot History in My Cosmic Space.');
+    setSaveFeedback(
+      error ||
+        (isGu
+          ? 'માય કોસ્મિક સ્પેસમાં ટેરોટ ઇતિહાસમાં સાચવ્યું.'
+          : isHi
+          ? 'माय कॉस्मिक स्पेस में टैरो इतिहास में सेव हो गया।'
+          : 'Saved to your Tarot History in My Cosmic Space.')
+    );
   };
 
   const filteredCards = useMemo(
-    () => filterTarotDeck(activeSuit, searchQuery),
-    [activeSuit, searchQuery]
+    () =>
+      filterTarotDeck(activeSuit, searchQuery).map((card) =>
+        localizeTarotCard(card, lang)
+      ),
+    [activeSuit, searchQuery, lang]
   );
+
+  const displaySelectedCard = useMemo(
+    () => (selectedCard ? localizeTarotCard(selectedCard, lang) : null),
+    [selectedCard, lang]
+  );
+
+  const suitLabel = (suit) => {
+    if (!isGu && !isHi) return suit.label;
+    const mapGu = {
+      all: 'બધા (78)',
+      major: 'મેજર આર્કાના (22)',
+      wands: 'વોન્ડ્સ',
+      cups: 'કપ્સ',
+      swords: 'સ્વોર્ડ્સ',
+      pentacles: 'પેન્ટાકલ્સ',
+    };
+    const mapHi = {
+      all: 'सभी (78)',
+      major: 'मेजर आर्काना (22)',
+      wands: 'वांड्स',
+      cups: 'कप्स',
+      swords: 'स्वोर्ड्स',
+      pentacles: 'पेंटाकल्स',
+    };
+    return (isGu ? mapGu[suit.id] : mapHi[suit.id]) || suit.label;
+  };
 
   const formattedDate = formatApiReadingDate(daily.dateKey);
 
@@ -65,17 +107,17 @@ export default function TarotPage() {
         </div>
         <p className="page-eyebrow">India (IST) · {formattedDate}</p>
         <h1 id="tarot-heading" className="page-title">
-          Tarot Card of the Day
+          {t('tarot.title')}
         </h1>
         <p className="page-subtitle">
-          Draw a mindful daily reflection from the 78-card deck.
+          {t('tarot.subtitle')}
         </p>
       </section>
 
       <section className="tarot-daily-stage" aria-label="Daily tarot reading">
         <div className="tarot-card-column">
           <TarotCardView
-            card={daily.card}
+            card={displayDailyCard}
             revealed={revealed}
             onToggleReveal={() => setRevealed((prev) => !prev)}
           />
@@ -84,7 +126,7 @@ export default function TarotPage() {
             className="primary-cosmic-btn tarot-reveal-btn"
             onClick={() => setRevealed((prev) => !prev)}
           >
-            {revealed ? 'Turn Card Face Down' : 'Reveal Card of the Day'}
+            {revealed ? t('tarot.hideBtn') : t('tarot.revealBtn')}
           </button>
         </div>
 
@@ -100,7 +142,7 @@ export default function TarotPage() {
                 <span className="meta-pill">Element: {daily.card.element}</span>
               </div>
 
-              <h2 className="tarot-reading-title">{daily.card.name}</h2>
+              <h2 className="tarot-reading-title">{displayDailyCard.name}</h2>
 
               <div className="tarot-keywords">
                 {daily.card.keywords.map((keyword) => (
@@ -111,18 +153,18 @@ export default function TarotPage() {
               </div>
 
               <div className="tarot-copy-block">
-                <h3>Upright Meaning</h3>
-                <p>{daily.card.uprightMeaning}</p>
+                <h3>{t('tarot.upright')}</h3>
+                <p>{displayDailyCard.uprightMeaning}</p>
               </div>
 
               <div className="tarot-copy-block">
-                <h3>Daily Reflection</h3>
-                <p>{daily.card.reflection}</p>
+                <h3>{t('tarot.reflection')}</h3>
+                <p>{displayDailyCard.reflection}</p>
               </div>
 
               <div className="tarot-affirmation-box">
-                <span className="affirmation-label">Daily Affirmation</span>
-                <p>&ldquo;{daily.card.affirmation}&rdquo;</p>
+                <span className="affirmation-label">{t('tarot.affirmation')}</span>
+                <p>&ldquo;{displayDailyCard.affirmation}&rdquo;</p>
               </div>
 
               <div className="feature-save-row">
@@ -133,10 +175,10 @@ export default function TarotPage() {
                   disabled={savingDaily || isDailySaved}
                 >
                   {isDailySaved
-                    ? 'Saved to Tarot History ✓'
+                    ? t('tarot.savedHistory')
                     : savingDaily
-                    ? 'Saving reading…'
-                    : 'Save Reading'}
+                    ? t('common.saving')
+                    : t('tarot.saveReading')}
                 </button>
                 {saveFeedback && (
                   <p className="feature-save-feedback" role="status">
@@ -150,27 +192,23 @@ export default function TarotPage() {
               <span className="tarot-unrevealed-star" aria-hidden="true">
                 ✧
               </span>
-              <h2>Your daily card is waiting</h2>
-              <p>
-                Set a quiet intention, then reveal your card for{' '}
-                <strong>{formattedDate}</strong>.
-              </p>
+              <h2>{t('tarot.waitingTitle')}</h2>
+              <p>{t('tarot.waitingCopy', { date: formattedDate })}</p>
             </div>
           )}
         </div>
       </section>
 
-      <p className="feature-disclaimer">
-        Tarot cards are offered as contemplative prompts and symbolic storytelling,
-        not guaranteed predictions.
-      </p>
+      <p className="feature-disclaimer">{t('tarot.disclaimer')}</p>
 
       <section className="tarot-library" aria-labelledby="tarot-library-heading">
         <div className="section-heading-row">
           <div>
-            <p className="section-eyebrow">Complete 78-Card Deck</p>
+            <p className="section-eyebrow">
+              {isGu ? 'સંપૂર્ણ 78-કાર્ડ ડેક' : isHi ? 'पूरा 78-कार्ड डेक' : 'Complete 78-Card Deck'}
+            </p>
             <h2 id="tarot-library-heading" className="section-title">
-              Explore the Arcana
+              {isGu ? 'બધા કાર્ડ જુઓ' : isHi ? 'सभी कार्ड देखें' : 'Explore the Arcana'}
             </h2>
           </div>
 
@@ -179,8 +217,10 @@ export default function TarotPage() {
             className="cosmic-search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search cards or keywords…"
-            aria-label="Search tarot cards"
+            placeholder={
+              isGu ? 'કાર્ડ અથવા કીવર્ડ શોધો…' : isHi ? 'कार्ड या कीवर्ड खोजें…' : 'Search cards or keywords…'
+            }
+            aria-label={isGu ? 'ટેરોટ કાર્ડ શોધો' : isHi ? 'टैरो कार्ड खोजें' : 'Search tarot cards'}
           />
         </div>
 
@@ -194,18 +234,26 @@ export default function TarotPage() {
               className={`filter-tab ${activeSuit === suit.id ? 'is-active' : ''}`}
               onClick={() => setActiveSuit(suit.id)}
             >
-              {suit.label}
+              {suitLabel(suit)}
             </button>
           ))}
         </div>
 
         <p className="library-count" aria-live="polite">
-          Showing {filteredCards.length} of 78 cards
+          {isGu
+            ? `78 માંથી ${filteredCards.length} કાર્ડ દેખાઈ રહ્યા છે`
+            : isHi
+            ? `78 में से ${filteredCards.length} कार्ड दिख रहे हैं`
+            : `Showing ${filteredCards.length} of 78 cards`}
         </p>
 
         {filteredCards.length === 0 ? (
           <p className="empty-filter-state">
-            No tarot cards match &ldquo;{searchQuery}&rdquo;. Try another keyword.
+            {isGu
+              ? `“${searchQuery}” માટે કોઈ કાર્ડ મળ્યું નથી.`
+              : isHi
+              ? `“${searchQuery}” के लिए कोई कार्ड नहीं मिला।`
+              : <>No tarot cards match &ldquo;{searchQuery}&rdquo;. Try another keyword.</>}
           </p>
         ) : (
           <div className="tarot-library-grid">
@@ -218,7 +266,9 @@ export default function TarotPage() {
                 aria-label={`Inspect ${card.name}`}
               >
                 {card.id === daily.card.id && (
-                  <span className="today-ribbon">Today</span>
+                  <span className="today-ribbon">
+                    {isGu ? 'આજે' : isHi ? 'आज' : 'Today'}
+                  </span>
                 )}
                 <TarotCardView card={card} compact />
               </button>
@@ -227,7 +277,7 @@ export default function TarotPage() {
         )}
       </section>
 
-      {selectedCard && (
+      {displaySelectedCard && (
         <div
           className="modal-backdrop"
           role="dialog"
@@ -240,46 +290,46 @@ export default function TarotPage() {
               type="button"
               className="modal-close-btn"
               onClick={() => setSelectedCard(null)}
-              aria-label="Close card details"
+              aria-label={isGu ? 'કાર્ડ વિગત બંધ કરો' : isHi ? 'कार्ड विवरण बंद करें' : 'Close card details'}
             >
               ×
             </button>
 
             <div className="tarot-modal-layout">
               <div className="tarot-modal-art">
-                <TarotArtwork card={selectedCard} />
+                <TarotArtwork card={displaySelectedCard} />
               </div>
 
               <div className="tarot-modal-copy">
                 <div className="tarot-meta-row">
                   <span className="meta-pill">
-                    {selectedCard.arcana === 'major'
-                      ? `Major Arcana · ${selectedCard.numeral}`
-                      : `Minor Arcana · ${selectedCard.suit}`}
+                    {displaySelectedCard.arcana === 'major'
+                      ? `Major Arcana · ${displaySelectedCard.numeral}`
+                      : `Minor Arcana · ${displaySelectedCard.suit}`}
                   </span>
-                  <span className="meta-pill">Element: {selectedCard.element}</span>
+                  <span className="meta-pill">Element: {displaySelectedCard.element}</span>
                 </div>
                 <h3 id="tarot-modal-title" className="tarot-reading-title">
-                  {selectedCard.name}
+                  {displaySelectedCard.name}
                 </h3>
                 <div className="tarot-keywords">
-                  {selectedCard.keywords.map((kw) => (
+                  {displaySelectedCard.keywords.map((kw) => (
                     <span key={kw} className="keyword-chip">
                       {kw}
                     </span>
                   ))}
                 </div>
                 <div className="tarot-copy-block">
-                  <h4>Upright Meaning</h4>
-                  <p>{selectedCard.uprightMeaning}</p>
+                  <h4>{t('tarot.upright')}</h4>
+                  <p>{displaySelectedCard.uprightMeaning}</p>
                 </div>
                 <div className="tarot-copy-block">
-                  <h4>Reflection</h4>
-                  <p>{selectedCard.reflection}</p>
+                  <h4>{t('tarot.reflection')}</h4>
+                  <p>{displaySelectedCard.reflection}</p>
                 </div>
                 <div className="tarot-affirmation-box">
-                  <span className="affirmation-label">Affirmation</span>
-                  <p>&ldquo;{selectedCard.affirmation}&rdquo;</p>
+                  <span className="affirmation-label">{t('tarot.affirmation')}</span>
+                  <p>&ldquo;{displaySelectedCard.affirmation}&rdquo;</p>
                 </div>
               </div>
             </div>

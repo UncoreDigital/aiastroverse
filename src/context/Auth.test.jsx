@@ -177,7 +177,7 @@ describe('Supabase Authentication flows', () => {
     ).toBeInTheDocument();
 
     const header = screen.getByRole('banner');
-    await user.click(within(header).getByRole('button', { name: /Account menu for Stella Rao/i }));
+    await user.click(within(header).getByRole('button', { name: /Account menu.*Stella Rao/i }));
     await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
 
     expect(authMock.signOut).toHaveBeenCalledTimes(1);

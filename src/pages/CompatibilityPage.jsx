@@ -7,11 +7,15 @@ import { useUserData } from '../context/UserDataContext.jsx';
 import PageMeta from '../components/PageMeta.jsx';
 import ZodiacGlyph from '../components/ZodiacGlyph.jsx';
 import ScoreRing from '../components/ScoreRing.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
+import { localizeCompatibility } from '../i18n/readings/compatTranslations.js';
+import { getElementLabel, getSignLabel } from '../i18n/readings/zodiacLabels.js';
 
 export default function CompatibilityPage() {
   const navigate = useNavigate();
   const { activeChart } = useCosmic();
   const { saveCompatibility } = useUserData();
+  const { lang, t } = useLanguage();
   const [firstSign, setFirstSign] = useState(
     () => activeChart?.bigThree?.sun?.signId || 'aries'
   );
@@ -72,7 +76,7 @@ export default function CompatibilityPage() {
       setValidationError(null);
     } catch (err) {
       setValidationError(
-        err?.message || 'Please select two valid Western zodiac signs.'
+        err?.message || 'Please select two valid zodiac signs.'
       );
       setResult(null);
       setExtendedComparison(null);
@@ -91,7 +95,7 @@ export default function CompatibilityPage() {
     <div className="feature-page container">
       <PageMeta
         title="Zodiac Compatibility"
-        description="Explore deterministic Western zodiac compatibility for all 78 Sun-sign pairings, with optional Moon and Rising layers from your Cosmic Profile."
+        description="Explore zodiac compatibility for all 78 Sun-sign pairings, with optional Moon and Rising layers from your Birth Chart."
         path="/compatibility"
       />
       <section className="page-hero" aria-labelledby="compat-heading">
@@ -100,13 +104,12 @@ export default function CompatibilityPage() {
           <span className="ornament-star">✦</span>
           <span className="ornament-line" />
         </div>
-        <p className="page-eyebrow">Astrological Synergy</p>
+        <p className="page-eyebrow">{t('compat.eyebrow')}</p>
         <h1 id="compat-heading" className="page-title">
-          Zodiac Compatibility
+          {t('compat.title')}
         </h1>
         <p className="page-subtitle">
-          Explore the cosmic chemistry between any two sun signs—including
-          same-sign pairings—through elements, modalities, and classical aspects.
+          {t('compat.subtitle')}
         </p>
       </section>
 
@@ -118,7 +121,7 @@ export default function CompatibilityPage() {
         <div className="compat-selectors">
           <div className="compat-field">
             <label htmlFor="compat-sign-one" className="field-label">
-              Your Sign
+              {t('compat.yourSign')}
             </label>
             <select
               id="compat-sign-one"
@@ -128,7 +131,7 @@ export default function CompatibilityPage() {
             >
               {ZODIAC_SIGNS.map((sign) => (
                 <option key={sign.id} value={sign.id}>
-                  {sign.name} ({sign.element} · {sign.dateRange})
+                  {getSignLabel(sign.id, lang)} ({getElementLabel(sign.element, lang)} · {sign.dateRange})
                 </option>
               ))}
             </select>
@@ -146,7 +149,7 @@ export default function CompatibilityPage() {
 
           <div className="compat-field">
             <label htmlFor="compat-sign-two" className="field-label">
-              Their Sign
+              {t('compat.theirSign')}
             </label>
             <select
               id="compat-sign-two"
@@ -156,7 +159,7 @@ export default function CompatibilityPage() {
             >
               {ZODIAC_SIGNS.map((sign) => (
                 <option key={sign.id} value={sign.id}>
-                  {sign.name} ({sign.element} · {sign.dateRange})
+                  {getSignLabel(sign.id, lang)} ({getElementLabel(sign.element, lang)} · {sign.dateRange})
                 </option>
               ))}
             </select>
@@ -166,12 +169,12 @@ export default function CompatibilityPage() {
         {activeChart && (
           <div className="compat-profile-extras">
             <p className="compat-extras-title">
-              Optional Birth-Chart Layer (using your Cosmic Profile)
+              {t('compatExtra.optionalLayerTitle')}
             </p>
             <div className="compat-extras-grid">
               <div>
                 <label htmlFor="compat-partner-moon" className="field-label">
-                  Their Moon Sign (Optional)
+                  {t('compatExtra.theirMoon')}
                 </label>
                 <select
                   id="compat-partner-moon"
@@ -179,17 +182,17 @@ export default function CompatibilityPage() {
                   value={partnerMoon}
                   onChange={(e) => setPartnerMoon(e.target.value)}
                 >
-                  <option value="">Not provided</option>
+                  <option value="">{t('compatExtra.notProvided')}</option>
                   {ZODIAC_SIGNS.map((sign) => (
                     <option key={`pm-${sign.id}`} value={sign.id}>
-                      {sign.name}
+                      {getSignLabel(sign.id, lang)}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
                 <label htmlFor="compat-partner-rising" className="field-label">
-                  Their Rising Sign (Optional)
+                  {t('compatExtra.theirRising')}
                 </label>
                 <select
                   id="compat-partner-rising"
@@ -197,10 +200,10 @@ export default function CompatibilityPage() {
                   value={partnerRising}
                   onChange={(e) => setPartnerRising(e.target.value)}
                 >
-                  <option value="">Not provided</option>
+                  <option value="">{t('compatExtra.notProvided')}</option>
                   {ZODIAC_SIGNS.map((sign) => (
                     <option key={`pr-${sign.id}`} value={sign.id}>
-                      {sign.name}
+                      {getSignLabel(sign.id, lang)}
                     </option>
                   ))}
                 </select>
@@ -210,7 +213,7 @@ export default function CompatibilityPage() {
         )}
 
         <button type="submit" className="primary-cosmic-btn">
-          Discover Compatibility
+          {t('compat.discoverBtn')}
         </button>
 
         {!activeChart && (
@@ -234,7 +237,9 @@ export default function CompatibilityPage() {
         )}
       </form>
 
-      {result && (
+      {result && (() => {
+        const displayResult = localizeCompatibility(result, lang);
+        return (
         <section
           className="compat-results"
           aria-live="polite"
@@ -250,20 +255,20 @@ export default function CompatibilityPage() {
                     className="zodiac-glyph"
                   />
                 </div>
-                <span className="pair-sign-name">{result.signs[0].name}</span>
+                <span className="pair-sign-name">{getSignLabel(result.signs[0].id, lang)}</span>
                 <span className="pair-sign-meta">
-                  {result.signs[0].element} · {result.signs[0].modality}
+                  {getElementLabel(result.signs[0].element, lang)} · {result.signs[0].modality}
                 </span>
               </div>
 
               <div className="pair-center-score">
                 <ScoreRing
                   score={result.scores.overall}
-                  label="Overall compatibility"
+                  label={t('compat.overall')}
                   size={136}
                   accent="var(--accent-gold)"
                 />
-                <span className="score-label-badge">{result.scoreLabel}</span>
+                <span className="score-label-badge">{displayResult.scoreLabel}</span>
               </div>
 
               <div className="pair-sign">
@@ -274,83 +279,83 @@ export default function CompatibilityPage() {
                     className="zodiac-glyph"
                   />
                 </div>
-                <span className="pair-sign-name">{result.signs[1].name}</span>
+                <span className="pair-sign-name">{getSignLabel(result.signs[1].id, lang)}</span>
                 <span className="pair-sign-meta">
-                  {result.signs[1].element} · {result.signs[1].modality}
+                  {getElementLabel(result.signs[1].element, lang)} · {result.signs[1].modality}
                 </span>
               </div>
             </div>
 
             <div className="compat-aspect-strip">
               <span className="meta-pill">
-                Aspect: {result.aspect.name} ({result.aspect.angle})
+                {t('compatExtra.aspectLabel')}: {result.aspect.name} ({result.aspect.angle})
               </span>
-              <span className="meta-pill">Theme: {result.aspect.theme}</span>
+              <span className="meta-pill">{t('compatExtra.themeLabel')}: {displayResult.aspect.theme}</span>
               {result.sharedRuler && (
                 <span className="meta-pill">
-                  Shared Ruler: {result.sharedRuler}
+                  {t('compatExtra.sharedRuler')}: {result.sharedRuler}
                 </span>
               )}
             </div>
 
             <h2 id="compat-result-heading" className="compat-summary">
-              {result.summary}
+              {displayResult.summary}
             </h2>
-            <p className="compat-modality-note">{result.modalityNote}</p>
+            <p className="compat-modality-note">{displayResult.modalityNote}</p>
 
             <div className="subscores-grid">
               <div className="subscore-card">
                 <ScoreRing
                   score={result.scores.love}
-                  label="Love compatibility"
+                  label={t('compat.love')}
                   size={96}
                   accent="#d9956e"
                 />
-                <h3>Love</h3>
+                <h3>{t('compat.love')}</h3>
               </div>
               <div className="subscore-card">
                 <ScoreRing
                   score={result.scores.friendship}
-                  label="Friendship compatibility"
+                  label={t('compat.friendship')}
                   size={96}
                   accent="var(--accent-lavender)"
                 />
-                <h3>Friendship</h3>
+                <h3>{t('compat.friendship')}</h3>
               </div>
               <div className="subscore-card">
                 <ScoreRing
                   score={result.scores.communication}
-                  label="Communication compatibility"
+                  label={t('compat.communication')}
                   size={96}
                   accent="#7eb2cf"
                 />
-                <h3>Communication</h3>
+                <h3>{t('compat.communication')}</h3>
               </div>
             </div>
           </div>
 
           <div className="compat-details-grid">
             <article className="insight-card">
-              <h3 className="insight-title">Strengths of This Pairing</h3>
+              <h3 className="insight-title">{t('compat.strengths')}</h3>
               <ul className="insight-list">
-                {result.strengths.map((item, idx) => (
+                {displayResult.strengths.map((item, idx) => (
                   <li key={`str-${idx}`}>{item}</li>
                 ))}
               </ul>
             </article>
 
             <article className="insight-card">
-              <h3 className="insight-title">Potential Challenges</h3>
+              <h3 className="insight-title">{t('compat.challenges')}</h3>
               <ul className="insight-list">
-                {result.challenges.map((item, idx) => (
+                {displayResult.challenges.map((item, idx) => (
                   <li key={`chal-${idx}`}>{item}</li>
                 ))}
               </ul>
             </article>
 
             <article className="insight-card insight-card-wide">
-              <h3 className="insight-title">Cosmic Advice</h3>
-              <p className="insight-advice">{result.advice}</p>
+              <h3 className="insight-title">{t('compat.advice')}</h3>
+              <p className="insight-advice">{displayResult.advice}</p>
             </article>
           </div>
 
@@ -361,7 +366,7 @@ export default function CompatibilityPage() {
               onClick={handleSaveReport}
               disabled={savingReport}
             >
-              {savingReport ? 'Saving report…' : 'Save Report'}
+              {savingReport ? t('common.saving') : t('compat.saveReport')}
             </button>
             {saveFeedback && (
               <p className="feature-save-feedback" role="status">
@@ -372,46 +377,46 @@ export default function CompatibilityPage() {
 
           {extendedComparison && (
             <section className="table-card compat-extended-card" aria-label="Birth chart compatibility layers">
-              <h3 className="insight-title">Personalised Chart Layers</h3>
+              <h3 className="insight-title">{t('compatExtra.layersTitle')}</h3>
               <div className="compat-layers-grid">
                 <div className="layer-box">
-                  <span className="upcoming-label">Moon-Sign Synergy</span>
+                  <span className="upcoming-label">{t('compatExtra.moonSynergy')}</span>
                   {extendedComparison.moonComparison ? (
                     <>
                       <strong>
                         {extendedComparison.moonComparison.scores.overall}/100 ·{' '}
-                        {extendedComparison.moonComparison.signs[0].name} &amp;{' '}
-                        {extendedComparison.moonComparison.signs[1].name}
+                        {getSignLabel(extendedComparison.moonComparison.signs[0].id, lang)} &amp;{' '}
+                        {getSignLabel(extendedComparison.moonComparison.signs[1].id, lang)}
                       </strong>
-                      <p>{extendedComparison.moonComparison.summary}</p>
+                      <p>{localizeCompatibility(extendedComparison.moonComparison, lang).summary}</p>
                     </>
                   ) : extendedComparison.userMoonUncertain ? (
-                    <p>Your Moon sign is uncertain without a birth time.</p>
+                    <p>{t('compatExtra.userMoonUncertain')}</p>
                   ) : (
-                    <p>Select their Moon sign above to compare emotional compatibility.</p>
+                    <p>{t('compatExtra.selectTheirMoon')}</p>
                   )}
                 </div>
 
                 <div className="layer-box">
-                  <span className="upcoming-label">Rising-Sign Synergy</span>
+                  <span className="upcoming-label">{t('compatExtra.risingSynergy')}</span>
                   {extendedComparison.risingComparison ? (
                     <>
                       <strong>
                         {extendedComparison.risingComparison.scores.overall}/100 ·{' '}
-                        {extendedComparison.risingComparison.signs[0].name} &amp;{' '}
-                        {extendedComparison.risingComparison.signs[1].name}
+                        {getSignLabel(extendedComparison.risingComparison.signs[0].id, lang)} &amp;{' '}
+                        {getSignLabel(extendedComparison.risingComparison.signs[1].id, lang)}
                       </strong>
-                      <p>{extendedComparison.risingComparison.summary}</p>
+                      <p>{localizeCompatibility(extendedComparison.risingComparison, lang).summary}</p>
                     </>
                   ) : extendedComparison.userRisingMissing ? (
-                    <p>Add your birth time in My Cosmic Profile to unlock Rising comparisons.</p>
+                    <p>{t('compatExtra.addBirthTimeRising')}</p>
                   ) : (
-                    <p>Select their Rising sign above to compare outward rhythm.</p>
+                    <p>{t('compatExtra.selectTheirRising')}</p>
                   )}
                 </div>
 
                 <div className="layer-box">
-                  <span className="upcoming-label">Venus &amp; Mars (Your Profile)</span>
+                  <span className="upcoming-label">{t('compatExtra.venusMarsLabel')}</span>
                   <p>
                     Your Venus in{' '}
                     <strong>
@@ -428,7 +433,7 @@ export default function CompatibilityPage() {
                     . For full two-chart Venus, Mars, and planetary aspect
                     synastry,{' '}
                     <Link to="/synastry" className="legal-inline-link">
-                      compare both birth charts in Synastry →
+                      {t('compatExtra.synastryLinkText')}
                     </Link>
                   </p>
                 </div>
@@ -436,9 +441,10 @@ export default function CompatibilityPage() {
             </section>
           )}
 
-          <p className="feature-disclaimer">{result.disclaimer}</p>
+          <p className="feature-disclaimer">{displayResult.disclaimer}</p>
         </section>
-      )}
+        );
+      })()}
     </div>
   );
 }

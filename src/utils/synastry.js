@@ -293,12 +293,10 @@ export function buildSynastryReport({
 
     const summary =
       matching.length > 0
-        ? `Based on ${matching.length} calculated cross-chart ${
-            matching.length === 1 ? 'aspect' : 'aspects'
-          }, led by ${matching[0].bodyA} ${matching[0].aspectSymbol} ${matching[0].bodyB} (${matching[0].orb.toFixed(1)}° orb).`
+        ? matching[0].interpretation
         : hasMoonUncertainty
-        ? 'No verified aspects could be listed in this section because birth time uncertainty affects the Moon placement.'
-        : `No major cross-chart aspects fell within the configured orb for ${catDef.title.toLowerCase()}. Traditional astrology treats quiet sections as neutral space shaped by everyday choices rather than a deficit.`;
+        ? 'Needs an exact birth time before this emotional area can be read reliably.'
+        : `Nothing unusually strong presses on ${catDef.title.toLowerCase()} here—everyday choices set the tone.`;
 
     return {
       id: catDef.id,
@@ -313,24 +311,22 @@ export function buildSynastryReport({
     };
   });
 
-  // Natural strengths: tightest harmonious/blended personal & social aspects
   const strengths = aspects
     .filter((a) => a.tone === 'harmonious' || a.tone === 'blended')
     .slice(0, 5)
     .map((a) => ({
       id: a.id,
-      heading: `${personALabel}’s ${a.bodyA} ${a.aspectSymbol} ${personBLabel}’s ${a.bodyB} (${a.orb.toFixed(1)}° orb)`,
+      heading: `${a.bodyA} & ${a.bodyB}`,
       detail: a.interpretation,
       category: a.category,
     }));
 
-  // Potential friction points: tightest dynamic aspects (square/opposition)
   const frictionPoints = aspects
     .filter((a) => a.tone === 'dynamic')
     .slice(0, 5)
     .map((a) => ({
       id: a.id,
-      heading: `${personALabel}’s ${a.bodyA} ${a.aspectSymbol} ${personBLabel}’s ${a.bodyB} (${a.orb.toFixed(1)}° orb)`,
+      heading: `${a.bodyA} & ${a.bodyB}`,
       detail: a.interpretation,
       category: a.category,
     }));
@@ -351,10 +347,8 @@ export function buildSynastryReport({
 
   const overview =
     aspects.length === 0
-      ? `No cross-chart planetary pairs fell within the configured synastry orbs between ${personALabel} and ${personBLabel}. That does not indicate a lack of connection—it simply means their primary planets form wider angles outside the major Ptolemaic orbs.`
-      : `${aspects.length} major cross-chart ${
-          aspects.length === 1 ? 'aspect was' : 'aspects were'
-        } calculated between ${personALabel} and ${personBLabel}: ${toneCounts.harmonious} flowing/supportive, ${toneCounts.blended} blended/conjunction, and ${toneCounts.dynamic} dynamic/mirroring. Rather than predicting outcomes, these patterns offer a symbolic lens for noticing natural rapport and moments requiring care.`;
+      ? `No tight planetary links show up between ${personALabel} and ${personBLabel}. That does not mean a weak bond—everyday habits and choices simply carry more of the story.`
+      : `${toneCounts.harmonious + toneCounts.blended} patterns flow easily between ${personALabel} and ${personBLabel}, alongside ${toneCounts.dynamic} spots that ask for patience and clearer communication.`;
 
   // Save-ready payload shaped for future opt-in Supabase persistence (`synastry_reports`).
   // Never automatically transmitted or persisted to localStorage.

@@ -16,6 +16,7 @@ import { formatApiReadingDate, getKolkataDateKey } from '../utils/dateUtils.js';
 import { calculateNatalChart } from '../utils/birthChart.js';
 import { useCosmic } from '../context/CosmicContext.jsx';
 import { useUserData } from '../context/UserDataContext.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -57,6 +58,7 @@ function buildCalendarGridCells(year, monthIndex) {
 export default function CosmicCalendarPage() {
   const { now, activeChart } = useCosmic();
   const { birthProfile } = useUserData();
+  const { t } = useLanguage();
 
   const todayYM = useMemo(() => getKolkataYearMonth(now), [now]);
   const todayKey = useMemo(() => getKolkataDateKey(now), [now]);
@@ -158,12 +160,12 @@ export default function CosmicCalendarPage() {
           <span className="ornament-star">✦</span>
           <span className="ornament-line" />
         </div>
-        <p className="page-eyebrow">Sky Ephemeris · IST</p>
+        <p className="page-eyebrow">{t('calendar.eyebrow')}</p>
         <h1 id="cc-heading" className="page-title">
-          Cosmic Calendar
+          {t('calendar.title')}
         </h1>
         <p className="page-subtitle">
-          Monthly lunar quarters, sign ingresses, retrograde stations, and major aspects.
+          {t('calendar.subtitle')}
         </p>
       </section>
 
@@ -176,7 +178,7 @@ export default function CosmicCalendarPage() {
             onClick={() => shiftMonth(-1)}
             aria-label="Previous month"
           >
-            ← Prev
+            {t('common.prev')}
           </button>
           <h2 className="cc-month-heading">{monthTitle}</h2>
           <button
@@ -185,14 +187,14 @@ export default function CosmicCalendarPage() {
             onClick={() => shiftMonth(1)}
             aria-label="Next month"
           >
-            Next →
+            {t('common.next')}
           </button>
           <button
             type="button"
             className="secondary-cosmic-btn"
             onClick={handleJumpToday}
           >
-            Today
+            {t('common.today')}
           </button>
         </div>
 
@@ -329,11 +331,7 @@ export default function CosmicCalendarPage() {
         )}
       </section>
 
-      <p className="feature-disclaimer">
-        Event times are calculated locally in India Standard Time (IST).
-        Traditional meanings are offered separately for reflection and
-        entertainment.
-      </p>
+      <p className="feature-disclaimer">{t('calendar.disclaimer')}</p>
     </div>
   );
 }

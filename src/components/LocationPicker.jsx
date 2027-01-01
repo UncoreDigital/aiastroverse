@@ -9,6 +9,7 @@ import {
   searchCuratedLocations,
   searchLocations,
 } from '../services/locationSearchService.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 const TYPE_FILTERS = [
   { id: 'all', label: 'All' },
@@ -43,6 +44,7 @@ export default function LocationPicker({
   showFilterPills = true,
   inputClassName = 'cosmic-input',
 }) {
+  const { t } = useLanguage();
   const [typeFilter, setTypeFilter] = useState('all');
   const [asyncState, setAsyncState] = useState({
     queryKey: '',
@@ -158,8 +160,8 @@ export default function LocationPicker({
         placeholder={
           placeholder ||
           (isIndia
-            ? 'Search city, town, village, locality, taluka, or district…'
-            : `Search cities in ${country}…`)
+            ? t('loc.placeholderIndia')
+            : t('loc.placeholderOther', { country }))
         }
         onChange={(e) => {
           onQueryChange(e.target.value);
@@ -279,22 +281,20 @@ export default function LocationPicker({
                 );
               })
             ) : asyncState.isLoading ? (
-              <p className="city-empty-note">Searching villages &amp; localities…</p>
+              <p className="city-empty-note">{t('loc.searching')}</p>
             ) : asyncState.needsMoreChars > 0 ? (
               <p className="city-empty-note">
-                Type {asyncState.needsMoreChars} more letter
-                {asyncState.needsMoreChars > 1 ? 's' : ''} to search villages &amp; localities.
+                {t('loc.moreChars', { count: asyncState.needsMoreChars })}
               </p>
             ) : (
               <p className="city-empty-note">
-                No match found. Try a nearby spelling, district/taluka name, or switch to
-                manual coordinates.
+                {t('loc.noMatch')}
               </p>
             )}
 
             {asyncState.hasAdminMatch && !asyncState.isLoading && (
               <p className="loc-hint-note">
-                Tip: Add a village or locality name beside a district/taluka to narrow results.
+                {t('loc.hint')}
               </p>
             )}
           </div>

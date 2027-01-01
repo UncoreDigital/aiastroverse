@@ -8,9 +8,11 @@ import {
   formatAuthError,
   validateResetPasswordForm,
 } from '../utils/authHelpers.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function ResetPasswordPage() {
   const { isAuthenticated, isLoading, updatePassword } = useAuth();
+  const { t } = useLanguage();
   const [stage, setStage] = useState('checking'); // 'checking' | 'ready' | 'invalid' | 'done'
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -166,7 +168,7 @@ export default function ResetPasswordPage() {
               <span className="spinner-core">✦</span>
             </span>
             <h1 id="reset-heading" className="auth-card-title">
-              Verifying reset link…
+              {t('reset.checking')}
             </h1>
           </div>
         )}
@@ -175,13 +177,13 @@ export default function ResetPasswordPage() {
           <div className="auth-notice-state">
             <div className="auth-notice-emblem" aria-hidden="true">✧</div>
             <h1 id="reset-heading" className="auth-card-title">
-              Reset link unavailable
+              {t('reset.invalidTitle')}
             </h1>
             <p className="auth-card-subtitle" role="alert">
               {errorMessage}
             </p>
             <Link to="/auth" className="primary-cosmic-btn auth-submit-btn">
-              Back to Sign In
+              {t('callback.returnBtn')}
             </Link>
           </div>
         )}
@@ -190,14 +192,13 @@ export default function ResetPasswordPage() {
           <div className="auth-notice-state">
             <div className="auth-notice-emblem" aria-hidden="true">✦</div>
             <h1 id="reset-heading" className="auth-card-title">
-              Password updated
+              {t('reset.doneTitle')}
             </h1>
             <p className="auth-card-subtitle">
-              Your new password has been saved. You can now continue into The
-              Cosmic Daily.
+              {t('reset.doneCopy')}
             </p>
             <Link to="/" className="primary-cosmic-btn auth-submit-btn">
-              Enter The Cosmic Daily
+              {t('reset.enterApp')}
             </Link>
           </div>
         )}
@@ -205,12 +206,12 @@ export default function ResetPasswordPage() {
         {effectiveStage === 'ready' && (
           <>
             <div className="auth-card-header">
-              <p className="page-eyebrow">Account Security</p>
+              <p className="page-eyebrow">{t('reset.eyebrow')}</p>
               <h1 id="reset-heading" className="auth-card-title">
-                Choose a new password
+                {t('reset.title')}
               </h1>
               <p className="auth-card-subtitle">
-                Enter and confirm a new password for your account.
+                {t('reset.subtitle')}
               </p>
             </div>
 
@@ -223,10 +224,10 @@ export default function ResetPasswordPage() {
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
               <PasswordField
                 id="reset-new-password"
-                label="New Password"
+                label={t('reset.newPassword')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 8 characters"
+                placeholder={t('reset.placeholder')}
                 autoComplete="new-password"
                 error={fieldErrors.password}
                 disabled={isSubmitting}
@@ -234,10 +235,10 @@ export default function ResetPasswordPage() {
 
               <PasswordField
                 id="reset-confirm-password"
-                label="Confirm New Password"
+                label={t('reset.confirmNew')}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter your new password"
+                placeholder={t('reset.reenter')}
                 autoComplete="new-password"
                 error={fieldErrors.confirmPassword}
                 disabled={isSubmitting}
@@ -248,7 +249,7 @@ export default function ResetPasswordPage() {
                 className="primary-cosmic-btn auth-submit-btn"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? 'Updating password…' : 'Update Password'}
+                {isSubmitting ? t('reset.submitting') : t('reset.submit')}
               </button>
             </form>
           </>

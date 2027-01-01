@@ -1,7 +1,6 @@
 /**
  * Structured local interpretation dataset for the Cosmic Calendar.
- * Strictly separates factual astronomy descriptions from traditional reflective
- * astrological interpretations. Zero medical, financial, or fear-based claims.
+ * Separates factual astronomy from concise, plain-English reflections.
  */
 
 export const EVENT_CATEGORIES = Object.freeze([
@@ -16,62 +15,62 @@ export const PLANET_THEMES = Object.freeze({
   sun: {
     name: 'Sun',
     symbol: '☉',
-    theme: 'vitality, clarity, and creative direction',
-    reflection: 'Where could your energy feel most authentic and steady today?',
+    theme: 'main focus and energy',
+    reflection: 'Which single priority deserves your clearest effort today?',
   },
   moon: {
     name: 'Moon',
     symbol: '☽',
-    theme: 'emotional rhythm, intuition, and comfort',
-    reflection: 'What small pause helps your nervous system feel grounded?',
+    theme: 'mood and everyday comfort',
+    reflection: 'What small break helps you reset properly?',
   },
   mercury: {
     name: 'Mercury',
     symbol: '☿',
-    theme: 'communication, learning, and everyday thinking',
-    reflection: 'Which conversation or detail benefits from a slower second look?',
+    theme: 'conversations, planning, and details',
+    reflection: 'Which message or schedule deserves a quick second check?',
   },
   venus: {
     name: 'Venus',
     symbol: '♀',
-    theme: 'affection, aesthetics, harmony, and personal values',
-    reflection: 'What simple pleasure or kind gesture brings warmth today?',
+    theme: 'closeness, comfort, and fairness',
+    reflection: 'Where would simple honesty make things feel easier?',
   },
   mars: {
     name: 'Mars',
     symbol: '♂',
-    theme: 'initiative, focus, courage, and physical momentum',
-    reflection: 'Where can calm, intentional action replace hurried urgency?',
+    theme: 'momentum, drive, and impatience',
+    reflection: 'Where can steady action replace rushing?',
   },
   jupiter: {
     name: 'Jupiter',
     symbol: '♃',
-    theme: 'curiosity, learning, growth, and perspective',
-    reflection: 'Which horizon feels inviting when you zoom out?',
+    theme: 'perspective and widening options',
+    reflection: 'What gets simpler when you zoom out?',
   },
   saturn: {
     name: 'Saturn',
     symbol: '♄',
-    theme: 'structure, patience, craft, and thoughtful boundaries',
-    reflection: 'What small routine makes your long-term goals feel lighter?',
+    theme: 'patience, limits, and steady follow-through',
+    reflection: 'Which small routine takes pressure off next week?',
   },
   uranus: {
     name: 'Uranus',
     symbol: '♅',
-    theme: 'originality, curiosity, and fresh viewpoints',
-    reflection: 'Where might a playful experiment unlock a better approach?',
+    theme: 'fresh angles and breaking stale habits',
+    reflection: 'What small change keeps a tired routine workable?',
   },
   neptune: {
     name: 'Neptune',
     symbol: '♆',
-    theme: 'imagination, empathy, artistry, and quiet wonder',
-    reflection: 'How can creative rest restore subtle clarity today?',
+    theme: 'imagination and checking assumptions',
+    reflection: 'Where do your feelings need a quick fact check?',
   },
   pluto: {
     name: 'Pluto',
     symbol: '♇',
-    theme: 'depth, honesty, renewal, and meaningful transitions',
-    reflection: 'What outdated expectation are you gently ready to simplify?',
+    theme: 'honesty and letting go of control',
+    reflection: 'What outdated habit are you ready to drop?',
   },
 });
 
@@ -80,57 +79,52 @@ export const LUNAR_EVENT_COPY = Object.freeze({
     astronomy:
       'Conjunction in ecliptic longitude between the Sun and Moon; the nearside is unlit from Earth.',
     interpretation:
-      'Traditionally viewed as a quiet starting threshold ideal for setting calm intentions and simplifying plans.',
-    reflection: 'Write down one modest intention you want to nurture over the next two weeks.',
+      'Good timing for a quiet reset—pick one practical intention instead of rewriting everything.',
+    reflection: 'Choose one realistic goal for the next two weeks.',
   },
   'first-quarter': {
     astronomy:
       'Eastern quadrature (90° elongation); the right half of the lunar disc appears illuminated in the Northern Hemisphere.',
     interpretation:
-      'Symbolically linked with active adjustment, momentum, and addressing practical steps with steady focus.',
-    reflection: 'What small course correction keeps an emerging plan on track?',
+      'Plans often hit small roadblocks here—adjust the approach and keep moving steadily.',
+    reflection: 'What small tweak keeps your current plan moving?',
   },
   'full-moon': {
     astronomy:
       'Opposition between Sun and Moon (~180° elongation); Earth lies nearly between them, lighting ~100% of the visible face.',
     interpretation:
-      'Traditionally regarded as a moment of illumination, clarity, and pausing to appreciate progress made.',
-    reflection: 'Notice what feels complete right now and what you are ready to unwind.',
+      'Feelings and loose ends show up more clearly right now—pause before making impulsive calls.',
+    reflection: 'What feels ready to wrap up cleanly this week?',
   },
   'last-quarter': {
     astronomy:
       'Western quadrature (270° elongation); the left half of the lunar disc appears illuminated in the Northern Hemisphere.',
     interpretation:
-      'Symbolically associated with rebalancing commitments, forgiving loose ends, and clearing space thoughtfully.',
-    reflection: 'What small clutter—digital, mental, or scheduled—can you gently let go of?',
+      'Better for trimming clutter and unfinished obligations than launching something brand new.',
+    reflection: 'What small task can you drop or delegate today?',
   },
 });
 
 export const ASPECT_EVENT_COPY = Object.freeze({
   conjunction: {
-    meaning:
-      'Traditionally signifies a fresh blend of both planetary themes, drawing attention and focus together.',
-    reflection: 'Notice where two areas of life invite unified intention today.',
+    meaning: 'Focus concentrates sharply—both themes show up in the same conversation or choice.',
+    reflection: 'Give your attention to one clear priority instead of splitting it.',
   },
   sextile: {
-    meaning:
-      'Traditionally seen as a supportive, open angle encouraging creative collaboration and small constructive steps.',
-    reflection: 'Lean into an easy opportunity or reach out to share an idea.',
+    meaning: 'Small helpful openings appear if you reach out or follow up lightly.',
+    reflection: 'Act on a modest tip before it passes.',
   },
   square: {
-    meaning:
-      'Traditionally frames productive tension between distinct drives—inviting flexibility and conscious choice.',
-    reflection: 'Pause before reacting and ask what thoughtful compromise serves both needs.',
+    meaning: 'Expect mild friction pushing you to adjust an assumption or pace.',
+    reflection: 'Slow down before reacting and trim competing demands.',
   },
   trine: {
-    meaning:
-      'Traditionally viewed as an easeful, flowing aspect where similar elements reinforce one another smoothly.',
-    reflection: 'Use natural momentum to advance a creative or meaningful task.',
+    meaning: 'Things run slightly smoother—good day to finish work you kept postponing.',
+    reflection: 'Use the easier footing to clear a meaningful task.',
   },
   opposition: {
-    meaning:
-      'Traditionally highlights perspective and polarity—balancing inner needs with outside viewpoints.',
-    reflection: 'Look for calm middle ground rather than choosing extremes.',
+    meaning: 'Two valid needs pull in opposite directions, asking for fair middle ground.',
+    reflection: 'Listen properly to the other side before locking into a stance.',
   },
 });
 
@@ -140,15 +134,15 @@ export const RETROGRADE_COPY = Object.freeze({
     astronomy:
       'From Earth’s vantage point, the planet’s apparent eastward drift against background stars pauses and reverses westward (an optical orbital perspective, not physical reversal).',
     interpretation:
-      'In traditional astrology, retrograde stations symbolically invite review, revision, reflection, and unhurried patience around that planet’s themes.',
-    reflection: 'Slow down slightly to review existing work, notes, or plans before starting fresh commitments.',
+      'Good cue to slow down, revise unfinished work, and double-check details before launching ahead.',
+    reflection: 'Review existing commitments before adding fresh ones.',
   },
   end: {
     label: 'Stations Direct',
     astronomy:
       'From Earth’s perspective, the planet’s apparent westward drift pauses and resumes forward eastward motion along the ecliptic.',
     interpretation:
-      'Traditionally seen as a gradual turn toward clearer forward rhythm after a period of thoughtful reassessment.',
-    reflection: 'Carry forward one insight gained during the past few weeks as you move ahead.',
+      'Stalled topics gradually loosen up—move forward using what the pause clarified.',
+    reflection: 'Carry one practical lesson forward as things pick up.',
   },
 });

@@ -1,14 +1,12 @@
 /**
- * Phase 3 — Genuine Personalised Daily Transit-to-Natal Synthesis Engine.
+ * Plain-Language Personalised Daily Transit-to-Natal Synthesis Engine.
  *
  * Strictly reuses Phase 1 (`calculateTransitsToNatal`, `SIGN_TRADITIONAL_RULER`)
  * and Phase 2 (`computeDailySkySnapshot`, `getKolkataNoonUtc`, `transitRules.js`).
  *
- * - Evaluates Sun–Pluto + Moon transits against the user's ACTUAL natal chart
- *   (including ASC & MC when birth time is known).
- * - Ranks significant influences via documented deterministic weights.
- * - Composes sections ONLY when supported by real calculated factors.
- * - Zero old static horoscope strings, zero randomness, zero fabricated houses/angles.
+ * Primary prose stays concise, human, and free of aspect/degree/orb dumps.
+ * Full mathematical provenance remains intact inside `rankedTransits` and
+ * expandable UI drawers.
  */
 
 import { getKolkataDateKey, isValidIsoDateString } from '../../utils/dateUtils.js';
@@ -22,7 +20,7 @@ import {
   SIGN_EXPRESSION_MODES,
   WHOLE_SIGN_HOUSE_FOCUS,
 } from '../interpretation/transitRules.js';
-import { withArticle } from '../interpretation/natalSynthesis.js';
+import { dedupeSentences, withArticle } from '../interpretation/copyHelpers.js';
 
 export const PERSONAL_TRANSIT_ORBS = Object.freeze({
   defaultOrbLimit: 3.5,
@@ -58,9 +56,6 @@ const NATAL_TARGET_WEIGHTS = Object.freeze({
   pluto: 1.2,
 });
 
-/**
- * Documented deterministic ranking score for a single transit-to-natal aspect.
- */
 export function scorePersonalTransit(hit, chartRulerId = null) {
   const orbScore = Math.max(0, 4.0 - hit.orb) * 3.0;
   const bodyWeight = TRANSIT_BODY_WEIGHTS[hit.transitBodyId] ?? 1.5;
@@ -79,13 +74,6 @@ export function scorePersonalTransit(hit, chartRulerId = null) {
   const approxPenalty = hit.approximate ? 2.0 : 0;
 
   return Math.round((orbScore + bodyWeight + targetWeight + rulerBonus + applyingBonus - approxPenalty) * 10) / 10;
-}
-
-function formatApplyingNote(hit) {
-  if (hit.applyingStatus === 'exact') return 'exact';
-  if (hit.applyingStatus === 'applying') return `applying, ${hit.orb}° orb`;
-  if (hit.applyingStatus === 'separating') return `separating, ${hit.orb}° orb`;
-  return `${hit.orb}° orb`;
 }
 
 function makeFactor(hit, score, rationale, limitation = null) {
@@ -113,10 +101,6 @@ function makeFactor(hit, score, rationale, limitation = null) {
   };
 }
 
-/**
- * Generates a genuinely personalised daily transit reading for a specific
- * calculated `natalChart` and Asia/Kolkata date key (`YYYY-MM-DD`).
- */
 export function buildPersonalisedDailyReading({
   natalChart,
   dateKey = getKolkataDateKey(new Date()),
@@ -137,12 +121,13 @@ export function buildPersonalisedDailyReading({
 
   const timeUnknown = Boolean(natalChart.meta?.timeUnknown);
   const ascSignIndex = natalChart.angles?.ascendant?.signIndex ?? null;
-  const chartRulerId = ascSignIndex !== null
-    ? SIGN_TRADITIONAL_RULER[natalChart.angles.ascendant.signId]
-    : SIGN_TRADITIONAL_RULER[natalChart.bigThree.sun.signId];
-  const chartRulerSource = ascSignIndex !== null ? 'Ascendant ruler' : 'Sun-sign ruler (birth time unknown)';
+  const chartRulerId =
+    ascSignIndex !== null
+      ? SIGN_TRADITIONAL_RULER[natalChart.angles.ascendant.signId]
+      : SIGN_TRADITIONAL_RULER[natalChart.bigThree.sun.signId];
+  const chartRulerSource =
+    ascSignIndex !== null ? 'Ascendant ruler' : 'Sun-sign ruler (birth time unknown)';
 
-  // Calculate Sun–Pluto + Moon transits against natal placements (+ ASC/MC when reliable)
   const rawHits = calculateTransitsToNatal(natalChart, dateUtc, {
     orbLimit: PERSONAL_TRANSIT_ORBS.defaultOrbLimit,
     includeMoonTransit: true,
@@ -152,7 +137,6 @@ export function buildPersonalisedDailyReading({
     maxResults: 32,
   });
 
-  // Apply stricter orb limits for fast Moon & slow outer planets
   const filteredHits = rawHits.filter((hit) => {
     if (hit.transitBodyId === 'moon' && hit.orb > PERSONAL_TRANSIT_ORBS.moonOrbLimit) {
       return false;
@@ -174,9 +158,9 @@ export function buildPersonalisedDailyReading({
         : null;
       const rationale = `Transiting ${hit.transitBody} (${hit.transitDegree} ${hit.transitSign}${
         hit.transitRetrograde ? ' ℞' : ''
-      }${hit.transitedHouse ? `, your House ${hit.transitedHouse}` : ''}) forms ${withArticle(
+      }${hit.transitedHouse ? `, House ${hit.transitedHouse}` : ''}) forms ${withArticle(
         hit.aspectName.toLowerCase()
-      )} (${formatApplyingNote(hit)}) to your natal ${hit.natalBody} in ${hit.natalSign}.`;
+      )} (${hit.orb}° orb${hit.applyingStatus ? `, ${hit.applyingStatus}` : ''}) to your natal ${hit.natalBody} in ${hit.natalSign}.`;
       return {
         hit,
         score,
@@ -185,7 +169,6 @@ export function buildPersonalisedDailyReading({
     })
     .sort((a, b) => b.score - a.score || a.hit.orb - b.hit.orb);
 
-  // Transiting houses (strictly computed ONLY when birth time & Ascendant are known)
   const transitingPlacementsInHouses =
     ascSignIndex !== null
       ? skySnapshot.placements.map((p) => ({
@@ -209,47 +192,25 @@ export function buildPersonalisedDailyReading({
   const sections = {};
   const lead = ranked[0] || null;
 
-  // 1. Personal Overview (always grounded in real sky + natal chart)
-  const overviewParts = [];
-  const overviewFactors = [];
-
-  if (lead) {
-    const dyn = ASPECT_DYNAMICS[lead.hit.aspectId];
-    overviewParts.push(
-      `Your strongest calculated influence today is transiting ${lead.hit.transitBody} ${lead.hit.aspectName.toLowerCase()} your natal ${lead.hit.natalBody} (${formatApplyingNote(
-        lead.hit
-      )}), ${dyn.impact}.`
-    );
-    overviewFactors.push(lead.factor);
-  } else {
-    overviewParts.push(
-      `No major transiting planets form tight aspects (within configured orbs) to your natal chart at 12:00 IST today, leaving quieter room for steady baseline routines.`
-    );
-  }
-
-  if (rulerPlacement) {
-    overviewParts.push(
-      `Your ${chartRulerSource} (${rulerPlacement.name}) travels through ${rulerPlacement.signName} (${rulerPlacement.formattedDegree}${
-        rulerPlacement.retrograde ? ' ℞' : ''
-      })${rulerHouse ? `, activating your natal ${WHOLE_SIGN_HOUSE_FOCUS[rulerHouse].name}` : ''}.`
-    );
-  }
-
-  if (moonToday) {
-    overviewParts.push(
-      `The ${skySnapshot.lunar.phaseLabel} Moon (${skySnapshot.lunar.illuminationPercent}%) sits in ${moonToday.signName}${
-        moonHouseToday ? `, colouring your natal ${WHOLE_SIGN_HOUSE_FOCUS[moonHouseToday].name}` : ''
-      }.`
-    );
-  }
+  // 1. Personal Overview (plain English, no orb/degree dump)
+  const overviewText = dedupeSentences([
+    lead
+      ? `Today’s strongest personal pull brings ${PLANET_SIGNIFICATIONS[lead.hit.transitBodyId].domain} to the front, ${ASPECT_DYNAMICS[lead.hit.aspectId].impact}.`
+      : 'Nothing unusually intense presses on your chart today, making it a solid day for steady routines.',
+    rulerHouse
+      ? `Your energy naturally circles around ${WHOLE_SIGN_HOUSE_FOCUS[rulerHouse].name}.`
+      : null,
+    moonHouseToday
+      ? `Emotionally, you will feel things most around ${WHOLE_SIGN_HOUSE_FOCUS[moonHouseToday].arena}.`
+      : `Pace favours ${skySnapshot.lunar.phaseEnergy}.`,
+  ]);
 
   sections.overview = {
-    title: 'Personal Overview',
-    text: overviewParts.join(' '),
-    factors: overviewFactors,
+    title: 'Today at a Glance',
+    text: overviewText,
+    factors: lead ? [lead.factor] : [],
   };
 
-  // Helper to construct domain sections strictly from real supporting transit hits / houses
   const buildDomain = ({ id, title, targetBodies, targetHouses, compose }) => {
     const matchingHits = ranked.filter(
       (r) =>
@@ -268,7 +229,7 @@ export function buildPersonalisedDailyReading({
     if (matchingHits.length === 0 && housePlanets.length === 0) return;
 
     const topHit = matchingHits[0] || null;
-    const text = compose(topHit, housePlanets);
+    const text = dedupeSentences(compose(topHit, housePlanets));
     const factors = matchingHits.slice(0, 3).map((m) => m.factor);
     if (factors.length === 0 && housePlanets.length > 0) {
       const p = housePlanets[0];
@@ -291,7 +252,7 @@ export function buildPersonalisedDailyReading({
         transitedHouse: p.natalHouse,
         weightScore: TRANSIT_BODY_WEIGHTS[p.id] ?? 1.5,
         approximate: false,
-        rationale: `Transiting ${p.name} moves through your natal ${WHOLE_SIGN_HOUSE_FOCUS[p.natalHouse].name} (${WHOLE_SIGN_HOUSE_FOCUS[p.natalHouse].theme}).`,
+        rationale: `${p.name} moves through your natal House ${p.natalHouse} (${WHOLE_SIGN_HOUSE_FOCUS[p.natalHouse].name}).`,
         limitation: null,
       });
     }
@@ -299,119 +260,107 @@ export function buildPersonalisedDailyReading({
     sections[id] = { title, text, factors };
   };
 
-  // 2. Career & Professional Direction
   buildDomain({
     id: 'career',
-    title: 'Career & Professional Direction',
+    title: 'Work & Decisions',
     targetBodies: ['midheaven', 'saturn', 'sun'],
     targetHouses: [10, 6],
     compose: (top, housePlanets) => {
       if (top) {
-        return `Transiting ${top.hit.transitBody} ${top.hit.aspectName.toLowerCase()} your natal ${top.hit.natalBody} (${formatApplyingNote(
-          top.hit
-        )}) spotlights ${PLANET_SIGNIFICATIONS[top.hit.transitBodyId].domain} in your professional decisions${
-          top.hit.transitedHouse ? ` via your natal ${WHOLE_SIGN_HOUSE_FOCUS[top.hit.transitedHouse].name}` : ''
-        }.`;
+        return [
+          `Work choices today centre on ${PLANET_SIGNIFICATIONS[top.hit.transitBodyId].domain}.`,
+          top.hit.aspectId === 'square' || top.hit.aspectId === 'opposition'
+            ? 'Trim competing tasks before committing to new deadlines.'
+            : 'Use the clearer footing to finish one meaningful piece of work.',
+        ];
       }
       const p = housePlanets[0];
-      return `Transiting ${p.name} in ${p.signName} moves through your natal ${WHOLE_SIGN_HOUSE_FOCUS[p.natalHouse].name} (${WHOLE_SIGN_HOUSE_FOCUS[p.natalHouse].theme}), highlighting ${withArticle(
-        SIGN_EXPRESSION_MODES[p.signId].style
-      )} work rhythm.`;
+      return [
+        `Keep your work rhythm ${SIGN_EXPRESSION_MODES[p.signId].style} around ${WHOLE_SIGN_HOUSE_FOCUS[p.natalHouse].arena}.`,
+      ];
     },
   });
 
-  // 3. Relationships
   buildDomain({
     id: 'relationships',
-    title: 'Relationships',
+    title: 'People & Relationships',
     targetBodies: ['venus', 'moon', 'mars', 'ascendant'],
     targetHouses: [7, 5, 11],
     compose: (top, housePlanets) => {
       if (top) {
-        return `Transiting ${top.hit.transitBody} ${top.hit.aspectName.toLowerCase()} your natal ${top.hit.natalBody} (${formatApplyingNote(
-          top.hit
-        )}) brings ${PLANET_SIGNIFICATIONS[top.hit.transitBodyId].shortRole} into dialogue with your relational style—${ASPECT_DYNAMICS[top.hit.aspectId].guidance}.`;
+        return [
+          `Close conversations highlight ${PLANET_SIGNIFICATIONS[top.hit.transitBodyId].shortRole} today—${ASPECT_DYNAMICS[top.hit.aspectId].guidance}.`,
+        ];
       }
       const p = housePlanets[0];
-      return `Transiting ${p.name} in ${p.signName} activates your natal ${WHOLE_SIGN_HOUSE_FOCUS[p.natalHouse].name} (${WHOLE_SIGN_HOUSE_FOCUS[p.natalHouse].theme}).`;
+      return [
+        `Notice how energy flows around ${WHOLE_SIGN_HOUSE_FOCUS[p.natalHouse].arena} with the people closest to you.`,
+      ];
     },
   });
 
-  // 4. Money & Resources
   buildDomain({
     id: 'money',
-    title: 'Money & Resources',
+    title: 'Money & Priorities',
     targetBodies: ['venus', 'jupiter', 'saturn'],
     targetHouses: [2, 8],
     compose: (top, housePlanets) => {
       if (top) {
-        return `Transiting ${top.hit.transitBody} ${top.hit.aspectName.toLowerCase()} your natal ${top.hit.natalBody} (${formatApplyingNote(
-          top.hit
-        )}) encourages mindful choices around value, budgets, and durable commitments.`;
+        return [
+          'Double-check commitments around spending, sharing, or long-term value before saying yes.',
+        ];
       }
       const p = housePlanets[0];
-      return `Transiting ${p.name} moves through your natal ${WHOLE_SIGN_HOUSE_FOCUS[p.natalHouse].name} (${WHOLE_SIGN_HOUSE_FOCUS[p.natalHouse].theme}), emphasising ${PLANET_SIGNIFICATIONS[p.id].shortRole}.`;
+      return [
+        `Practical choices around ${WHOLE_SIGN_HOUSE_FOCUS[p.natalHouse].arena} respond well to calm planning.`,
+      ];
     },
   });
 
-  // 5. Emotional Wellbeing & Reflection
   buildDomain({
     id: 'wellbeing',
-    title: 'Emotional Wellbeing & Reflection',
+    title: 'Energy & Rest',
     targetBodies: ['moon', 'neptune'],
     targetHouses: [4, 12],
-    compose: (top, housePlanets) => {
-      if (top) {
-        return `Transiting ${top.hit.transitBody} ${top.hit.aspectName.toLowerCase()} your natal ${top.hit.natalBody} (${formatApplyingNote(
-          top.hit
-        )}) heightens emotional attentiveness${
-          top.hit.approximate ? ' (note: natal Moon timing is approximate without birth time)' : ''
-        }; pace obligations gently.`;
-      }
-      const p = housePlanets[0];
-      return `Transiting ${p.name} highlights your natal ${WHOLE_SIGN_HOUSE_FOCUS[p.natalHouse].name} (${WHOLE_SIGN_HOUSE_FOCUS[p.natalHouse].theme}), supporting quiet reflection and rest.`;
-    },
+    compose: (top) => [
+      top
+        ? 'Your patience with noise may run thinner than usual—keep obligations lighter where you can.'
+        : 'Give yourself a quiet stretch tonight to reset properly.',
+    ],
   });
 
-  // 6. Growth & Opportunities (only supportive/blended ranked hits or H9)
   const supportiveHits = ranked.filter(
     (r) => r.hit.aspectId === 'trine' || r.hit.aspectId === 'sextile' || r.hit.aspectId === 'conjunction'
   );
   if (supportiveHits.length > 0) {
     const topSup = supportiveHits[0];
     sections.growth = {
-      title: 'Growth & Opportunities',
-      text: `Supportive contact: transiting ${topSup.hit.transitBody} ${topSup.hit.aspectName.toLowerCase()} your natal ${topSup.hit.natalBody} (${formatApplyingNote(
-        topSup.hit
-      )}) opens constructive room for ${PLANET_SIGNIFICATIONS[topSup.hit.transitBodyId].domain}.`,
+      title: 'Where Things Come Easier',
+      text: `Momentum opens up naturally around ${PLANET_SIGNIFICATIONS[topSup.hit.transitBodyId].domain}. Take advantage of it instead of saving everything for later.`,
       factors: supportiveHits.slice(0, 2).map((s) => s.factor),
     };
   }
 
-  // 7. Challenges & Areas Requiring Attention (only challenging squares/oppositions)
   const tenseHits = ranked.filter(
     (r) => r.hit.aspectId === 'square' || r.hit.aspectId === 'opposition'
   );
   if (tenseHits.length > 0) {
     const topTense = tenseHits[0];
     sections.challenges = {
-      title: 'Challenges & Areas Requiring Attention',
-      text: `Transiting ${topTense.hit.transitBody} ${topTense.hit.aspectName.toLowerCase()} your natal ${topTense.hit.natalBody} (${formatApplyingNote(
-        topTense.hit
-      )}) creates productive tension—${ASPECT_DYNAMICS[topTense.hit.aspectId].guidance}.`,
+      title: 'What to Watch For',
+      text: `Expect mild friction around ${PLANET_SIGNIFICATIONS[topTense.hit.transitBodyId].shortRole}—${ASPECT_DYNAMICS[topTense.hit.aspectId].guidance}.`,
       factors: tenseHits.slice(0, 2).map((t) => t.factor),
     };
   }
 
-  // 8. Practical Guidance
   const guidanceCue = lead
     ? ASPECT_DYNAMICS[lead.hit.aspectId].guidance
     : rulerPlacement
     ? SIGN_EXPRESSION_MODES[rulerPlacement.signId].cue
-    : 'keep focus grounded and uncluttered';
+    : 'keep focus uncluttered';
   sections.guidance = {
-    title: 'Practical Guidance',
-    text: `Anchor today’s ${skySnapshot.lunar.phaseLabel} rhythm (${skySnapshot.lunar.phaseEnergy}) with a deliberate step to ${guidanceCue}.`,
+    title: 'Best Move Today',
+    text: `${guidanceCue[0].toUpperCase()}${guidanceCue.slice(1)}.`,
     factors: lead ? [lead.factor] : [],
   };
 
@@ -437,15 +386,15 @@ export function buildPersonalisedDailyReading({
     rankedTransits: ranked.map((r) => r.factor),
     limitations: timeUnknown
       ? [
-          'Birth time is unknown: Ascendant, Midheaven, natal Whole Sign Houses, and angle transits are intentionally omitted.',
+          'Without a birth time, life-area emphasis and exact timing nuances are omitted rather than guessed.',
           natalChart.placementMap?.moon?.signUncertain
-            ? 'Moon changed zodiac signs on the birth date: natal Moon transits are excluded.'
-            : 'Natal Moon transits use local noon (~±6.6° approximate degree).',
+            ? 'Your Moon shifted signs on your birth date, so Moon-specific notes are excluded.'
+            : 'Emotional timing is approximate without a birth time.',
         ]
       : natalChart.angles?.highLatitudeWarning
       ? [natalChart.angles.highLatitudeNote]
       : [],
     disclaimer:
-      'Transit angles, orbs, applying/separating states, and houses are calculated locally via astronomy-engine. Interpretations represent traditional Western astrology for self-reflection—not scientific predictions or guaranteed events.',
+      'Calculated locally from your birth chart and current sky positions. Offered for personal reflection, not guaranteed events.',
   };
 }

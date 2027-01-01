@@ -1,18 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { EXPLORE_LINKS, MY_SPACE_LINKS } from '../data/siteRoutes.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
+import LanguageSwitcher from '../i18n/LanguageSwitcher.jsx';
 
 function NavDropdown({ id, label, items, activeGroupPaths }) {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
   const buttonRef = useRef(null);
+  const itemRefs = useRef([]);
   const hoverOpenedAtRef = useRef(0);
   const closeTimerRef = useRef(null);
 
-  const isGroupActive = activeGroupPaths.some((prefix) =>
-    pathname === prefix || pathname.startsWith(`${prefix}/`)
+  const isGroupActive = activeGroupPaths.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
 
   const cancelCloseTimer = () => {
@@ -22,7 +24,6 @@ function NavDropdown({ id, label, items, activeGroupPaths }) {
     }
   };
 
-  // Close dropdown when route changes.
   useEffect(() => {
     cancelCloseTimer();
     setOpen(false);
@@ -30,7 +31,6 @@ function NavDropdown({ id, label, items, activeGroupPaths }) {
 
   useEffect(() => () => cancelCloseTimer(), []);
 
-  // Close dropdown on outside click or Escape key.
   useEffect(() => {
     if (!open) return undefined;
 
@@ -56,6 +56,32 @@ function NavDropdown({ id, label, items, activeGroupPaths }) {
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [open]);
+
+  const focusItem = (index) => {
+    const count = items.length;
+    if (!count) return;
+    const target = ((index % count) + count) % count;
+    itemRefs.current[target]?.focus();
+  };
+
+  const handleItemKeyDown = (event, index) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      focusItem(index + 1);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      focusItem(index - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      focusItem(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      focusItem(items.length - 1);
+    } else if (event.key === 'Tab') {
+      cancelCloseTimer();
+      setOpen(false);
+    }
+  };
 
   return (
     <div
@@ -85,7 +111,6 @@ function NavDropdown({ id, label, items, activeGroupPaths }) {
         aria-haspopup="menu"
         aria-controls={`${id}-menu`}
         onClick={() => {
-          // If mouseenter just opened the menu moments ago, keep it open rather than immediately closing it.
           if (open && Date.now() - hoverOpenedAtRef.current < 300) {
             hoverOpenedAtRef.current = 0;
             return;
@@ -96,10 +121,11 @@ function NavDropdown({ id, label, items, activeGroupPaths }) {
           if (event.key === 'ArrowDown') {
             event.preventDefault();
             setOpen(true);
-            window.requestAnimationFrame(() => {
-              const firstLink = containerRef.current?.querySelector('a');
-              firstLink?.focus();
-            });
+            window.requestAnimationFrame(() => focusItem(0));
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            setOpen(true);
+            window.requestAnimationFrame(() => focusItem(items.length - 1));
           }
         }}
       >
@@ -125,14 +151,19 @@ function NavDropdown({ id, label, items, activeGroupPaths }) {
           role="menu"
           aria-labelledby={`${id}-trigger`}
         >
-          {items.map((item) => (
+          {items.map((item, idx) => (
             <NavLink
               key={item.to}
+              ref={(el) => {
+                itemRefs.current[idx] = el;
+              }}
               to={item.to}
               role="menuitem"
               className={({ isActive }) =>
                 `dropdown-item-link ${isActive ? 'is-active' : ''}`
               }
+              onClick={() => setOpen(false)}
+              onKeyDown={(event) => handleItemKeyDown(event, idx)}
             >
               <span className="dropdown-item-title">{item.label}</span>
               <span className="dropdown-item-desc">{item.desc}</span>
@@ -146,6 +177,7 @@ function NavDropdown({ id, label, items, activeGroupPaths }) {
 
 function AccountMenu({ onSignOut, signingOut, displayName, email, initials }) {
   const { pathname } = useLocation();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
   const triggerRef = useRef(null);
@@ -186,7 +218,7 @@ function AccountMenu({ onSignOut, signingOut, displayName, email, initials }) {
         className="account-trigger"
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label={`Account menu for ${displayName}`}
+        aria-label={`${t('nav.accountMenu')}: ${displayName}`}
         onClick={() => setOpen((prev) => !prev)}
       >
         <span className="account-avatar" aria-hidden="true">
@@ -196,16 +228,30 @@ function AccountMenu({ onSignOut, signingOut, displayName, email, initials }) {
       </button>
 
       {open && (
-        <div className="account-dropdown" role="menu" aria-label="Account options">
+        <div
+          className="account-dropdown"
+          role="menu"
+          aria-label={t('nav.accountOptions')}
+        >
           <div className="account-identity">
             <span className="account-identity-name">{displayName}</span>
             {email && <span className="account-identity-email">{email}</span>}
           </div>
-          <Link to="/my-cosmic-space" role="menuitem" className="account-menu-item">
-            My Cosmic Space
+          <Link
+            to="/my-cosmic-space"
+            role="menuitem"
+            className="account-menu-item"
+            onClick={() => setOpen(false)}
+          >
+            {t('nav.spaceDashboard')}
           </Link>
-          <Link to="/birth-chart" role="menuitem" className="account-menu-item">
-            My Cosmic Profile
+          <Link
+            to="/birth-chart"
+            role="menuitem"
+            className="account-menu-item"
+            onClick={() => setOpen(false)}
+          >
+            {t('nav.profileLink')}
           </Link>
           <button
             type="button"
@@ -214,7 +260,7 @@ function AccountMenu({ onSignOut, signingOut, displayName, email, initials }) {
             onClick={onSignOut}
             disabled={signingOut}
           >
-            {signingOut ? 'Signing out…' : 'Sign out'}
+            {signingOut ? t('common.signingOut') : t('common.signOut')}
           </button>
         </div>
       )}
@@ -222,18 +268,46 @@ function AccountMenu({ onSignOut, signingOut, displayName, email, initials }) {
   );
 }
 
-const TOP_LEVEL_PATHS = new Set(['/', '/explore', '/palm-reading', '/my-cosmic-space', '/vedic']);
+const TOP_LEVEL_PATHS = new Set([
+  '/',
+  '/explore',
+  '/palm-reading',
+  '/my-cosmic-space',
+  '/vedic',
+]);
 
 export default function Header() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated, displayName, email, initials, signOut } = useAuth();
+  const { t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
   const showMobileBack = !TOP_LEVEL_PATHS.has(pathname);
 
-  // Ensure mobile menu closes automatically after navigation.
+  const exploreItems = useMemo(
+    () => [
+      { to: '/compatibility', label: t('nav.compatibility'), desc: t('nav.descCompat') },
+      { to: '/synastry', label: t('nav.synastry'), desc: t('nav.descSynastry') },
+      { to: '/tarot', label: t('nav.tarot'), desc: t('nav.descTarot') },
+      { to: '/moon', label: t('nav.moonCalendar'), desc: t('nav.descMoon') },
+      { to: '/cosmic-calendar', label: t('nav.cosmicCalendar'), desc: t('nav.descCalendar') },
+      { to: '/learn', label: t('nav.academy'), desc: t('nav.descAcademy') },
+    ],
+    [t]
+  );
+
+  const mySpaceItems = useMemo(
+    () => [
+      { to: '/my-cosmic-space', label: t('nav.spaceDashboard'), desc: t('nav.descSpace') },
+      { to: '/birth-chart', label: t('nav.birthChart'), desc: t('nav.descBirthChart') },
+      { to: '/journal', label: t('nav.journal'), desc: t('nav.descJournal') },
+      { to: '/year-ahead', label: t('nav.yearAhead'), desc: t('nav.descYearAhead') },
+    ],
+    [t]
+  );
+
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
@@ -263,7 +337,7 @@ export default function Header() {
               type="button"
               className="mobile-back-btn"
               onClick={handleBack}
-              aria-label="Go back"
+              aria-label={t('common.back')}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M15 18l-6-6 6-6" />
@@ -271,7 +345,7 @@ export default function Header() {
             </button>
           )}
 
-          <Link to="/" className="brand" aria-label="The Cosmic Daily home">
+          <Link to="/" className="brand" aria-label={t('common.brand')}>
             <span className="brand-mark" aria-hidden="true">
               <svg viewBox="0 0 36 36" fill="none">
                 <circle
@@ -292,72 +366,51 @@ export default function Header() {
                 />
               </svg>
             </span>
-            <span className="brand-name">The Cosmic Daily</span>
+            <span className="brand-name">{t('common.brand')}</span>
           </Link>
         </div>
 
         <nav className="header-nav" aria-label="Primary navigation">
           <div className="nav-links-desktop">
             <NavLink
-              to="/"
-              end
-              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
-            >
-              Home
-            </NavLink>
-
-            <NavLink
               to="/palm-reading"
               className={({ isActive }) => `nav-link nav-link-palm ${isActive ? 'is-active' : ''}`}
             >
-              Palm Reader
+              {t('nav.palmReader')}
             </NavLink>
 
             <NavLink
               to="/vedic"
               className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
             >
-              Vedic
+              {t('nav.vedic')}
             </NavLink>
 
             <NavLink
               to="/horoscope"
               className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
             >
-              Horoscope
+              {t('nav.horoscope')}
             </NavLink>
 
             <NavDropdown
               id="explore-astrology"
-              label="Explore Astrology"
-              items={EXPLORE_LINKS}
-              activeGroupPaths={EXPLORE_LINKS.map((item) => item.to)}
+              label={t('nav.exploreAstrology')}
+              items={exploreItems}
+              activeGroupPaths={exploreItems.map((item) => item.to)}
             />
 
             <NavDropdown
               id="my-cosmic-space"
-              label="My Cosmic Space"
-              items={MY_SPACE_LINKS}
-              activeGroupPaths={MY_SPACE_LINKS.map((item) => item.to)}
+              label={t('nav.myCosmicSpace')}
+              items={mySpaceItems}
+              activeGroupPaths={mySpaceItems.map((item) => item.to)}
             />
-
-            <NavLink
-              to="/learn"
-              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
-            >
-              Learn
-            </NavLink>
-
-            <NavLink
-              to="/about"
-              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
-            >
-              About
-            </NavLink>
           </div>
         </nav>
 
         <div className="header-actions" role="group" aria-label="Header actions">
+          <LanguageSwitcher />
           {isAuthenticated && (
             <AccountMenu
               displayName={displayName}
@@ -374,7 +427,7 @@ export default function Header() {
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-expanded={menuOpen}
             aria-controls="mobile-nav-drawer"
-            aria-label="Toggle navigation menu"
+            aria-label={t('nav.toggleMenu')}
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
               {menuOpen ? (
@@ -398,14 +451,20 @@ export default function Header() {
         <div id="mobile-nav-drawer" className="mobile-nav-drawer">
           <div className="container mobile-nav-list">
             <NavLink to="/" end className={({ isActive }) => `mobile-nav-link ${isActive ? 'is-active' : ''}`}>
-              Home
+              {t('nav.home')}
+            </NavLink>
+            <NavLink to="/palm-reading" className={({ isActive }) => `mobile-nav-link ${isActive ? 'is-active' : ''}`}>
+              {t('nav.palmReader')}
+            </NavLink>
+            <NavLink to="/vedic" className={({ isActive }) => `mobile-nav-link ${isActive ? 'is-active' : ''}`}>
+              {t('nav.vedic')}
             </NavLink>
             <NavLink to="/horoscope" className={({ isActive }) => `mobile-nav-link ${isActive ? 'is-active' : ''}`}>
-              Daily Horoscope
+              {t('nav.dailyHoroscope')}
             </NavLink>
 
-            <p className="mobile-nav-group-label">Explore Astrology</p>
-            {EXPLORE_LINKS.map((item) => (
+            <p className="mobile-nav-group-label">{t('nav.exploreAstrology')}</p>
+            {exploreItems.map((item) => (
               <NavLink
                 key={`mob-${item.to}`}
                 to={item.to}
@@ -417,8 +476,8 @@ export default function Header() {
               </NavLink>
             ))}
 
-            <p className="mobile-nav-group-label">My Cosmic Space</p>
-            {MY_SPACE_LINKS.map((item) => (
+            <p className="mobile-nav-group-label">{t('nav.myCosmicSpace')}</p>
+            {mySpaceItems.map((item) => (
               <NavLink
                 key={`mob-${item.to}`}
                 to={item.to}
@@ -430,15 +489,12 @@ export default function Header() {
               </NavLink>
             ))}
 
-            <p className="mobile-nav-group-label">Publication</p>
-            <NavLink to="/learn" className={({ isActive }) => `mobile-nav-link mobile-nav-sublink ${isActive ? 'is-active' : ''}`}>
-              Learn (Astrology Academy)
-            </NavLink>
+            <p className="mobile-nav-group-label">{t('nav.moreInfo')}</p>
             <NavLink to="/about" className={({ isActive }) => `mobile-nav-link mobile-nav-sublink ${isActive ? 'is-active' : ''}`}>
-              About
+              {t('nav.about')}
             </NavLink>
             <NavLink to="/contact" className={({ isActive }) => `mobile-nav-link mobile-nav-sublink ${isActive ? 'is-active' : ''}`}>
-              Contact
+              {t('nav.contact')}
             </NavLink>
 
             {isAuthenticated && (
@@ -453,7 +509,7 @@ export default function Header() {
                   onClick={handleSignOut}
                   disabled={signingOut}
                 >
-                  {signingOut ? 'Signing out…' : 'Sign out'}
+                  {signingOut ? t('common.signingOut') : t('common.signOut')}
                 </button>
               </div>
             )}

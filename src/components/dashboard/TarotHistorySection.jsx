@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatApiReadingDate } from '../../utils/dateUtils.js';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 export default function TarotHistorySection({
   items,
   isPersistenceConfigured,
   onDelete,
 }) {
+  const { t } = useLanguage();
   const [expandedId, setExpandedId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [feedback, setFeedback] = useState(null);
@@ -30,13 +32,13 @@ export default function TarotHistorySection({
     <article className="space-card" id="section-tarot" aria-labelledby="tarot-history-heading">
       <div className="space-card-header">
         <div>
-          <p className="feature-highlight-eyebrow">Card Archive</p>
+          <p className="feature-highlight-eyebrow">{t('dashExtra.cardArchiveEyebrow')}</p>
           <h2 id="tarot-history-heading" className="space-card-title">
-            Tarot History
+            {t('space.tarotTitle')}
           </h2>
         </div>
         <Link to="/tarot" className="text-arrow-link">
-          Draw today →
+          {t('dashExtra.drawToday')}
         </Link>
       </div>
 
@@ -53,10 +55,10 @@ export default function TarotHistorySection({
       {items.length === 0 ? (
         <div className="space-empty-state">
           <span className="space-empty-star" aria-hidden="true">✦</span>
-          <h3>No tarot readings yet</h3>
-          <p>Reveal and save your Card of the Day to build a personal reflection log.</p>
+          <h3>{t('dash.noTarot')}</h3>
+          <p>{t('dashExtra.emptyTarotCopy')}</p>
           <Link to="/tarot" className="secondary-cosmic-btn">
-            Visit Daily Tarot
+            {t('nav.tarot')}
           </Link>
         </div>
       ) : (
@@ -82,7 +84,7 @@ export default function TarotHistorySection({
                       onClick={() => setExpandedId(isExpanded ? null : item.id)}
                       aria-expanded={isExpanded}
                     >
-                      {isExpanded ? 'Hide' : 'Open'}
+                      {isExpanded ? t('common.close') : t('dash.openReport')}
                     </button>
                     <button
                       type="button"
@@ -91,7 +93,7 @@ export default function TarotHistorySection({
                       disabled={deletingId === item.id || !isPersistenceConfigured}
                       aria-label={`Delete saved ${item.cardName} reading`}
                     >
-                      {deletingId === item.id ? 'Removing…' : 'Delete'}
+                      {deletingId === item.id ? t('common.deleting') : t('common.delete')}
                     </button>
                   </div>
                 </div>
@@ -100,7 +102,7 @@ export default function TarotHistorySection({
                     <p>{item.interpretation}</p>
                     {item.reflection && (
                       <p className="space-record-sub">
-                        <strong>Reflection:</strong> {item.reflection}
+                        <strong>{t('dashExtra.reflectionLabel')}:</strong> {item.reflection}
                       </p>
                     )}
                     {item.affirmation && (

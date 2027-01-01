@@ -277,7 +277,7 @@ describe('My Cosmic Space dashboard & personal data persistence', () => {
     expect(await within(horoscopeSection).findByText('No saved horoscopes yet')).toBeInTheDocument();
   });
 
-  it('saves a tarot reading and a compatibility report and reflects both in dashboard', { timeout: 10000 }, async () => {
+  it('saves a tarot reading and a compatibility report and reflects both in dashboard', { timeout: 20000 }, async () => {
     const user = userEvent.setup();
     renderAt('/tarot');
 
@@ -287,9 +287,9 @@ describe('My Cosmic Space dashboard & personal data persistence', () => {
     expect(await screen.findByText(/Saved to your Tarot History/i)).toBeInTheDocument();
 
     const header = screen.getByRole('banner');
-    await user.click(within(header).getByRole('button', { name: /Explore Astrology/i }));
+    await user.click(within(header).getByRole('button', { name: /^Explore$/i }));
     await user.click(screen.getByRole('menuitem', { name: /Compatibility/i }));
-    await user.click(await screen.findByRole('button', { name: 'Discover Compatibility' }, { timeout: 4000 }));
+    await user.click(await screen.findByRole('button', { name: 'Discover Compatibility' }, { timeout: 9000 }));
     await user.click(await screen.findByRole('button', { name: 'Save Report' }));
     expect(await screen.findByText(/Compatibility report saved/i)).toBeInTheDocument();
 

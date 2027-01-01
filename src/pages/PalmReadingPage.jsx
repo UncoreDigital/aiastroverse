@@ -11,6 +11,7 @@ import {
 } from '../utils/palmPipeline.js';
 import { buildPalmistryInterpretation } from '../utils/palmistryInterpreter.js';
 import { disposeHandLandmarker } from '../services/handDetectionService.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 /**
  * Pure helper mapping the user's simple dominance answer ('yes'|'no'|'not_sure')
@@ -28,6 +29,9 @@ export function resolveDominantFromAnswer(detectedHand, answer) {
 export default function PalmReadingPage({ detectHandFn }) {
   const camera = useCameraStream();
   const { isPersistenceConfigured, savePalm } = useUserData();
+  const { lang, t } = useLanguage();
+  const isGu = lang === 'gu';
+  const isHi = lang === 'hi';
 
   const [step, setStep] = useState('capture'); // 'capture' | 'preview' | 'analyzing' | 'dominant' | 'report'
   const [captureMode, setCaptureMode] = useState('camera');
@@ -76,7 +80,41 @@ export default function PalmReadingPage({ detectHandFn }) {
     setAnalysisError('');
     setUploadError('');
     setStep('analyzing');
-    setProgressLabel('Checking photo & reading palm…');
+    setProgressLabel(
+      isGu
+        ? 'ફોટો ચકાસીને હથેળી વાંચી રહ્યા છીએ…'
+        : isHi
+        ? 'फ़ोटो जांचकर हथेली पढ़ रहे हैं…'
+        : 'Checking photo & reading palm…'
+    );
+
+    const PHASE_LABELS = {
+      quality: isGu
+        ? 'પ્રકાશ અને ફોકસ ચકાસી રહ્યા છીએ…'
+        : isHi
+        ? 'रोशनी और फ़ोकस जांच रहे हैं…'
+        : 'Checking lighting, exposure, and focus…',
+      hand: isGu
+        ? 'ડિવાઇસ પર હાથના બિંદુઓ શોધી રહ્યા છીએ…'
+        : isHi
+        ? 'डिवाइस पर हाथ के बिंदु पहचान रहे हैं…'
+        : 'Detecting hand landmarks locally…',
+      palm_side: isGu
+        ? 'હથેળી કેમેરા તરફ છે કે નહીં તે ચકાસી રહ્યા છીએ…'
+        : isHi
+        ? 'यह जांच रहे हैं कि हथेली कैमरे की ओर है…'
+        : 'Verifying palm side is facing the camera…',
+      features: isGu
+        ? 'હથેળીનો આકાર અને રેખાઓ વાંચી રહ્યા છીએ…'
+        : isHi
+        ? 'हथेली का आकार और रेखाएँ पढ़ रहे हैं…'
+        : 'Analyzing palm geometry and multi-scale crease ridges…',
+      interpretation: isGu
+        ? 'તમારું હસ્તરેખા વિશ્લેષણ તૈયાર થઈ રહ્યું છે…'
+        : isHi
+        ? 'आपका हस्तरेखा विश्लेषण तैयार हो रहा है…'
+        : 'Preparing feature-based palmistry reflections…',
+    };
 
     try {
       const decoded = await readImageDataFromUrl(url, {
@@ -98,7 +136,7 @@ export default function PalmReadingPage({ detectHandFn }) {
         requireHandVerification: false,
         allowLowConfidenceAnalysis: true,
         detectHandFn,
-        onProgress: (_phase, label) => setProgressLabel(label),
+        onProgress: (phase, label) => setProgressLabel(PHASE_LABELS[phase] || label),
       });
 
       if (!outcome.success) {
@@ -239,12 +277,18 @@ export default function PalmReadingPage({ detectHandFn }) {
       />
 
       <section className="app-page-head" aria-labelledby="palm-heading">
-        <p className="page-eyebrow">Private · On-Device</p>
+        <p className="page-eyebrow">
+          {isGu ? 'ખાનગી · ડિવાઇસ પર' : isHi ? 'निजी · डिवाइस पर' : 'Private · On-Device'}
+        </p>
         <h1 id="palm-heading" className="app-page-title">
-          Palm Reader
+          {isGu ? 'હસ્તરેખા વાંચન' : isHi ? 'हस्तरेखा वाचन' : 'Palm Reader'}
         </h1>
         <p className="app-page-sub">
-          Even light · Open palm · Plain background. Photos stay on your device unless saved.
+          {isGu
+            ? 'સરખો પ્રકાશ · ખુલ્લી હથેળી · સાદું બેકગ્રાઉન્ડ. તમે સેવ ન કરો ત્યાં સુધી ફોટા તમારા ડિવાઇસ પર જ રહે છે.'
+            : isHi
+            ? 'समान रोशनी · खुली हथेली · सादा बैकग्राउंड। जब तक आप सेव न करें, फ़ोटो आपके डिवाइस पर ही रहते हैं।'
+            : 'Even light · Open palm · Plain background. Photos stay on your device unless saved.'}
         </p>
       </section>
 
@@ -273,10 +317,14 @@ export default function PalmReadingPage({ detectHandFn }) {
       {step === 'preview' && photoPreviewUrl && (
         <section className="palm-preview-card" aria-labelledby="palm-preview-heading">
           <h2 id="palm-preview-heading" className="palm-prompt-title">
-            Review your photo
+            {isGu ? 'તમારો ફોટો ચકાસો' : isHi ? 'अपनी तस्वीर जांचें' : 'Review your photo'}
           </h2>
           <p className="palm-prompt-sub">
-            Make sure your palm and main lines are clear and in focus.
+            {isGu
+              ? 'હથેળી અને મુખ્ય રેખાઓ સ્પષ્ટ અને ફોકસમાં હોવી જોઈએ.'
+              : isHi
+              ? 'हथेली और मुख्य रेखाएं साफ़ और फ़ोकस में होनी चाहिए।'
+              : 'Make sure your palm and main lines are clear and in focus.'}
           </p>
           <div className="palm-preview-frame">
             <img
@@ -291,14 +339,14 @@ export default function PalmReadingPage({ detectHandFn }) {
               className="secondary-cosmic-btn"
               onClick={handleRetake}
             >
-              Retake
+              {isGu ? 'ફરી લો' : isHi ? 'फिर लें' : 'Retake'}
             </button>
             <button
               type="button"
               className="primary-cosmic-btn"
               onClick={handleContinuePreview}
             >
-              Continue
+              {isGu ? 'આગળ વધો' : isHi ? 'आगे बढ़ें' : 'Continue'}
             </button>
           </div>
         </section>
@@ -310,7 +358,7 @@ export default function PalmReadingPage({ detectHandFn }) {
             <span className="spinner-ring" />
             <span className="spinner-core">✦</span>
           </span>
-          <h2>Reading your palm…</h2>
+          <h2>{isGu ? 'તમારી હથેળી વાંચી રહ્યા છીએ…' : isHi ? 'आपकी हथेली पढ़ रहे हैं…' : 'Reading your palm…'}</h2>
           <p>{progressLabel}</p>
         </section>
       )}
@@ -325,33 +373,37 @@ export default function PalmReadingPage({ detectHandFn }) {
             />
           )}
           <h2 id="dominant-q-heading" className="palm-prompt-title">
-            Is this your dominant hand?
+            {t('palm.dominantQuestion')}
           </h2>
           <p className="palm-prompt-sub">
-            Used only for traditional interpretation—your palm scan stays unchanged.
+            {isGu
+              ? 'માત્ર પરંપરાગત અર્થઘટન માટે વપરાય છે — તમારો સ્કેન બદલાતો નથી.'
+              : isHi
+              ? 'केवल पारंपरिक व्याख्या के लिए उपयोग होता है — आपका स्कैन नहीं बदलता।'
+              : 'Used only for traditional interpretation—your palm scan stays unchanged.'}
           </p>
 
-          <div className="palm-yn-group" role="group" aria-label="Is this your dominant hand?">
+          <div className="palm-yn-group" role="group" aria-label={t('palm.dominantQuestion')}>
             <button
               type="button"
               className="primary-cosmic-btn palm-yn-btn"
               onClick={() => handleDominantAnswer('yes')}
             >
-              Yes
+              {t('palm.yes')}
             </button>
             <button
               type="button"
               className="secondary-cosmic-btn palm-yn-btn"
               onClick={() => handleDominantAnswer('no')}
             >
-              No
+              {t('palm.no')}
             </button>
             <button
               type="button"
               className="secondary-cosmic-btn palm-yn-btn"
               onClick={() => handleDominantAnswer('not_sure')}
             >
-              Not sure
+              {t('palm.notSure')}
             </button>
           </div>
 
@@ -360,7 +412,7 @@ export default function PalmReadingPage({ detectHandFn }) {
             className="palm-retake-link"
             onClick={handleReset}
           >
-            Choose a different photo
+            {t('palm.retake')}
           </button>
         </section>
       )}

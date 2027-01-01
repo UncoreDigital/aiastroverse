@@ -1,4 +1,7 @@
 import ZodiacGlyph from './ZodiacGlyph.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
+import { localizeDailyReading } from '../i18n/readings/westernTranslations.js';
+import { getElementLabel, getSignLabel } from '../i18n/readings/zodiacLabels.js';
 
 export default function ZodiacCard({
   signData,
@@ -8,7 +11,11 @@ export default function ZodiacCard({
   isSaving = false,
   saveFeedback = '',
 }) {
-  const { id, name, symbol, dateRange, element, reading } = signData;
+  const { lang, t } = useLanguage();
+  const localized = localizeDailyReading(signData, lang);
+  const { id, name, symbol, dateRange, element, reading } = localized;
+  const displayName = getSignLabel(id, lang);
+  const displayElement = getElementLabel(element, lang);
   const luckyNumbers = reading?.luckyNumbers ?? null;
   const luckyColor = reading?.luckyColor ?? null;
   const hasLuckyInfo = Boolean(luckyNumbers?.length || luckyColor);
@@ -27,7 +34,7 @@ export default function ZodiacCard({
           </div>
           <div className="card-titles">
             <h3 id={`sign-title-${id}`} className="sign-name">
-              <span>{name}</span>
+              <span>{displayName}</span>
               <span className="sign-unicode" aria-hidden="true">
                 {symbol}
               </span>
@@ -35,7 +42,7 @@ export default function ZodiacCard({
             <p className="sign-dates">{dateRange}</p>
           </div>
         </div>
-        <span className="element-tag">{element}</span>
+        <span className="element-tag">{displayElement}</span>
       </div>
 
       <div className="card-divider" aria-hidden="true" />
@@ -52,11 +59,14 @@ export default function ZodiacCard({
 
       {reading?.sections && reading?.supportingFactors?.length > 0 && (
         <details className="horoscope-factors-drawer">
-          <summary>View Reading Details &amp; Sky Factors</summary>
+          <summary>{t('horoscope.viewDetails')}</summary>
           <div className="horoscope-factors-body">
             {reading.signRuler && (
               <p className="horoscope-ruler-meta">
-                <strong>Sign Ruler:</strong> {reading.signRuler.symbol}{' '}
+                <strong>
+                  {lang === 'gu' ? 'રાશિ સ્વામી:' : lang === 'hi' ? 'राशि स्वामी:' : 'Sign Ruler:'}
+                </strong>{' '}
+                {reading.signRuler.symbol}{' '}
                 {reading.signRuler.name} in {reading.signRuler.signName} (
                 {reading.signRuler.degree}
                 {reading.signRuler.retrograde ? ' ℞' : ''}) · House{' '}
@@ -76,7 +86,13 @@ export default function ZodiacCard({
             </div>
 
             <div className="horoscope-factor-list">
-              <h4>Calculated Astronomical Factors</h4>
+              <h4>
+                {lang === 'gu'
+                  ? 'ગણતરી કરેલા ગ્રહ-કારકો'
+                  : lang === 'hi'
+                  ? 'गणना किए गए ग्रह-कारक'
+                  : 'Calculated Astronomical Factors'}
+              </h4>
               <ul>
                 {reading.supportingFactors.map((f) => (
                   <li key={`${id}-${f.id}`}>
@@ -103,7 +119,9 @@ export default function ZodiacCard({
         <dl className="lucky-section" aria-label={`Lucky details for ${name}`}>
           {luckyNumbers?.length > 0 && (
             <div className="lucky-item">
-              <dt className="lucky-label">Lucky numbers</dt>
+              <dt className="lucky-label">
+                {lang === 'gu' ? 'શુભ અંક' : lang === 'hi' ? 'शुभ अंक' : 'Lucky numbers'}
+              </dt>
               <dd className="lucky-value lucky-numbers">
                 {luckyNumbers.map((num, index) => (
                   <span key={`${id}-num-${num}-${index}`} className="number-chip">
@@ -116,7 +134,9 @@ export default function ZodiacCard({
 
           {luckyColor && (
             <div className="lucky-item">
-              <dt className="lucky-label">Lucky colour</dt>
+              <dt className="lucky-label">
+                {lang === 'gu' ? 'શુભ રંગ' : lang === 'hi' ? 'शुभ रंग' : 'Lucky colour'}
+              </dt>
               <dd className="lucky-value lucky-colour">
                 {luckyColor.hex && (
                   <span
@@ -146,7 +166,7 @@ export default function ZodiacCard({
                   : `Save daily horoscope reading for ${name}`
               }
             >
-              <span>{isSaved ? 'Saved ✓' : isSaving ? 'Saving…' : 'Save'}</span>
+              <span>{isSaved ? t('common.saved') : isSaving ? t('common.saving') : t('common.save')}</span>
             </button>
           )}
           {canShare && (
@@ -168,7 +188,7 @@ export default function ZodiacCard({
                 <path d="M10 13V3.5M6.5 7L10 3.5L13.5 7" />
                 <path d="M4 12.5V15a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 16 15v-2.5" />
               </svg>
-              <span>Share Card</span>
+              <span>{t('horoscope.shareCard')}</span>
             </button>
           )}
         </div>

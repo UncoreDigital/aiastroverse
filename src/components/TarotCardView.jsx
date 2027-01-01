@@ -1,4 +1,5 @@
 import TarotArtwork from './TarotArtwork.jsx';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
 export default function TarotCardView({
   card,
@@ -6,6 +7,10 @@ export default function TarotCardView({
   onToggleReveal,
   compact = false,
 }) {
+  const { lang } = useLanguage();
+  const isGu = lang === 'gu';
+  const isHi = lang === 'hi';
+
   if (compact) {
     return (
       <div className="tarot-mini-card">
@@ -36,8 +41,12 @@ export default function TarotCardView({
         <div className="tarot-face tarot-face-back" aria-hidden={revealed}>
           <div className="tarot-back-frame">
             <span className="tarot-back-star">✦</span>
-            <p className="tarot-back-label">Tap to Reveal</p>
-            <p className="tarot-back-sub">Card of the Day</p>
+            <p className="tarot-back-label">
+              {isGu ? 'ખોલવા માટે ટૅપ કરો' : isHi ? 'खोलने के लिए टैप करें' : 'Tap to Reveal'}
+            </p>
+            <p className="tarot-back-sub">
+              {isGu ? 'આજનું કાર્ડ' : isHi ? 'आज का कार्ड' : 'Card of the Day'}
+            </p>
             <span className="tarot-back-orbit" />
           </div>
         </div>
